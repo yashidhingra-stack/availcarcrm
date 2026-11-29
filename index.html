@@ -2961,7 +2961,7 @@ function payReadHtml(l){
   var h='<section class="nd-card pv-card pr-card" aria-label="Payment details, view only">'+
    '<div class="pr-head"><div><h3 class="nd-h">Payment Details</h3></div>'+
    '<div class="pr-actions"><button class="btn primary" type="button" data-payshare>'+ldi("share")+' Share</button></div></div>'+
-   '<div class="pr-kpis"><div class="kpi"><span>Net payable</span><b>'+mm(s.net)+'</b></div><div class="kpi"><span>Total paid</span><b>'+mm(s.paid)+'</b></div>'+
+   '<div class="pr-kpis"><div class="kpi"><span>Net Disbursement to Client</span><b>'+mm(s.net)+'</b></div><div class="kpi"><span>Total paid</span><b>'+mm(s.paid)+'</b></div>'+
    '<div class="kpi kpi-bal"><span>Balance to pay</span><b'+(s.bal!==null&&s.bal<0?' class="neg"':'')+'>'+mm(s.bal)+'</b></div>'+
    '</div>';
   /* Calculation breakdown intentionally omitted here; amounts remain in Lead Details and sharing. */
@@ -5241,8 +5241,8 @@ function openCustPay(id,host){
   function mm(v){return v===null?"—":esc(money(v));}
   var sub=esc((l.vehicle||"")+" "+(l.reg||"")).trim()+' &middot; '+esc(l.lender||"No lender")+' &middot; Loan '+esc(money(lpNum(l.amount)));
   var cc0=cpCalc(l);
-  var h=(host?'<div class="pv-head"><h3 class="nd-h">Received Details</h3><p class="pv-sub">'+sub+'</p></div>':'<h2>Payments: '+esc(l.name)+'</h2><p class="dlnote">'+sub+'</p>')+
-   '<div class="pv-kpis"><div class="kpi"><b id="cpNet">'+mm(net)+'</b><span>Net payable</span></div><div class="kpi"><b id="cpPaid">—</b><span>Total paid</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div><div class="kpi kpi-pend"><b id="cpPend">—</b><span id="cpPendL">Difference with bank</span></div></div>';
+  var h=(host?'<div class="pv-head"><h3 class="nd-h">Received Details</h3></div>':'<h2>Payments: '+esc(l.name)+'</h2><p class="dlnote">'+sub+'</p>')+
+   '<div class="pv-kpis"><div class="kpi"><b id="cpNet">'+mm(net)+'</b><span>Net Disbursement to Client</span></div><div class="kpi"><b id="cpPaid">—</b><span>Total paid</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div><div class="kpi kpi-pend"><b id="cpPend">—</b><span id="cpPendL">Difference with bank</span></div></div>';
   if(net===null)h+='<p class="note pv-warn">Net disbursement is not saved for this client yet, so balance cannot be worked out and Full payment is off. Save it in the lead\'s Net Disbursement Calculator first.</p>';
   h+='<div class="pv-split"><div class="pv-block pv-bank" aria-label="Received from bank"><h4 class="pv-bh"><span class="pv-step">1</span>Received from bank <small class="pv-tag">Optional</small></h4><div class="pv-fields pv-f1">'+
    '<div class="nd-f"><label for="cpBank">Amount received from bank</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="cpBank" type="number" min="0" step="any" inputmode="decimal" value="'+esc(bank.amt||"")+'"></div></div>'+
@@ -5306,7 +5306,7 @@ function openCustPay(id,host){
     if(bAmt<0){toast("Amount received from bank cannot be negative");return false;}
     if(bAmt>0&&!bDate)bDate=ymd(TODAY);
     if(bad){toast(bad);return false;}
-    if(net!==null&&tot>net+0.005){toast("Total paid is more than the net payable");return false;}
+    if(net!==null&&tot>net+0.005){toast("Total paid is more than the Net Disbursement to Client");return false;}
     var before=cpPaid(l);
     x.cpay=out;x.bank={amt:bAmt>0?bAmt:"",date:bAmt>0?bDate:"",note:m.querySelector("#cpBankN").value.trim()};
     l.hist.unshift({ts:stamp(),text:(added>0?"Today's payments processed: "+money(added)+"; ":"Customer payments saved: ")+"total paid "+money(tot)+(net!==null?", balance "+money(net-tot):"")+" (was "+money(before)+"); received from bank "+money(bAmt),type:"system"});
