@@ -1064,7 +1064,7 @@ var NAV=[
  {id:"payments",label:"Payments",icon:"card"},
  {id:"integration",label:"Custom attributes",icon:"plug",kids:[["integration/custom","Custom"]]},
  {id:"users",label:"User management",icon:"users"},
- {id:"hierarchy",label:"Hierarchy",icon:"users"},
+ {id:"hierarchy",label:"Access Control",icon:"users"},
  {id:"backup",label:"Backup",icon:"db"},
  {id:"settings/category",label:"Category",icon:"sliders"},
  {id:"invoice",label:"Invoice & Quotations",icon:"doc"}];
@@ -1082,7 +1082,7 @@ function renderNav(){
     {id:"dashboard",label:"Dashboard",icon:"grid",route:"dashboard"},
     {id:"leads",label:"Leads",icon:"users",kids:leadKids},
     {id:"forms",label:"Forms",icon:"doc",route:"integration/forms"},
-    {id:"office",label:"Office Use Only",icon:"db",kids:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["hierarchy","Hierarchy"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]]},
+    {id:"office",label:"Office Use Only",icon:"db",kids:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["hierarchy","Access Control"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]]},
     {id:"reports",label:"Reports",icon:"chart",kids:[{group:"Major Reports",id:"rep-major",kids:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]]}]},
     {id:"waba",label:"WABA",icon:"chat",route:"waba"},
     {id:"payments",label:"Payments",icon:"card",kids:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]},
@@ -4013,7 +4013,7 @@ function routeOk(r){
   var h=r.split("/")[0],k=r.split("/")[1],cu=userById(state.meUser);
   if(r==="backup")return hierIsAdmin(cu);
   if(r==="hierarchy")return hierIsAdmin(cu); /* Hierarchy page: Admin only */
-  if(cu&&!hierIsAdmin(cu)){var _mid=hierMenuOfRoute(r);if(_mid&&!hierMenuOk(_mid,cu))return false;} /* menus Admin switched off for this user */
+  if(cu&&!hierIsAdmin(cu)){var _mid=hierMenuOfRoute(r);if(_mid&&!hierMenuOk(_mid,cu))return false;if(!hierSubOk(r,cu))return false;} /* menus Admin switched off for this user */
   if(cu&&cu.holdOnly&&!hierIsAdmin(cu)){
     if(r==="dashboard")return canMod("Dashboard");
     if(r==="leads/Hold")return canDo("Leads","Hold")||(!!hrUserKey(cu)&&canDo("Leads","Reject Business"));
@@ -4070,7 +4070,7 @@ function applyChrome(){
   var av=document.getElementById("avatar");
   if(av){av.textContent=u.name.split(/\s+/).map(function(x){return x.charAt(0);}).join("").slice(0,2).toUpperCase();av.title=u.name;}
   b.classList.toggle("no-view",!canDo("Leads","View lead"));
-  b.classList.toggle("no-del",!canDo("Leads","Delete lead"));
+  b.classList.toggle("no-del",!canDo("Leads","Delete lead")||!hierCan("d"));
   var sb=document.getElementById("searchBtn");if(sb)sb.style.display=routeOk("leads/data")?"":"none";
 }
 function showLogin(msg){
@@ -5931,7 +5931,7 @@ var HPAGE={Audience:["Audience"],Login:["Login Pending","Login","Approval Pendin
 function hierIsAdmin(u){var r=u&&roleById(u.roleId);return !!u&&!!(r&&r.name==="Admin");}
 function canDownloadLeadCategory(){return hierIsAdmin(userById(state.meUser));}
 window.CRM_IS_ADMIN=function(){try{return canDownloadLeadCategory();}catch(e){return false;}};
-window.CRM_BLOCK_DL=function(){try{toast("Excel download is turned off");}catch(e){}};
+window.CRM_BLOCK_DL=function(){try{toast("You do not have download permission. Ask Admin");}catch(e){}};
 function isPartHold(l){return !l.cat&&["Finally Hold","Partially Hold","Approved But Hold","Postponed"].indexOf(l.status)>-1;} /* all Hold files (Finally, Partially, Approved But Hold, Postponed): visible to every user on the Hold page, whoever owns them */
 var HOLD_PEND=[]; /* every category can now be ticked or unticked per user */ /* Hold (incl. Partially Hold) and pending files: always open for every user */
 function hierCats(u){var c=u?hierGet(hierarchyFirst(u.name)).cats:null;if(!Array.isArray(c))return null;c=c.slice();HOLD_PEND.forEach(function(x){if(c.indexOf(x)<0)c.push(x);});return HCATS.every(function(x){return c.indexOf(x[0])>-1;})?null:c;}
@@ -5967,76 +5967,80 @@ function hierarchyScopeFor(u){
   var first=hierarchyFirst(u.name)||"";
   return [first].concat(hierGet(first).see||[]);
 }
+/* ---------- Access Control (fresh Hierarchy): Admin allots menus, sub-menus, actions and attributes to each user ---------- */
+var AC_ACTS=[["a","Add"],["e","Edit"],["d","Delete"],["x","Download"]];
+var AC_GLOBAL={a:"canAdd",e:"canEdit",d:"canDelete",x:"canDownload"};
+var AC_ATTRS=[["name","Lead name"],["phone","Mobile number"],["email","Email"],["owner","Lead owner"],["product","Product"],["status","Status"],["rto","RTO charges"],["ch","Challan charges"],["oth","Other charges"],["cx_","Custom attributes"]];
+var AC_PRESETS={full:{canEdit:true,canAdd:true,canDelete:true,canDownload:true},edit:{canEdit:true,canAdd:true,canDelete:false,canDownload:false},view:{canEdit:false,canAdd:false,canDelete:false,canDownload:false}};
+function acGlobalOn(c,a){var f=c[AC_GLOBAL[a]];return a==="x"?f===true:f!==false;}
+function acPageOn(c,key,a){var p=c.acts&&c.acts[key];return !p||p[a]!==false;}
+function hierPageKey(){var r=navRoute(),key=null;Object.keys(HSUBS).forEach(function(m){HSUBS[m].forEach(function(s){if(s[0]===r)key=r;});});return key||hierMenuOfRoute(r)||r;}
+function hierCan(a,u){u=u||userById(state.meUser);if(!u||hierIsAdmin(u))return true;var c=hierGet(hierarchyFirst(u.name));return acGlobalOn(c,a)&&acPageOn(c,hierPageKey(),a);}
+function acMenuRows(){var rows=[];HMENUS.forEach(function(m){var subs=HSUBS[m[0]]||[];rows.push({id:m[0],label:m[1],menu:true,subs:subs});subs.forEach(function(s){rows.push({id:s[0],label:s[1],sub:true,parent:m[0]});});});return rows;}
 function renderHierarchy(){
-  if(!hierIsAdmin(userById(state.meUser))){document.getElementById("view").innerHTML='<div class="stub"><h2>Admin only</h2>Only an Admin can open or change the Hierarchy.</div>';return;}
-  var P=hierPeople();
-  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Hierarchy</h1><p>Admin only. Choose which menus each user sees, whether they can edit leads or only view them, whose leads and files they can see, and which categories (Audience, Login Pending, Login, Approval Pending, Approved, Hold, Disbursement, Reject, PDD) they can open. Everyone always sees their own. In the last column, tick the people whose file moves should also take the copy of the same file held by this user out of its old category. Changes save instantly and apply the next time that user opens a page.</p></div></div><div class="tb"><button class="btn primary" id="hierAddUser">Add user</button><button class="btn" id="hierPerm">Roles &amp; permissions</button><button class="btn" id="hierTickAll">Tick all categories for everyone</button><button class="btn" id="hierReset">Reset to default</button></div></div>';
-  h+='<div class="table-wrap"><table class="hier"><thead><tr><th>User</th><th>Role</th><th>Can edit leads</th><th>Menus shown</th><th>See all leads</th><th>Can also see files of</th><th>Category access</th><th>Also shift own copy when these people move a file</th></tr></thead><tbody>';
-  users.filter(function(u){return u.active;}).forEach(function(u){
-    var k=hierarchyFirst(u.name),c=hierGet(k),r=roleById(u.roleId),adm=!!(r&&r.name==="Admin");
-    var cell,cc=Array.isArray(c.cats)?c.cats:null,catCell;
-    var fw=hierFollowOf(k),fwCell=P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-hf="'+k+'" data-hfp="'+p.k+'"'+(fw.indexOf(p.k)>-1?" checked":"")+'> '+esc(p.n)+'</label>';}).join("");
-    if(adm)catCell='<em>Admin &ndash; all categories</em>';
-    else catCell=HCATS.map(function(x){return '<label class="hchip"><input type="checkbox" data-hc="'+k+'" data-hcat="'+x[0]+'"'+((!cc||cc.indexOf(x[0])>-1||HOLD_PEND.indexOf(x[0])>-1)?" checked":"")+(HOLD_PEND.indexOf(x[0])>-1?' disabled title="Always allowed"':'')+'> '+esc(x[1])+'</label>';}).join("")+'<div class="hsel" style="width:100%;margin-top:6px;font-size:12px"><a href="#" data-hsel="'+k+'" data-hmode="all">Select all</a> &middot; <a href="#" data-hsel="'+k+'" data-hmode="none">Clear</a></div>';
-    if(adm)cell='<em>Admin &ndash; always sees everything</em>';
-    else if(c.all)cell='<em>Everyone</em>';
-    else cell=P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-hu="'+k+'" data-hp="'+p.k+'"'+(c.see.indexOf(p.k)>-1?" checked":"")+'> '+esc(p.n)+'</label>';}).join("");
-    var roleSel='<select data-hrole="'+u.id+'" aria-label="Role for '+esc(u.name)+'">'+roles.map(function(x){return '<option value="'+x.id+'"'+(x.id===u.roleId?' selected':'')+'>'+esc(x.name)+'</option>';}).join("")+'</select><br><button type="button" class="btn" style="margin-top:6px" data-hperm="'+u.roleId+'">Permissions</button>';
-    var edCell=adm?'<em>Admin &ndash; always</em>':'<label class="hchip"><input type="checkbox" data-hed="'+k+'"'+(c.canEdit!==false?" checked":"")+' aria-label="Can edit leads: '+esc(u.name)+'"> Can edit</label><div class="note" style="font-size:11px;margin-top:4px">Off = view only</div>';
-    var mn=Array.isArray(c.menus)?c.menus:null,mnCell=adm?'<em>Admin &ndash; all menus</em>':HMENUS.map(function(x){return '<label class="hchip"><input type="checkbox" data-hm="'+k+'" data-hmenu="'+x[0]+'"'+((!mn||mn.indexOf(x[0])>-1)?" checked":"")+'> '+esc(x[1])+'</label>';}).join("")+'<div class="hsel" style="width:100%;margin-top:6px;font-size:12px"><a href="#" data-hmsel="'+k+'" data-hmmode="all">Select all</a> &middot; <a href="#" data-hmsel="'+k+'" data-hmmode="none">Clear</a></div>';
-     h+='<tr><td><b>'+esc(u.name)+'</b><br><small>'+esc(r?r.name:"")+'</small></td><td>'+roleSel+'</td><td>'+edCell+'</td><td><div class="hwrap" style="max-width:300px">'+mnCell+'</div></td><td style="text-align:center"><input type="checkbox" data-hall="'+k+'"'+((c.all||adm)?" checked":"")+(adm?" disabled":"")+' aria-label="See all leads for '+esc(u.name)+'"></td><td><div class="hwrap">'+cell+'</div></td><td><div class="hwrap" style="max-width:360px">'+catCell+'</div></td><td><div class="hwrap" style="max-width:360px">'+fwCell+'</div></td></tr>';
-  });
-  h+='</tbody></table></div>';
+  var me=userById(state.meUser);
+  if(!hierIsAdmin(me)){document.getElementById("view").innerHTML='<div class="stub"><h2>Admin only</h2>Only an Admin can open or change Access Control.</div>';return;}
+  var list=users.filter(function(u){return u.active&&!hierIsAdmin(u);});
+  var sel=userById(state.acUser);if(!sel||hierIsAdmin(sel)||!sel.active)sel=list[0]||null;if(sel)state.acUser=sel.id;
+  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button></div></div>';
+  if(!sel){document.getElementById("view").innerHTML=h+'<div class="stub"><h2>No users yet</h2>Add a user first.</div>';return;}
+  var k=hierarchyFirst(sel.name),c=hierGet(k),P=hierPeople(),mn=Array.isArray(c.menus)?c.menus:null,hs=Array.isArray(c.hideSub)?c.hideSub:[],la=Array.isArray(c.lockAttrs)?c.lockAttrs:[];
+  h+='<div class="tb" style="gap:10px;flex-wrap:wrap"><label><b>User</b> <select data-ac="user">'+list.map(function(u){var r=roleById(u.roleId);return '<option value="'+u.id+'"'+(u.id===sel.id?' selected':'')+'>'+esc(u.name)+' ('+esc(r?r.name:"")+')</option>';}).join("")+'</select></label><label><b>Role</b> <select data-ac="role">'+roles.map(function(x){return '<option value="'+x.id+'"'+(x.id===sel.roleId?' selected':'')+'>'+esc(x.name)+'</option>';}).join("")+'</select></label><label><b>Quick preset</b> <select data-ac="preset"><option value="">Choose...</option><option value="full">Full access</option><option value="edit">Add and edit only</option><option value="view">View only</option></select></label></div>';
+  h+='<h3 style="margin:14px 0 6px">1. What this user can do (everywhere)</h3><div class="hwrap">'+AC_ACTS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="glob" data-a="'+x[0]+'"'+(acGlobalOn(c,x[0])?' checked':'')+'> Can '+x[1].toLowerCase()+'</label>';}).join("")+'</div><div class="note" style="font-size:12px">All four off = view only. Download is off unless you tick it. Roles and permissions still apply on top.</div>';
+  h+='<h3 style="margin:14px 0 6px">2. Menus, sub-menus and page actions</h3><div class="table-wrap"><table class="hier"><thead><tr><th>Menu / sub-menu</th><th>Show</th>'+AC_ACTS.map(function(x){return '<th>'+x[1]+'</th>';}).join("")+'</tr></thead><tbody>';
+  acMenuRows().forEach(function(r){
+    var on,keys,dis=false;
+    if(r.menu){on=!mn||mn.indexOf(r.id)>-1;keys=r.subs.length?r.subs.map(function(s){return s[0];}):[r.id];}
+    else{var po=!mn||mn.indexOf(r.parent)>-1;on=po&&hs.indexOf(r.id)<0;keys=[r.id];dis=!po;}
+    h+='<tr><td style="'+(r.sub?'padding-left:28px':'font-weight:700')+'">'+esc(r.label)+'</td><td><input type="checkbox" data-ac="show" data-r="'+r.id+'" data-m="'+(r.menu?1:0)+'"'+(on?' checked':'')+(dis?' disabled':'')+'></td>';
+    AC_ACTS.forEach(function(x){var a=x[0],all=keys.every(function(q){return acPageOn(c,q,a);});h+='<td><input type="checkbox" data-ac="act" data-a="'+a+'" data-keys="'+keys.join("|")+'"'+(all?' checked':'')+(!acGlobalOn(c,a)||!on?' disabled':'')+'></td>';});
+    h+='</tr>';});
+  h+='</tbody></table></div><div class="hsel" style="font-size:12px"><a href="#" data-ac="menuall" data-v="1">Show all menus</a> &middot; <a href="#" data-ac="menuall" data-v="0">Hide all menus</a></div>';
+  h+='<h3 style="margin:14px 0 6px">3. Lead attributes this user may edit</h3><div class="hwrap">'+AC_ATTRS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="attr" data-f="'+x[0]+'"'+(la.indexOf(x[0])<0?' checked':'')+'> '+esc(x[1])+'</label>';}).join("")+'</div><div class="note" style="font-size:12px">Unticked fields are locked for this user in the lead page.</div>';
+  var cc=Array.isArray(c.cats)?c.cats:null;
+  h+='<h3 style="margin:14px 0 6px">4. Whose files and which categories</h3><div style="margin-bottom:6px"><label class="hchip"><input type="checkbox" data-ac="all"'+(c.all?' checked':'')+'> See all leads</label></div>';
+  if(!c.all)h+='<div class="hwrap"><b>Can also see files of:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="see" data-p="'+p.k+'"'+(c.see.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
+  h+='<div class="hwrap" style="margin-top:8px"><b>Categories:&nbsp;</b>'+HCATS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="cat" data-c="'+x[0]+'"'+((!cc||cc.indexOf(x[0])>-1)?' checked':'')+'> '+esc(x[1])+'</label>';}).join("")+'</div>';
+  var fw=hierFollowOf(k);
+  h+='<div class="hwrap" style="margin-top:8px"><b>When these people move a file, also move this user\'s copy:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="fol" data-p="'+p.k+'"'+(fw.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
   document.getElementById("view").innerHTML=h;
 }
-document.addEventListener("change",function(e){
-  var t=e.target;if(!t||!t.getAttribute)return;
-  var ha=t.getAttribute("data-hall"),hu=t.getAttribute("data-hu");
-  if(ha!==null&&ha!==""){hierGet(ha).all=t.checked;hierSave();toast("Hierarchy saved");render();return;}
-  if(hu){var c=hierGet(hu),p=t.getAttribute("data-hp"),i=c.see.indexOf(p);
-    if(t.checked&&i<0)c.see.push(p);if(!t.checked&&i>-1)c.see.splice(i,1);
-    hierSave();toast("Hierarchy saved");}
-});
-document.addEventListener("change",function(e){
-  var t=e.target,hf=t&&t.getAttribute?t.getAttribute("data-hf"):null;if(!hf)return;
-  var c=hierGet(hf),pp=t.getAttribute("data-hfp");
-  if(!Array.isArray(c.follow))c.follow=hierFollowOf(hf).slice();
-  var i=c.follow.indexOf(pp);if(t.checked&&i<0)c.follow.push(pp);if(!t.checked&&i>-1)c.follow.splice(i,1);
-  hierSave();toast("Saved");
-});
-document.addEventListener("change",function(e){
-  var t=e.target,hk=t&&t.getAttribute?t.getAttribute("data-hc"):null;if(!hk)return;
-  var c=hierGet(hk),cat=t.getAttribute("data-hcat");
-  if(!Array.isArray(c.cats))c.cats=HCATS.map(function(x){return x[0];});
-  var i=c.cats.indexOf(cat);if(t.checked&&i<0)c.cats.push(cat);if(!t.checked&&i>-1)c.cats.splice(i,1);
-  hierSave();toast("Category access saved");
-});
-document.addEventListener("change",function(e){
-  var t=e.target,hr=t&&t.getAttribute?t.getAttribute("data-hrole"):null;if(!hr)return;
-  var u=userById(+hr);if(!u)return;u.roleId=+t.value;syncOwners();try{saveUsers();}catch(_){}toast("Role updated – permissions follow the role");render();
-});
-document.addEventListener("click",function(e){
-  var b=e.target&&e.target.closest?e.target.closest("#hierAddUser,#hierPerm,[data-hperm]"):null;
-  if(b){
-    if(b.id==="hierAddUser"){openAddUser();return;}
-    if(b.id==="hierPerm"||b.getAttribute("data-hperm")){var rid=+b.getAttribute("data-hperm");if(rid)state.permRole=rid;state.utab="perm";state.route="users";render();return;}
-  }
-});
-window.addEventListener("storage",function(e){ /* Hierarchy changed in another tab of this browser: load it at once */
+(function(){
+  function flip(arr,v,on){var i=arr.indexOf(v);if(on&&i<0)arr.push(v);if(!on&&i>-1)arr.splice(i,1);}
+  function done(msg){hierSave();toast(msg||"Access saved");render();}
+  document.addEventListener("change",function(e){
+    var t=e.target,ac=t&&t.getAttribute?t.getAttribute("data-ac"):null;if(!ac||!hierIsAdmin(userById(state.meUser)))return;
+    var u=userById(state.acUser);if(!u)return;var k=hierarchyFirst(u.name),c=hierGet(k),v=t.checked,i;
+    if(ac==="user"){state.acUser=+t.value;render();return;}
+    if(ac==="role"){u.roleId=+t.value;syncOwners();try{saveUsers();}catch(_){}toast("Role updated");render();return;}
+    if(ac==="preset"){var p=AC_PRESETS[t.value];if(!p)return;Object.keys(p).forEach(function(f){c[f]=p[f];});c.acts={};done("Preset applied");return;}
+    if(ac==="glob"){c[AC_GLOBAL[t.getAttribute("data-a")]]=v;done();return;}
+    if(ac==="show"){var r=t.getAttribute("data-r");
+      if(t.getAttribute("data-m")==="1"){if(!Array.isArray(c.menus))c.menus=HMENUS.map(function(x){return x[0];});flip(c.menus,r,v);}
+      else{if(!Array.isArray(c.hideSub))c.hideSub=[];flip(c.hideSub,r,!v);}
+      done();return;}
+    if(ac==="act"){var a=t.getAttribute("data-a");if(!c.acts)c.acts={};
+      t.getAttribute("data-keys").split("|").forEach(function(q){var o=c.acts[q]=c.acts[q]||{};if(v)delete o[a];else o[a]=false;});
+      done();return;}
+    if(ac==="attr"){if(!Array.isArray(c.lockAttrs))c.lockAttrs=[];flip(c.lockAttrs,t.getAttribute("data-f"),!v);done();return;}
+    if(ac==="all"){c.all=v;done();return;}
+    if(ac==="see"){flip(c.see,t.getAttribute("data-p"),v);hierSave();toast("Access saved");return;}
+    if(ac==="cat"){if(!Array.isArray(c.cats))c.cats=HCATS.map(function(x){return x[0];});flip(c.cats,t.getAttribute("data-c"),v);hierSave();toast("Access saved");return;}
+    if(ac==="fol"){if(!Array.isArray(c.follow))c.follow=hierFollowOf(k).slice();flip(c.follow,t.getAttribute("data-p"),v);hierSave();toast("Access saved");return;}
+  });
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-ac]"):null;if(!b)return;
+    var ac=b.getAttribute("data-ac");if(ac==="user"||ac==="role"||ac==="preset"||b.tagName==="INPUT"||b.tagName==="SELECT"||b.tagName==="OPTION")return;
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    e.preventDefault();
+    if(b.id==="acAddUser"){openAddUser();return;}
+    if(b.id==="acRoles"){state.utab="perm";state.route="users";render();return;}
+    if(ac==="menuall"){var u=userById(state.acUser);if(!u)return;var c=hierGet(hierarchyFirst(u.name));c.menus=b.getAttribute("data-v")==="1"?HMENUS.map(function(x){return x[0];}):[];if(b.getAttribute("data-v")==="1")c.hideSub=[];done("Menu access saved");}
+  });
+})();
+window.addEventListener("storage",function(e){
   if(e.key!==HIER_KEY||!e.newValue)return;
   try{var o=JSON.parse(e.newValue);if(o&&typeof o==="object"){hier=o;crmRerender();}}catch(_){}
-});
-function hierTickAllCats(){hierLoad();var set={};users.forEach(function(u){var k=hierarchyFirst(u.name);if(k)set[k]=1;});Object.keys(hier).forEach(function(k){if(k.indexOf("__")!==0)set[k]=1;});
-  Object.keys(set).forEach(function(k){hierGet(k).cats=HCATS.map(function(x){return x[0];});});}
-document.addEventListener("click",function(e){
-  var a=e.target&&e.target.closest?e.target.closest("[data-hsel]"):null;
-  if(a){e.preventDefault();var c=hierGet(a.getAttribute("data-hsel"));
-    c.cats=a.getAttribute("data-hmode")==="all"?HCATS.map(function(x){return x[0];}):HOLD_PEND.slice();
-    hierSave();toast("Category access saved");render();return;}
-  if(e.target&&e.target.id==="hierTickAll"){hierTickAllCats();hierSave();toast("All categories ticked for every user");render();return;}
-});
-document.addEventListener("click",function(e){
-  if(e.target&&e.target.id==="hierReset"){if(!confirm("Reset Hierarchy to default for ALL users? This can hide files from people such as Nitin, Keshav and Puneet."))return;hier=JSON.parse(JSON.stringify(HIER_DEFAULT));hierSave();toast("Hierarchy reset to default");render();}
 });
 function hierarchyOwnerAllowed(owner,scope){
   var first=hierarchyFirst(owner);
@@ -7260,6 +7264,16 @@ function hierMenuOfRoute(r){
   if(r==="invoice")return "invoice";
   return null;
 }
+var HSUBS={
+  leads:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold/Reject"],["leads/Disbursed","Disbursement"],["leads/pdd","PDD status"],["leads/Close","Closed"]],
+  office:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]],
+  reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
+  payments:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
+function hierSubOk(r,u){
+  if(!u||hierIsAdmin(u))return true;
+  var hs=hierGet(hierarchyFirst(u.name)).hideSub;
+  return !Array.isArray(hs)||hs.indexOf(r)<0;
+}
 function hierMenuOk(id,u){
   if(!u||hierIsAdmin(u))return true;
   var m=hierGet(hierarchyFirst(u.name)).menus;
@@ -7268,7 +7282,7 @@ function hierMenuOk(id,u){
 function hierCanEditMe(){
   var u=userById(state.meUser);
   if(!u||hierIsAdmin(u))return true;
-  return hierGet(hierarchyFirst(u.name)).canEdit!==false;
+  return hierCan("e",u);
 }
 function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
 (function(){
@@ -7282,32 +7296,17 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
   var _rl=renderLead;renderLead=function(){var r=_rl.apply(this,arguments);if(!hierCanEditMe()){var v=document.getElementById("view");if(v)v.querySelectorAll("input,textarea,select").forEach(function(e){e.disabled=true;});}return r;};
   var _ac=applyChrome;applyChrome=function(){var r=_ac.apply(this,arguments);document.body.classList.toggle("no-edit",!hierCanEditMe());return r;};
   var EDIT_SEL="[data-ledit2],[data-ldbox],[data-ldboxsave],[data-ledit],[data-edsave],[data-lmove],[data-save]";
-  var HIER_SEL="[data-hall],[data-hu],[data-hf],[data-hc],[data-hrole],[data-hsel],[data-hed],[data-hm],[data-hmsel],[data-hperm],#hierTickAll,#hierReset,#hierAddUser,#hierPerm";
   function guard(e){
     var t=e.target;if(!t||!t.closest)return;
-    if(t.closest(HIER_SEL)&&!hierAdminMe()){e.preventDefault();e.stopPropagation();toast("Only Admin can change the Hierarchy");return;}
-    if(e.type==="click"&&!hierCanEditMe()&&t.closest(EDIT_SEL)){e.preventDefault();e.stopPropagation();toast(DENY_EDIT);}
+    if(t.closest("[data-ac]")&&!hierAdminMe()){e.preventDefault();e.stopPropagation();toast("Only Admin can change Access Control");return;}
+    if(e.type!=="click")return;
+    if(!hierCanEditMe()&&t.closest(EDIT_SEL)){e.preventDefault();e.stopPropagation();toast(DENY_EDIT);return;}
+    if(t.closest("[data-del]")&&!hierCan("d")){e.preventDefault();e.stopPropagation();toast("You do not have permission to delete");return;}
+    if(t.closest("[data-addlead]")&&!hierCan("a")){e.preventDefault();e.stopPropagation();toast("You do not have permission to add");return;}
   }
   document.addEventListener("click",guard,true);
   document.addEventListener("change",guard,true);
-  /* Admin changes */
-  document.addEventListener("change",function(e){
-    var t=e.target;if(!t||!t.getAttribute||!hierAdminMe())return;
-    var ed=t.getAttribute("data-hed");
-    if(ed){hierGet(ed).canEdit=!!t.checked;hierSave();toast(t.checked?"Can edit: on":"View only: on");return;}
-    var hm=t.getAttribute("data-hm");
-    if(hm){var c=hierGet(hm),id=t.getAttribute("data-hmenu");
-      if(!Array.isArray(c.menus))c.menus=HMENUS.map(function(x){return x[0];});
-      var i=c.menus.indexOf(id);if(t.checked&&i<0)c.menus.push(id);if(!t.checked&&i>-1)c.menus.splice(i,1);
-      hierSave();toast("Menu access saved");}
-  });
-  document.addEventListener("click",function(e){
-    var a=e.target&&e.target.closest?e.target.closest("[data-hmsel]"):null;
-    if(!a||!hierAdminMe())return;
-    e.preventDefault();
-    hierGet(a.getAttribute("data-hmsel")).menus=a.getAttribute("data-hmmode")==="all"?HMENUS.map(function(x){return x[0];}):[];
-    hierSave();toast("Menu access saved");render();
-  });
+  var _ls2=ldSave;ldSave=function(l,k){var u=userById(state.meUser);if(u&&!hierIsAdmin(u)){var la=hierGet(hierarchyFirst(u.name)).lockAttrs;if(Array.isArray(la)&&la.indexOf(String(k).indexOf("cx_")===0?"cx_":k)>-1){toast("This field is locked for you. Ask Admin");return false;}}return _ls2.apply(this,arguments);};
 })();
 })();
 </script>
@@ -7346,14 +7345,15 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
   var SEL='#bizExport,#channelMasterExport,[data-rep],#uExport,#dlBulkTpl,[data-stcsv],#masterTemplate,#dealerDetailsExportAll,#dealerDetailsExportFiltered,[data-template],#repDl,[data-pdd-group-download],[data-pdd-lender-download],[data-fpdl],#payHistCsv,#payCsv';
   var st=document.createElement("style");st.textContent="html.nodl :is("+SEL+"){display:none!important}";document.head.appendChild(st);
   function isAdmin(){return !!(window.CRM_IS_ADMIN&&window.CRM_IS_ADMIN());}
-  function sync(){document.documentElement.classList.add("nodl");} /* downloads off for every user, Admin included */
+  function dlOk(){try{return hierCan("x");}catch(e){return false;}}
+  function sync(){document.documentElement.classList.toggle("nodl",!dlOk());} /* downloads follow what Admin allotted in Access Control */
   sync();setInterval(sync,300);
   var ac=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){
-    if(!window.CRM_ALLOW_DL&&this.hasAttribute("download")&&/\.(xlsx?|csv)$/i.test(this.getAttribute("download")||"")){if(window.CRM_BLOCK_DL)window.CRM_BLOCK_DL();return;}
+    if(!dlOk()&&!window.CRM_ALLOW_DL&&this.hasAttribute("download")&&/\.(xlsx?|csv)$/i.test(this.getAttribute("download")||"")){if(window.CRM_BLOCK_DL)window.CRM_BLOCK_DL();return;}
     return ac.apply(this,arguments);
   };
-  function wrapX(){if(window.XLSX&&XLSX.writeFile&&!XLSX.__dlGuard){var w=XLSX.writeFile;XLSX.writeFile=function(){if(window.CRM_ALLOW_DL)return w.apply(this,arguments);if(window.CRM_BLOCK_DL)window.CRM_BLOCK_DL();return;};XLSX.__dlGuard=true;}}
+  function wrapX(){if(window.XLSX&&XLSX.writeFile&&!XLSX.__dlGuard){var w=XLSX.writeFile;XLSX.writeFile=function(){if(window.CRM_ALLOW_DL||dlOk())return w.apply(this,arguments);if(window.CRM_BLOCK_DL)window.CRM_BLOCK_DL();return;};XLSX.__dlGuard=true;}}
   wrapX();window.addEventListener("load",wrapX);setTimeout(wrapX,1500);
 })();
 </script>
