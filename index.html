@@ -6054,7 +6054,7 @@ function renderHierarchy(){
   })();
   (function(){
     var rp=state.perm[sel.roleId],cu0=state.meUser,mn2=Array.isArray(c.menus)?c.menus:null,hs2=Array.isArray(c.hideSub)?c.hideSub:[],fk=hierarchyFirst(sel.name);
-    var mine=DATAUPS.filter(function(f){var o=hierarchyFirst(f.owner);return duKey(f.owner)===duKey(sel.name)||(!!o&&o===fk);}),rows=0;mine.forEach(function(f){rows+=+f.count||0;});
+    var mine=DATAUPS.filter(function(f){return duOwnersOf(f).some(function(n){return duNameIs(n,sel.name,"");});}),rows=0;mine.forEach(function(f){rows+=+f.count||0;});
     var why=[];
     if(mn2&&mn2.indexOf("office")<0)why.push('the <b>Office Use Only</b> menu is unticked in section 2');
     if(hs2.indexOf("dataup")>-1)why.push('<b>Calling Data</b> is unticked in section 2');
@@ -6251,12 +6251,29 @@ function canDataUp(){
   return true;
 }
 function duKey(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"");}
-function duMine(f){
-  var cu=userById(state.meUser);if(!cu)return false;
-  var o=duKey(f.owner);if(!o)return false;
-  if(o===duKey(cu.name))return true;
-  var mo=duKey(myOwnerName());if(!!mo&&mo===o)return true;
-  var fo=hierarchyFirst(f.owner);return !!fo&&fo===hierarchyFirst(cu.name); /* "Anu" or "Anu Kaushal" both match this user */
+function duOwnersOf(f){return (Array.isArray(f.owners)&&f.owners.length)?f.owners.slice():(f.owner?[f.owner]:[]);}
+function duNameIs(n,uname,mo){var k=duKey(n);if(!k)return false;if(k===duKey(uname)||(!!mo&&k===mo))return true;var fo=hierarchyFirst(n);return !!fo&&fo===hierarchyFirst(uname);}
+function duMine(f){ /* any of the assigned users, by full name or first name */
+  var cu=userById(state.meUser);if(!cu)return false;var mo=duKey(myOwnerName());
+  return duOwnersOf(f).some(function(n){return duNameIs(n,cu.name,mo);});
+}
+(function(){if(document.getElementById("duMsCss"))return;document.head.insertAdjacentHTML("beforeend","<style id=\"duMsCss\">.du-ms{position:relative;min-width:190px;text-align:left}.du-ms>summary{cursor:pointer;list-style:none;border:1px solid var(--line,#cfd4da);border-radius:8px;padding:7px 28px 7px 10px;background:var(--card,#fff);font-size:13px;line-height:1.3;position:relative}.du-ms>summary::-webkit-details-marker{display:none}.du-ms>summary::after{content:\"\\25BE\";position:absolute;right:10px;top:7px}.du-msb{max-height:190px;overflow:auto;border:1px solid var(--line,#cfd4da);border-radius:8px;margin-top:4px;padding:6px 8px;background:var(--card,#fff)}.du-msb label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13px;cursor:pointer}</style>");})();
+function duMsLabel(det){var n=duPicked(det);return n.length?n.join(", "):"Select users";}
+function duPicked(det){return Array.prototype.map.call(det.querySelectorAll("input:checked"),function(i){return i.value;});}
+function duMulti(cur,attrs){
+  var list=duOwners();cur=cur||[];cur.forEach(function(c){if(list.indexOf(c)<0)list.push(c);});
+  return '<details class="du-ms" '+attrs+'><summary>'+esc(cur.length?cur.join(", "):"Select users")+'</summary><div class="du-msb">'+list.map(function(o){return '<label><input type="checkbox" value="'+esc(o)+'"'+(cur.indexOf(o)>-1?' checked':'')+'> '+esc(o)+'</label>';}).join("")+'</div></details>';
+}
+function duSetOwners(f,list,det){
+  if(!duAdmin()){toast(DENY);return;}
+  if(!list.length){toast("Keep at least one user assigned");if(det)duOwnersOf(f).forEach(function(n){Array.prototype.forEach.call(det.querySelectorAll("input"),function(i){i.checked=duOwnersOf(f).indexOf(i.value)>-1;});});return;}
+  var from=duOwnersOf(f);if(from.join("|")===list.join("|"))return;
+  f.owners=list.slice();f.owner=list.join(", ");
+  (f.hist=f.hist||[]).unshift({ts:stamp(),text:"Assigned to "+list.join(", ")+(from.length?" (was "+from.join(", ")+")":"")+" by "+whoAmI()});
+  saveDataUps();toast("Assigned to "+list.join(", ")+". These users and Admin can open it.");
+}
+function duBindMulti(root,byId){
+  root.querySelectorAll("details.du-ms[data-duown]").forEach(function(det){det.addEventListener("change",function(){var f=byId(det.getAttribute("data-duown"));if(!f)return;var l=duPicked(det);duSetOwners(f,l,det);det.querySelector("summary").textContent=duMsLabel(det);});});
 }
 function duList(){return DATAUPS.filter(function(f){return duAdmin()||duMine(f);});} /* only the assigned user and Admin */
 function duGet(id){return duList().filter(function(f){return f.id===id;})[0];}
@@ -6296,7 +6313,7 @@ function duDelete(f){
 function renderDataUp(){
   var v=document.getElementById("view"),D=state.du,admin=duAdmin();
   if(D.sel){var f0=duGet(D.sel);if(f0){duDetail(v,f0);return;}D.sel=null;}
-  var owners={};duList().forEach(function(f){owners[f.owner||"Unassigned"]=1;});
+  var owners={};duList().forEach(function(f){var o=duOwnersOf(f);if(!o.length)owners["Unassigned"]=1;o.forEach(function(n){owners[n]=1;});});
   v.innerHTML='<div class="page-head"><div><h1>Calling Data</h1><p>'+(admin?'Upload Excel files and choose the user who can open each one. Only that user and Admin can see it.':'Excel data that Admin has assigned to you.')+'</p></div>'+(admin?'<div><button class="btn primary" id="duAdd">+ Add upload</button></div>':'')+'</div>'+
     '<div class="firmbar" style="margin:0 0 12px"><input id="duQ" type="search" placeholder="Search file name" aria-label="Search file name" value="'+esc(D.q)+'">'+
     (admin?'<select id="duOwnerF" aria-label="Filter by assigned user"><option value="">All users</option>'+Object.keys(owners).sort().map(function(o){return '<option value="'+esc(o)+'"'+(o===D.owner?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select>':'')+'</div><div id="duList"></div>';
@@ -6308,7 +6325,7 @@ function renderDataUp(){
 function duDrawList(){
   var box=document.getElementById("duList");if(!box)return;
   var D=state.du,admin=duAdmin(),q=D.q.trim().toLowerCase();
-  var rows=duList().filter(function(f){return (!q||String(f.name).toLowerCase().indexOf(q)>-1)&&(!D.owner||(f.owner||"Unassigned")===D.owner);}).sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});
+  var rows=duList().filter(function(f){return (!q||String(f.name).toLowerCase().indexOf(q)>-1)&&(!D.owner||(duOwnersOf(f).length?duOwnersOf(f):["Unassigned"]).indexOf(D.owner)>-1);}).sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});
   if(!rows.length){
     box.innerHTML='<div class="stub"><h2>'+(duList().length?'No data matches':'No data yet')+'</h2>'+(duList().length?'Clear the search or the user filter.':(admin?'Click <b>+ Add upload</b> to upload Excel files and assign each one to a user.':'Nothing has been assigned to you yet.'))+'</div>';
     return;
@@ -6316,23 +6333,23 @@ function duDrawList(){
   box.innerHTML='<div class="tcard"><div class="tscroll"><table class="center striped"><thead><tr><th>S.No.</th><th class="l">File</th><th>Rows</th><th>Columns</th><th>Uploaded on</th><th>Uploaded by</th><th>Assigned to</th><th>Action</th></tr></thead><tbody>'+
     rows.map(function(f,i){
       return '<tr><td>'+(i+1)+'</td><td class="l"><button class="name-link" data-duview="'+esc(f.id)+'">'+esc(f.name)+'</button></td><td>'+f.count+'</td><td>'+f.cols.length+'</td><td>'+esc(f.ts)+'</td><td>'+esc(f.by||"")+'</td>'+
-        '<td>'+(admin?duOwnerSel(f.owner,'data-duown="'+esc(f.id)+'" aria-label="Assign '+esc(f.name)+' to"'):esc(f.owner||""))+'</td>'+
+        '<td>'+(admin?duMulti(duOwnersOf(f),'data-duown="'+esc(f.id)+'" aria-label="Assign '+esc(f.name)+' to"'):esc(duOwnersOf(f).join(", ")))+'</td>'+
         '<td style="white-space:nowrap"><button class="btn sm" data-duview="'+esc(f.id)+'">Open</button>'+(admin?' <button class="btn sm" data-dudel="'+esc(f.id)+'">Delete</button>':'')+'</td></tr>';
     }).join("")+'</tbody></table></div></div>';
   function byId(id){return DATAUPS.filter(function(x){return x.id===id;})[0];}
   box.querySelectorAll("[data-duview]").forEach(function(b){b.onclick=function(){state.du.sel=b.getAttribute("data-duview");state.du.rq="";state.du.page=1;renderDataUp();};});
   box.querySelectorAll("[data-dudel]").forEach(function(b){b.onclick=function(){var f=byId(b.getAttribute("data-dudel"));if(f)duDelete(f);};});
-  box.querySelectorAll("[data-duown]").forEach(function(sl){sl.onchange=function(){var f=byId(sl.getAttribute("data-duown"));if(f)duSetOwner(f,sl.value);};});
+  duBindMulti(box,byId);
 }
 function duDetail(v,f){
   var admin=duAdmin(),D=state.du;
   v.innerHTML='<div class="page-head"><div class="ph-title"><button class="icon-btn" id="duBack" aria-label="Back to Data">'+ic("back")+'</button><div><h1>'+esc(f.name)+'</h1><p>'+f.count+' rows · '+f.cols.length+' columns · uploaded '+esc(f.ts)+' by '+esc(f.by||"")+'</p></div></div><div>'+(admin?'<button class="btn" id="duDel">Delete</button>':'')+'</div></div>'+
-    '<section class="card" style="margin-bottom:12px"><div class="field" style="margin:0;max-width:360px"><label for="duOwnSel">Assigned to (lead owner / user)</label>'+(admin?duOwnerSel(f.owner,'id="duOwnSel"'):'<input id="duOwnSel" value="'+esc(f.owner||"")+'" disabled>')+'</div><p class="note" style="margin-bottom:0">Only '+esc(f.owner||"the assigned user")+' and Admin can open this data.'+(admin?' Pick another user to change who has access.':'')+'</p></section>'+
+    '<section class="card" style="margin-bottom:12px"><div class="field" style="margin:0;max-width:360px"><label>Assigned to (one or more users)</label>'+(admin?duMulti(duOwnersOf(f),'data-duown="'+esc(f.id)+'" id="duOwnSel"'):'<input value="'+esc(duOwnersOf(f).join(", "))+'" disabled>')+'</div><p class="note" style="margin-bottom:0">Only the assigned users and Admin can open this data.'+(admin?' Tick or untick users to change who has access.':'')+'</p></section>'+
     '<div class="firmbar" style="margin:0 0 12px"><input id="duRq" type="search" placeholder="Search in this data" aria-label="Search in this data" value="'+esc(D.rq)+'">'+duToolsHtml(f)+'</div><div id="duTbl"></div>'+
     ((f.hist&&f.hist.length)?'<section class="card" style="margin-top:12px"><h3 class="card-title">Activity</h3><ol class="timeline">'+f.hist.map(function(e){return '<li class="system"><p>'+esc(e.text)+'</p><time>'+esc(dmy(e.ts))+'</time></li>';}).join("")+'</ol></section>':'');
   document.getElementById("duBack").onclick=function(){D.sel=null;renderDataUp();};
   var dl=document.getElementById("duDel");if(dl)dl.onclick=function(){duDelete(f);};
-  var os=document.getElementById("duOwnSel");if(admin&&os)os.onchange=function(){duSetOwner(f,os.value);};
+  if(admin)duBindMulti(v,function(){return f;});
   document.getElementById("duRq").oninput=function(){D.rq=this.value;D.page=1;duDrawRows(f);};
   duToolsWire(f,v);
   duDrawRows(f);
@@ -6398,7 +6415,7 @@ function duDrawRows(f){
   document.getElementById("duNext").onclick=function(){D.page++;duDrawRows(f);};
 }
 function duRowHtml(){
-  return '<div class="du-row"><div class="field"><label>Excel file(s)</label><input type="file" class="du-file" accept=".xlsx,.xls,.xlsm,.csv" multiple></div><div class="field"><label>Assign to<span class="req">*</span></label>'+duOwnerSel("",'class="du-own"',"Select user")+'</div><button class="icon-btn du-rm" aria-label="Remove this upload" title="Remove">'+ldi("close")+'</button></div>';
+  return '<div class="du-row"><div class="field"><label>Excel file(s)</label><input type="file" class="du-file" accept=".xlsx,.xls,.xlsm,.csv" multiple></div><div class="field"><label>Assign to (one or more)<span class="req">*</span></label>'+duMulti([],'class="du-own"')+'</div><button class="icon-btn du-rm" aria-label="Remove this upload" title="Remove">'+ldi("close")+'</button></div>';
 }
 function duOpenAdd(){
   if(!duAdmin()){toast(DENY);return;}
@@ -6436,10 +6453,10 @@ function duParse(file,cb){
 function duSubmit(){
   var tasks=[],bad="";
   document.querySelectorAll("#duRows .du-row").forEach(function(r){
-    var fl=r.querySelector(".du-file").files,ow=r.querySelector(".du-own").value;
+    var fl=r.querySelector(".du-file").files,ow=duPicked(r.querySelector(".du-own"));
     if(!fl||!fl.length)return;
-    if(!ow){bad="Select the user for every file you chose";return;}
-    Array.prototype.forEach.call(fl,function(f){tasks.push({file:f,owner:ow});});
+    if(!ow.length){bad="Select at least one user for every file you chose";return;}
+    Array.prototype.forEach.call(fl,function(f){tasks.push({file:f,owners:ow,owner:ow.join(", ")});});
   });
   if(bad){toast(bad);return;}
   if(!tasks.length){toast("Choose at least one Excel file");return;}
@@ -6457,7 +6474,7 @@ function duSubmit(){
       if(!sets0||!sets0.length){errs.push(err||t.file.name);next();return;}
       sets0.forEach(function(ds){
         var rows=ds.rows,cut=0;if(rows.length>50000){cut=rows.length-50000;rows=rows.slice(0,50000);}
-        DATAUPS.push({id:"du"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),name:t.file.name+(sets0.length>1?" · "+ds.sheet:""),file:t.file.name,sheet:ds.sheet,cols:ds.cols,rows:rows,count:rows.length,owner:t.owner,by:whoAmI(),ts:stamp(),
+        DATAUPS.push({id:"du"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),name:t.file.name+(sets0.length>1?" · "+ds.sheet:""),file:t.file.name,sheet:ds.sheet,cols:ds.cols,rows:rows,count:rows.length,owner:t.owner,owners:t.owners.slice(),by:whoAmI(),ts:stamp(),
           hist:[{ts:stamp(),text:"Uploaded by "+whoAmI()+" and assigned to "+t.owner+(cut?" (first 50,000 rows kept, "+cut+" skipped)":"")}]});
         sets++;
       });
