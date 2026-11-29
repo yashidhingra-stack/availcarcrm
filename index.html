@@ -6066,7 +6066,14 @@ function renderHierarchy(){
 }
 (function(){
   function flip(arr,v,on){var i=arr.indexOf(v);if(on&&i<0)arr.push(v);if(!on&&i>-1)arr.splice(i,1);}
-  function done(msg){hierSave();toast(msg||"Access saved");render();}
+  function keepScroll(fn){ /* stay at the same place on the page after a tick so many boxes can be ticked one after another */
+    var box=[],wy=window.scrollY||window.pageYOffset||0,n=document.getElementById("view");
+    for(;n;n=n.parentElement)if(n.scrollTop>0)box.push([n,n.scrollTop]);
+    fn();
+    function back(){box.forEach(function(b){b[0].scrollTop=b[1];});window.scrollTo(0,wy);}
+    back();requestAnimationFrame(back);setTimeout(back,60);
+  }
+  function done(msg){hierSave();toast(msg||"Access saved");keepScroll(render);}
   document.addEventListener("change",function(e){
     var t=e.target,ac=t&&t.getAttribute?t.getAttribute("data-ac"):null;if(!ac||!hierIsAdmin(userById(state.meUser)))return;
     var u=userById(state.acUser);if(!u)return;var k=hierarchyFirst(u.name),c=hierGet(k),v=t.checked,i;
