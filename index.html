@@ -2890,7 +2890,11 @@ function dsbRowParts(l){
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.pf+P.ls+P.net+P.netClient;}
+function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.pf+P.ls+P.net+P.netClient;}
+function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
+  var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
+  return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"]);
+}
 /* Payments: person name opens this view: calculator, then Received details on one side and PDD details on the other */
 function payViewHtml(l){
   return '<div class="pv" aria-label="Payment details"><div id="payKpiTop"></div><div class="pv-grid pv-one"><section class="nd-card pv-card" id="recvHost" aria-label="Received details"></section></div></div>';
@@ -3185,6 +3189,7 @@ function ldSave(l,k,val,q){
   }
   if(k==="idv"||k==="insExp"||k==="pf"||k==="disbDate"){
     var dxl={idv:"IDV Value",insExp:"Insurance Expiry",pf:"Processing Fees",disbDate:"Disbursement Date"};
+    if(!val&&(k==="idv"||k==="insExp")&&l.stage!=="Disbursed"){l.px=l.px||{};state.ldEdit=null;if(String(l.px[k]||"")!==""){l.px[k]="";l.hist.unshift({ts:stamp(),text:dxl[k]+" cleared",type:"system"});toast("Saved");}rl();return;}
     if(!val){toast(dxl[k]+" is required");return false;}
     if((k==="idv"||k==="pf")&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast(dxl[k]+" must be a valid amount");return false;}
     var dx=ldx(l);l.px=l.px||{};state.ldEdit=null;
@@ -3329,7 +3334,7 @@ function renderDisbLead(l){
       if(state.leadCtx==="Login")colL.push(ldRow(CBR),ldRow(DOBR));
       colR=[R.map(ldRow).join("")];
       if(dsbV)colR.push(dsbRowsHtml(l));
-      else if(l.stage==="Disbursed")colR.push(ldArea("net","Net Disbursement To Client",x.net));
+      else{colR.push(idvInsRows(l));if(l.stage==="Disbursed")colR.push(ldArea("net","Net Disbursement To Client",x.net));}
       colR.push(Rb.map(ldRow).join(""));
       if(l.stage==="Disbursed")colR.push(ldArea("rto","RTO Charges to Customer",x.rto));
       colR.push(Rc.map(ldRow).join(""));
