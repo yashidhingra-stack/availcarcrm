@@ -816,9 +816,24 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
     <input id="loginEmail" type="text" autocomplete="username" placeholder="Your name" spellcheck="false">
     <label for="loginPass">Password</label>
     <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password">
+    <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
     <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-9</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+  </form>
+</div>
+
+<div class="login" id="resetPw" hidden style="z-index:10000">
+  <form class="login-card" id="rpForm" novalidate>
+    <div class="login-brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 12 4l7 16M8.5 14h7"/></svg></span><strong>Reset password</strong></div>
+    <h1>Set a new password</h1>
+    <p class="login-sub">Choose a new password for your account (at least 8 characters).</p>
+    <label for="rpNew">New password</label>
+    <input id="rpNew" type="password" autocomplete="new-password" placeholder="New password">
+    <label for="rpNew2">Confirm new password</label>
+    <input id="rpNew2" type="password" autocomplete="new-password" placeholder="Type it again">
+    <p class="login-err" id="rpErr" role="alert"></p>
+    <button class="btn primary login-btn" type="submit" id="rpSave">Save new password</button>
   </form>
 </div>
 
@@ -3879,6 +3894,7 @@ var users=[["Harjot Singh",3],["Puneet Kundra",4],["Anil Gill",4],["Anu Kaushal"
 if(owners.indexOf("Ravi Bhardwaj")<0)owners.push("Ravi Bhardwaj");
 /* ---- persist users so added/edited/removed users survive a page reload ---- */
 var USERS_KEY="avail_crm_users_v1", usersGone=[];
+function pwInfo(u){if(!u||!u.pwAt)return "\u2014";var d=new Date(u.pwAt);return (isNaN(d)?esc(String(u.pwAt)):esc(d.toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})))+'<br><small class="note">'+esc(u.pwBy||"")+'</small>';}
 function saveUsers(){
   var pl={users:users,next:userNext,gone:usersGone};
   try{localStorage.setItem(USERS_KEY,JSON.stringify(pl));}catch(e){}
@@ -4170,10 +4186,10 @@ function usersTab(){
     return !q||u.name.toLowerCase().indexOf(q)>-1;
   });
   if(!rows.length)return '<div class="stub"><h2>No users found</h2>Try a different search, or clear the filters.</div>';
-  return '<div class="tcard"><div class="tscroll"><table class="center striped"><thead><tr><th>Sr No.</th><th class="l">Name</th><th>Role</th><th>Level</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+  return '<div class="tcard"><div class="tscroll"><table class="center striped"><thead><tr><th>Sr No.</th><th class="l">Name</th><th>Role</th><th>Level</th><th>Status</th><th>Password changed</th><th>Action</th></tr></thead><tbody>'+
    rows.map(function(u,i){
      var r=roleById(u.roleId);
-     return '<tr><td>'+(i+1)+'</td><td class="l">'+esc(u.name)+'</td><td>'+(r?esc(r.name):"")+'</td><td>'+(r?roleLevel(r):"")+'</td><td><button type="button" class="st-btn '+(u.active?"st-active":"st-inactive")+'" data-ustatus="'+u.id+'" aria-pressed="'+(!!u.active)+'" title="'+(u.active?"Click to deactivate":"Click to activate")+'">'+(u.active?"Active":"Inactive")+'</button></td><td><button class="icon-btn seg-edit" data-uedit="'+u.id+'" aria-label="Edit '+esc(u.name)+'">'+ic("pencil")+'</button><button class="icon-btn seg-del" data-udel="'+u.id+'" aria-label="Remove '+esc(u.name)+'">'+ic("trash")+'</button></td></tr>';}).join("")+'</tbody></table></div></div>';
+     return '<tr><td>'+(i+1)+'</td><td class="l">'+esc(u.name)+'</td><td>'+(r?esc(r.name):"")+'</td><td>'+(r?roleLevel(r):"")+'</td><td><button type="button" class="st-btn '+(u.active?"st-active":"st-inactive")+'" data-ustatus="'+u.id+'" aria-pressed="'+(!!u.active)+'" title="'+(u.active?"Click to deactivate":"Click to activate")+'">'+(u.active?"Active":"Inactive")+'</button></td><td>'+pwInfo(u)+'</td><td><button class="icon-btn seg-edit" data-uedit="'+u.id+'" aria-label="Edit '+esc(u.name)+'">'+ic("pencil")+'</button><button class="icon-btn seg-del" data-udel="'+u.id+'" aria-label="Remove '+esc(u.name)+'">'+ic("trash")+'</button></td></tr>';}).join("")+'</tbody></table></div></div>';
 }
 function permTab(){
   if(!roleById(state.permRole))state.permRole=roles[0].id;
@@ -4288,7 +4304,7 @@ function openEditUser(u,m){
    '<div class="eu-body"><div class="eu-sel" style="margin-bottom:12px"><label for="euName" style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px">User name (login ID)</label><input id="euName" value="'+esc(u.name)+'" style="width:100%" spellcheck="false" autocomplete="off"></div><div class="eu-row"><button class="eu-link" id="euToggle" data-eutoggle>'+(u.active?"Deactivate User":"Activate User")+'</button>'+
    '<span class="eu-tg">Waba user: '+sw("euWaba",u.waba,"Waba user")+'</span></div>'+
    '<div class="eu-sel"><label class="sr" for="euRole" style="position:absolute;left:-9999px">Role</label><select id="euRole">'+roles.map(function(x){return '<option value="'+x.id+'"'+(u.roleId===x.id?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>'+
-   '<input id="euPassword" type="hidden" value="">'+((roleById(state.meRole)||{}).name==="Admin"?'<div class="eu-sel"><button type="button" class="btn" id="euSetPw">Change login password (Admin)</button></div>':'')+
+   '<input id="euPassword" type="hidden" value="">'+((roleById(state.meRole)||{}).name==="Admin"?'<div class="eu-sel"><button type="button" class="btn" id="euSetPw">Change login password (Admin)</button><div class="note" style="margin-top:4px">Last changed: '+pwInfo(u)+'</div></div>':'')+
    '<div class="eu-sel"><label class="sr" for="euPlugin" style="position:absolute;left:-9999px">Plugin</label><select id="euPlugin"><option value="">Select Plugin</option>'+PLUGINS.map(function(p){return '<option'+(u.plugin===p?" selected":"")+'>'+p+'</option>';}).join("")+'</select></div>'+
    '<div class="eu-row" style="margin-top:14px"><span class="eu-tg">Own leads only: '+sw("euOwn",!!u.ownOnly,"Own leads only")+'</span></div>'+
    '<div class="eu-sel"><label class="inline-chk"><input type="checkbox" id="euHoldOnly"'+(u.holdOnly?" checked":"")+'> Hold leads only</label><div style="display:none"><select id="euHoldLeads" multiple size="7">'+
@@ -7236,12 +7252,44 @@ document.addEventListener('click',async function(e){
     try{if(r.error.context&&typeof r.error.context.json==='function'){var b=await r.error.context.json();if(b&&(b.error||b.message))msg=b.error||b.message;}}catch(_){}
     if(/not found|NOT_FOUND|Failed to send|non-2xx/i.test(msg))msg+=' (the Supabase function admin-set-password is not deployed yet - see the setup steps)';
   }
+  if(!msg){u.pwAt=new Date().toISOString();u.pwBy='Changed by Admin';try{saveUsers();}catch(_){}}
   toast(msg?'Could not change password: '+msg:'Password changed for '+u.name);
+});
+function recoveryUrl(){return /type=recovery/.test(location.hash)||/type=recovery/.test(location.search);}
+function showReset(){window.CRM_RECOVERY=true;window.CRM_RESTORING=false;document.body.classList.add('locked');document.getElementById('login').hidden=true;document.getElementById('resetPw').hidden=false;var e=document.getElementById('rpErr');if(e)e.textContent='';setTimeout(function(){var i=document.getElementById('rpNew');if(i)i.focus();},0);}
+document.addEventListener('click',async function(e){
+  var t=e.target;if(!t||t.id!=='forgotPw')return;e.preventDefault();if(!sb)return;
+  var em=document.getElementById('loginEmail').value.trim();
+  if(!em||em.indexOf('@')<0){loginErr('Type your email in the Email box, then click Forgot password.');return;}
+  var r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+  if(r.error){loginErr('Could not send the reset link: '+r.error.message);return;}
+  document.getElementById('loginErr').textContent='If this email is registered, a password reset link has been sent. Open it on this device.';
+});
+document.addEventListener('submit',async function(e){
+  if(!e.target||e.target.id!=='rpForm')return;e.preventDefault();
+  var er=document.getElementById('rpErr'),a=document.getElementById('rpNew').value,b=document.getElementById('rpNew2').value;
+  if(a.length<8){er.textContent='Password must be at least 8 characters.';return;}
+  if(a!==b){er.textContent='The two passwords do not match.';return;}
+  var btn=document.getElementById('rpSave');btn.disabled=true;
+  var r=await sb.auth.updateUser({password:a});
+  if(r.error){btn.disabled=false;er.textContent='Could not change password: '+r.error.message;return;}
+  try{ /* reflect the change in the Admin panel (date and who changed it; the password itself is never stored) */
+    var ses=(await sb.auth.getSession()).data.session;
+    if(ses){var pf=await sb.from('profiles').select('name').eq('id',ses.user.id).maybeSingle();
+      await loadHier();var uu=pf.data&&findUser(pf.data.name);
+      if(uu){uu.pwAt=new Date().toISOString();uu.pwBy='Changed by user (forgot password)';saveUsers();}}
+  }catch(_){}
+  btn.disabled=false;document.getElementById('rpNew').value='';document.getElementById('rpNew2').value='';
+  try{history.replaceState(null,'',location.pathname);}catch(_){}
+  window.CRM_RECOVERY=false;document.getElementById('resetPw').hidden=true;
+  signOut('Password changed. Sign in with your new password.');
 });
 function start(){
   if(SB_KEY.indexOf('sb_secret_')===0||SB_KEY.indexOf('service_role')>=0){loginErr('WRONG KEY: a secret key is in index.html. Use the publishable key and replace the secret key in Supabase.');return;}
   if(SB_KEY.indexOf('PASTE')===0||!window.supabase){loginErr('Setup needed: add the Supabase publishable key in index.html.');return;}
   sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')showReset();});
+  if(recoveryUrl())showReset();
   try{if(localStorage.getItem('crmView')){window.CRM_RESTORING=true;document.getElementById('login').hidden=true;}}catch(_){}
   document.querySelector('label[for=loginEmail]').textContent='Email';
   var inp=document.getElementById('loginEmail');inp.type='email';inp.placeholder='you@example.com';inp.autocomplete='username';
@@ -7254,7 +7302,7 @@ function start(){
     try{await enter(r.data.user);}catch(x){fail('Could not sign in: '+x.message);}
   });
   var so=signOut;signOut=function(m){so(m);try{sb.auth.signOut();synced=false;localStorage.removeItem(LEADS_KEY);leads=[];last={};clearInterval(pollT);}catch(e){}};
-  sb.auth.getSession().then(function(r){if(r.data.session)enter(r.data.session.user).catch(function(x){fail(x.message);});else{window.CRM_RESTORING=false;showLogin();}}).catch(function(){window.CRM_RESTORING=false;showLogin();});
+  sb.auth.getSession().then(function(r){if(window.CRM_RECOVERY||recoveryUrl())return;if(r.data.session)enter(r.data.session.user).catch(function(x){fail(x.message);});else{window.CRM_RESTORING=false;showLogin();}}).catch(function(){window.CRM_RESTORING=false;showLogin();});
 }
 doLogin=function(){return loginErr('Sign in with your email and password.');};
 start();
