@@ -6003,6 +6003,17 @@ function renderHierarchy(){
   h+='<div class="hwrap" style="margin-top:8px"><b>Categories:&nbsp;</b>'+HCATS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="cat" data-c="'+x[0]+'"'+((!cc||cc.indexOf(x[0])>-1)?' checked':'')+'> '+esc(x[1])+'</label>';}).join("")+'</div>';
   var fw=hierFollowOf(k);
   h+='<div class="hwrap" style="margin-top:8px"><b>When these people move a file, also move this user\'s copy:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="fol" data-p="'+p.k+'"'+(fw.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
+  (function(){
+    var all=[];try{all=fullLeads();}catch(_){}
+    var sc=hierUnrestricted(sel)?null:hierarchyScopeFor(sel),cs=hierCats(sel),vis=0,tot=0,hid={};
+    all.forEach(function(l){if(l.stage!=="Audience"||l.cat)return;tot++;
+      var okO=!sc||hierarchyOwnerAllowed(l.owner,sc),okC=!cs||hierLeadAllowed(l,cs);
+      if(okO&&okC)vis++;else if(!okO){var o=l.owner||"";hid[o]=(hid[o]||0)+1;}});
+    var hk=Object.keys(hid).sort(function(a,b){return hid[b]-hid[a];});
+    h+='<div class="note" style="margin-top:12px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Check for '+esc(sel.name)+' (Audience):</b> '+vis+' of '+tot+' Audience files are visible.'+
+      (!(!cs||cs.indexOf("Audience")>-1)?' <b>The Audience category is unticked above, so nothing shows.</b>':'')+
+      (hk.length?'<br>Hidden because their owner is not in the list: '+hk.slice(0,12).map(function(o){var f=hierarchyFirst(o);return esc(o||"(no owner)")+' ('+hid[o]+')'+(f?' <a href="#" data-ac="addsee" data-p="'+f+'">Allow</a>':'');}).join(", ")+'. Or tick "See all leads".':'')+'</div>';
+  })();
   document.getElementById("view").innerHTML=h;
 }
 (function(){
@@ -6035,6 +6046,7 @@ function renderHierarchy(){
     e.preventDefault();
     if(b.id==="acAddUser"){openAddUser();return;}
     if(b.id==="acRoles"){state.utab="perm";state.route="users";render();return;}
+    if(ac==="addsee"){var u2=userById(state.acUser);if(!u2)return;var c2=hierGet(hierarchyFirst(u2.name));var pp=b.getAttribute("data-p");if(c2.see.indexOf(pp)<0)c2.see.push(pp);done("Owner allowed");return;}
     if(ac==="menuall"){var u=userById(state.acUser);if(!u)return;var c=hierGet(hierarchyFirst(u.name));c.menus=b.getAttribute("data-v")==="1"?HMENUS.map(function(x){return x[0];}):[];if(b.getAttribute("data-v")==="1")c.hideSub=[];done("Menu access saved");}
   });
 })();
