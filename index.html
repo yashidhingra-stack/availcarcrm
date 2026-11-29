@@ -2158,8 +2158,22 @@ function cleanVal(v){
   return t;
 }
 var PROD_ALIAS={"ucp":"Used Car Purchase","ucr":"Used Car Refinance","ncl":"New Car Loan"};
+/* IDV Value and Insurance Expiry: read from any import file (Audience, Login, Hold/Reject, Disbursement, PDD, Closed) */
+function idvInsFromRow(get){
+  var iv=cleanVal(get("IDV Value","Insurance IDV Value","insurance_idv_value","Insurance IDV","IDV","IDV Amount","Vehicle IDV")).replace(/[\u20b9,\s]/g,"");
+  var ie=get("Insurance Expiry Date","insurance_expiry_date","Insurance Expiry","Insurance Expiry Dt","Ins Expiry Date","Ins Expiry","Insurance Exp Date","Expiry Date","Insurance Valid Till");
+  var d=ie===""?"":pddDT(ie).d;
+  return {idv:iv,ins:d||cleanVal(ie)};
+}
+function idvInsApply(l,get){
+  var x=idvInsFromRow(get);if(!x.idv&&!x.ins)return false;
+  l.px=l.px||{};var ch=false;
+  if(x.idv&&String(l.px.idv||"")!==x.idv){l.px.idv=x.idv;ch=true;}
+  if(x.ins&&String(l.px.insExp||"")!==x.ins){l.px.insExp=x.ins;ch=true;}
+  return ch;
+}
 function rowsToLeads(data,tag){
-  var count=0, skipped=0, dups=0;rowsToLeads.seen=null;
+  var count=0, skipped=0, dups=0;rowsToLeads.seen=null;rowsToLeads.upd=0;
   data.forEach(function(raw,rowIx){
     var r={};Object.keys(raw).forEach(function(k){r[normKey(k)]=raw[k];});
     var get=function(){for(var i=0;i<arguments.length;i++){var v=r[normKey(arguments[i])];if(v!==undefined&&v!==""&&v!==null)return v;}return "";};
@@ -2167,7 +2181,7 @@ function rowsToLeads(data,tag){
     if(!nm){skipped++;return;}
     var dk=nm.trim().toLowerCase();var ph0=cleanVal(get("Mobile","Phone","Phone Number")).replace(/\.0$/,"").replace(/\D/g,"").slice(-10);
     if(ph0&&!tag){if(!rowsToLeads.seen){rowsToLeads.seen={};leads.forEach(function(x){var kk=leadKey(x);if(kk)rowsToLeads.seen[kk]=1;});}
-      if(rowsToLeads.seen[ph0+"|"+dk]){dups++;return;}}
+      if(rowsToLeads.seen[ph0+"|"+dk]){dups++;(MASTER?fullLeads():leads).forEach(function(x){if(leadKey(x)===ph0+"|"+dk&&idvInsApply(x,get))rowsToLeads.upd=(rowsToLeads.upd||0)+1;});return;}}
     var st=cleanVal(get("Status","Lead Status")), sg=cleanVal(get("Stage","Category"));
     var hit=STATUS.filter(function(x){return x[0].toLowerCase()===st.toLowerCase();})[0];
     if(!hit&&sg){var sgHit=stages.filter(function(x){return x.toLowerCase()===sg.toLowerCase()||(stageName[x]||"").toLowerCase()===sg.toLowerCase();})[0];if(sgHit)hit=[STAGE_DEFAULT[sgHit],sgHit];}
@@ -2189,7 +2203,7 @@ function rowsToLeads(data,tag){
     var yr=cleanVal(get("Year Of Manufacturing","Year"));if(yr)l.year=yr;
     var em=cleanVal(get("Email"));if(em)l.email=em;
     var cb=cleanVal(get("Car Booked In","Case Booked In","Case Booked"));ldx(l).caseBooked=cb;
-    var be=cleanVal(get("Bank Executive"));ldx(l).bankExec=be;
+    var be=cleanVal(get("Bank Executive"));ldx(l).bankExec=be;idvInsApply(l,get);
     var note=String(get("Notes","Note","Remarks")||"").replace(/<br\s*\/?>/gi,"\n").trim();
     l.note=note;
     var dt=toYmd(get("Date","Entry Date","Created")), tm="12:00:00";
@@ -2200,7 +2214,7 @@ function rowsToLeads(data,tag){
     else l.pdd="—";
     count++;
   });
-  return {count:count,skipped:skipped,dups:dups};
+  return {count:count,skipped:skipped,dups:dups,upd:rowsToLeads.upd||0};
 }
 function importFile(file,replace){
   if(!file)return;
@@ -2212,7 +2226,7 @@ function importFile(file,replace){
     ALLFROM=leads.reduce(function(m,l){return l.date<m?l.date:m;},ymd(TODAY)); ALLTO=leads.reduce(function(m,l){return l.date>m?l.date:m;},"");
     purgeAllCopies();var ok=saveLeads();fitRange();
     state.page=1;state.sel=[];render();
-    toast(res.count+" lead"+(res.count===1?"":"s")+(replace?" loaded (old data cleared)":" imported")+(res.skipped?", "+res.skipped+" rows skipped (no name)":"")+(res.dups?", "+res.dups+" duplicates skipped":"")+(ok?"":". Too large to keep after reload"));
+    toast(res.count+" lead"+(res.count===1?"":"s")+(replace?" loaded (old data cleared)":" imported")+(res.skipped?", "+res.skipped+" rows skipped (no name)":"")+(res.dups?", "+res.dups+" duplicates skipped":"")+(res.upd?", IDV / insurance expiry updated on "+res.upd+" existing lead"+(res.upd===1?"":"s"):"")+(ok?"":". Too large to keep after reload"));
   });
 }
 function leadKey(l){var ph=String(l.phone||"").replace(/\D/g,"").slice(-10);return ph?ph+"|"+String(l.name||"").trim().toLowerCase():"";}
@@ -2323,7 +2337,7 @@ function importPddRows(data,silent){
       l.product=prod;added++;
     }
     l.pddImp=true;l.seedId="pdd"+stamp+"_"+rowIx;
-    l.status="Disburse";l.stage="Disbursed";l.pdd=l.pdd&&l.pdd!=="—"?l.pdd:"Pending";l.pddSt=stg;l.px=px;
+    l.status="Disburse";l.stage="Disbursed";l.pdd=l.pdd&&l.pdd!=="—"?l.pdd:"Pending";l.pddSt=stg;(function(o){Object.keys(px).forEach(function(q){if(px[q]===""||px[q]==null)delete px[q];});l.px=Object.assign({},o||{},px);})(l.px);
     l.make=make||l.make;if(mdl||make)l.vehicle=mdl||make;if(reg)l.reg=reg;
     if(prod)l.product=prod;if(amt)l.amount=amt;if(lend)l.lender=lend;if(dlr)l.dealer=dlr;
     if(own&&!(matched&&l.owner))l.owner=ownHit||own; /* a file already in Login disbursement keeps its Lead Owner */
@@ -2365,7 +2379,7 @@ function importHoldRejectFile(file,targetKey){
       if(!hit||hit[1]!==target){skipped++;return;}
       var ph=cleanVal(get("mobile","Phone","Phone Number")).replace(/\.0$/,"").replace(/\D/g,"").slice(-10);
       var key=ph?ph+"|"+nm.trim().toLowerCase():"";
-      if(key&&seen[key]){dups++;return;}if(key)seen[key]=1;
+      if(key&&seen[key]){dups++;base.forEach(function(x){if(leadKey(x)===key)idvInsApply(x,get);});return;}if(key)seen[key]=1;
       var note=String(get("Remarks","Notes","Note")||"").replace(/<br\s*\/?>/gi,"\n").trim();
       var date=toYmd(get("Date","Entry Date","Created"));
       var tm="12:00:00",matches=note.match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/g);
@@ -2382,6 +2396,7 @@ function importHoldRejectFile(file,targetKey){
         lender:lender,dealer:dealer,pdd:"—",note:note,email:cleanVal(get("Email")),
         x:{caseBooked:cleanVal(get("Car Booked In","Case Booked In","Case Booked")),bankExec:""},
         sharedUserKeys:["rajinder","kiran"],seedId:"hr_upload_"+now+"_"+ix};
+      idvInsApply(l,get);
       base.push(l);
       if(MASTER){if(isSharedHRLead(l,userById(state.meUser)))leads.push(l);}else leads.push(l);
       if(owners.indexOf(own)<0)owners.push(own);if(prod&&products.indexOf(prod)<0)products.push(prod);
@@ -2464,6 +2479,7 @@ function wbParse(sheets){
       var dlr=cleanVal(get("dealer"));if(dlr&&dealers.indexOf(dlr)<0)dealers.push(dlr);
       var dt=pddDT(get("date"));if(!dt.d)dt={d:ymd(TODAY),t:"12:00:00"};
       var l={id:nextId++,name:nm,phone:ph,owner:own,product:prod,amount:Number(String(get("amount")||0).replace(/[₹,\s]/g,""))||0,status:st.st,stage:statusStage[st.st],source:"Excel import",date:dt.d,ts:dt.d+" "+dt.t,vehicle:cleanVal(get("model")),year:"",reg:cleanVal(get("reg")),lender:lend,dealer:dlr,pdd:"—",note:String(get("note")||"").replace(/<br\s*\/?>/gi,"\n").trim(),audId:String(Date.now())+String(nextId)};
+      idvInsApply(l,get);
       var pend=cleanVal(get("pend"));if(pend)l.note=(l.note?l.note+"\n":"")+"Pendency: "+pend;
       var cb=cleanVal(get("caseb"));if(cb)ldx(l).caseBooked=cb;
       if(l.stage==="Disbursed"){var rto=cleanVal(get("rto")).toLowerCase();l.pdd=(rto&&/^rec/.test(rto)&&!/not/.test(rto))?"Received":"Pending";}
