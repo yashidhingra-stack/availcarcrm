@@ -6014,6 +6014,16 @@ function renderHierarchy(){
       (!(!cs||cs.indexOf("Audience")>-1)?' <b>The Audience category is unticked above, so nothing shows.</b>':'')+
       (hk.length?'<br>Hidden because their owner is not in the list: '+hk.slice(0,12).map(function(o){var f=hierarchyFirst(o);return esc(o||"(no owner)")+' ('+hid[o]+')'+(f?' <a href="#" data-ac="addsee" data-p="'+f+'">Allow</a>':'');}).join(", ")+'. Or tick "See all leads".':'')+'</div>';
   })();
+  (function(){
+    var rp=state.perm[sel.roleId],cu0=state.meUser,mn2=Array.isArray(c.menus)?c.menus:null,hs2=Array.isArray(c.hideSub)?c.hideSub:[],fk=hierarchyFirst(sel.name);
+    var mine=DATAUPS.filter(function(f){var o=hierarchyFirst(f.owner);return duKey(f.owner)===duKey(sel.name)||(!!o&&o===fk);}),rows=0;mine.forEach(function(f){rows+=+f.count||0;});
+    var why=[];
+    if(mn2&&mn2.indexOf("office")<0)why.push('the <b>Office Use Only</b> menu is unticked in section 2');
+    if(hs2.indexOf("dataup")>-1)why.push('<b>Calling Data</b> is unticked in section 2');
+    if(!rp||!rp.m["Leads"])why.push('the role has no <b>Leads</b> permission');
+    else if(rp.i["Leads::Data Upload"]===false)why.push('the role has <b>Data Upload</b> unticked in Roles &amp; permissions');
+    h+='<div class="note" style="margin-top:12px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Check for '+esc(sel.name)+' (Calling Data):</b> '+mine.length+' file(s) assigned, '+rows+' rows in total. '+(why.length?'<b>Cannot open the page because:</b> '+why.join('; ')+'.':'The page is allowed for this user.')+(!mine.length&&DATAUPS.length?' No uploaded file is assigned to this user yet. Open Calling Data and pick this user in the Assigned to box.':'')+'</div>';
+  })();
   document.getElementById("view").innerHTML=h;
 }
 (function(){
@@ -6200,7 +6210,8 @@ function duMine(f){
   var cu=userById(state.meUser);if(!cu)return false;
   var o=duKey(f.owner);if(!o)return false;
   if(o===duKey(cu.name))return true;
-  var mo=duKey(myOwnerName());return !!mo&&mo===o;
+  var mo=duKey(myOwnerName());if(!!mo&&mo===o)return true;
+  var fo=hierarchyFirst(f.owner);return !!fo&&fo===hierarchyFirst(cu.name); /* "Anu" or "Anu Kaushal" both match this user */
 }
 function duList(){return DATAUPS.filter(function(f){return duAdmin()||duMine(f);});} /* only the assigned user and Admin */
 function duGet(id){return duList().filter(function(f){return f.id===id;})[0];}
