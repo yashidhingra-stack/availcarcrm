@@ -2083,7 +2083,7 @@ function leadDealerOptions(){ /* same dealer list as Add new lead */
 }
 function openAddLead(){
   var m=document.getElementById("modal");
-  function sel(id,label,list){return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+list.map(function(o){return "<option>"+esc(o)+"</option>";}).join("")+'</select></div>';}
+  function sel(id,label,list){return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'"><option value="" selected></option>'+list.filter(function(o){return o!=="";}).map(function(o){return "<option>"+esc(o)+"</option>";}).join("")+'</select></div>';}
   function allLeadDealerOptions(){
     var out=[], seen={};
     function add(v){v=String(v==null?"":v).trim();if(!v)return;var k=v.toLowerCase();if(!seen[k]){seen[k]=1;out.push(v);}}
@@ -2096,8 +2096,8 @@ function openAddLead(){
   }
   m.innerHTML='<h2>Add new lead</h2><div class="row"><div class="field"><label for="aName">Name</label><input id="aName"></div><div class="field"><label for="aPhone">Mobile</label><input id="aPhone" inputmode="tel"></div></div>'+
    '<div class="row">'+sel("aOwner","Lead owner",(function(){var me=myOwnerName(),l2=owners.slice();if(me&&l2.indexOf(me)<0)l2.push(me);return l2;})())+sel("aProd","Product",products)+'</div>'+
-   (function(){var d0=statusDefault(pageKey());return '<div class="row"><div class="field"><label for="aStatus">Lead status</label><select id="aStatus">'+STATUS.filter(function(x){return x[0]!==RTO_ST&&((pageKey()!=="Audience"&&pageKey()!=="Login")||x[1]===pageKey())&&audOk(x);}).map(function(x){return '<option'+(x[0]===d0?' selected':'')+'>'+esc(x[0])+'</option>';}).join("")+'</select></div></div>';})()+
-   '<div class="row"><div class="field"><label for="aAmt">Loan amount (₹)</label><input id="aAmt" type="number" min="0" step="10000" value="500000"></div><div class="field"><label for="aVeh">Vehicle</label><div class="cbx"><input id="aVeh" class="cbx-in" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Search or select vehicle"><button type="button" class="cbx-btn" tabindex="-1" aria-label="Show vehicle list">&#9662;</button><div class="cbx-list" hidden role="listbox"></div></div></div></div>'+
+   (function(){var d0=statusDefault(pageKey());return '<div class="row"><div class="field"><label for="aStatus">Lead status</label><select id="aStatus"><option value="" selected></option>'+STATUS.filter(function(x){return x[0]!==RTO_ST&&((pageKey()!=="Audience"&&pageKey()!=="Login")||x[1]===pageKey())&&audOk(x);}).map(function(x){return '<option>'+esc(x[0])+'</option>';}).join("")+'</select></div></div>';})()+
+   '<div class="row"><div class="field"><label for="aAmt">Loan amount (₹)</label><input id="aAmt" type="number" min="0" step="10000" placeholder=""></div><div class="field"><label for="aVeh">Vehicle</label><div class="cbx"><input id="aVeh" class="cbx-in" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Search or select vehicle"><button type="button" class="cbx-btn" tabindex="-1" aria-label="Show vehicle list">&#9662;</button><div class="cbx-list" hidden role="listbox"></div></div></div></div>'+
    '<div class="row"><div class="field"><label for="aYear">Year</label><div class="cbx"><input id="aYear" class="cbx-in" autocomplete="off" inputmode="numeric" maxlength="4" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Search or select year"><button type="button" class="cbx-btn" tabindex="-1" aria-label="Show year list">&#9662;</button><div class="cbx-list" hidden role="listbox"></div></div></div></div>'+
    '<div class="row">'+sel("aLender","Lender",lenderOptions())+sel("aDealer","Dealer",allLeadDealerOptions())+'</div>'+
    sel("aCase","Case booked in",["Solution","Kuwy","Aardee","Cardekho","TML"])+
@@ -2107,7 +2107,6 @@ function openAddLead(){
    (function(){var al=attrsForPage(pageKey());return al.length?'<div class="sec-label" style="margin-top:6px">Additional details</div><div class="row" style="flex-wrap:wrap">'+al.map(function(a){return cxField({x:{cx:{}}},a).replace('id="ld_cx_','id="aCx_');}).join("")+'</div>':"";})()+
    '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="saveLead">Add new lead</button></div>';
   m.classList.add("show");showOverlay(true);
-  (function(){var me=myOwnerName(),o=document.getElementById("aOwner");if(me&&o)o.value=me;})(); /* new lead is assigned to the signed-in user; change it here if needed */
   initAddLeadCombos();
   document.getElementById("aName").focus();
 }
@@ -2121,7 +2120,7 @@ function newLead(o){
   var key=pageKey(), st=statusDefault(key), n=new Date();
   if(o.status&&statusStage[o.status]&&o.status!==RTO_ST)st=o.status;
   if(!statusStage[st])st=key==="pdd"?"Disburse":"Open";
-  var l={id:nextId++,name:o.name,phone:o.phone||"",owner:(scopedUser()?scopedUser().name:(o.owner||owners[0])),product:o.product||products[0],amount:o.amount||0,status:st,stage:statusStage[st],source:o.source||"Walk-in",date:ymd(TODAY),ts:ymd(TODAY)+" "+pad(n.getHours())+":"+pad(n.getMinutes())+":"+pad(n.getSeconds()),vehicle:o.vehicle||"",year:o.year||"",reg:o.reg||"",lender:o.lender||"",dealer:o.dealer||"",pdd:statusStage[st]==="Disbursed"?"Pending":"—",note:"",audId:String(Date.now())};
+  var l={id:nextId++,name:o.name,phone:o.phone||"",owner:(scopedUser()?scopedUser().name:(o.owner||myOwnerName()||owners[0])),product:(o.fromForm?(o.product||""):(o.product||products[0])),amount:o.amount||0,status:st,stage:statusStage[st],source:o.source||"Walk-in",date:ymd(TODAY),ts:ymd(TODAY)+" "+pad(n.getHours())+":"+pad(n.getMinutes())+":"+pad(n.getSeconds()),vehicle:o.vehicle||"",year:o.year||"",reg:o.reg||"",lender:o.lender||"",dealer:o.dealer||"",pdd:statusStage[st]==="Disbursed"?"Pending":"—",note:"",audId:String(Date.now())};
   if(key.indexOf("cat")===0&&cats.some(function(c){return c.key===key;}))l.cat=key;
   if(o.email)l.email=o.email;
   if(o.make)l.make=o.make;
