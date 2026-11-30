@@ -792,6 +792,11 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 .pv-right .cp-card .cpc-f input[type=date],.pv-right .cp-card .cpc-f input[type=text],.pv-right .cp-card .cpc-f .nd-in{width:100%;min-width:0;height:40px;font-size:14px}
 .pv-right .cp-card .cp-amt input{font-size:16px;font-weight:600}
 @media (max-width:900px){.cpc-body{grid-template-columns:minmax(0,1fr)}.cpc-types{margin-left:0}}
+
+.pv-right .cp-card .cp-del{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--bad);background:transparent;color:var(--bad);font-size:13px;font-weight:600}
+.pv-right .cp-card .cp-del:hover{background:var(--bad);color:#fff}
+.cp-pd{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.cp-pd .pr-tbl td.note{text-align:center;color:var(--muted)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -5331,14 +5336,16 @@ function openCustPay(id,host){
      '<div class="cpc-top"><span class="cp-badge">'+(i+1)+'</span><b class="cpc-title">Payment '+(i+1)+'</b>'+
      '<div class="cpc-types" role="radiogroup" aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<button type="button" class="cpc-pill'+(t===ty?' on':'')+'" data-cptpill="'+esc(t)+'" role="radio" aria-checked="'+(t===ty)+'"'+(t==="Full payment"&&net===null?' disabled':'')+'>'+esc(t.replace(" payment",""))+'</button>';}).join("")+'</div>'+
      '<select data-cpt hidden aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<option'+(t===ty?" selected":"")+(t==="Full payment"&&net===null?" disabled":"")+'>'+t+'</option>';}).join("")+'</select>'+
-     '<button type="button" class="cp-plus" data-cpplus title="Add another payment" aria-label="Add another payment">+ Add another</button></div>'+
+     '<button type="button" class="cp-plus" data-cpplus title="Add another payment" aria-label="Add another payment">+ Add another</button><button type="button" class="cp-del" data-cpdel title="Delete this payment" aria-label="Delete payment '+(i+1)+'">Delete</button></div>'+
      '<div class="cpc-body"><label class="cpc-f cp-amt"><span>Amount</span><div class="nd-in"><span aria-hidden="true">\u20b9</span><input data-cpa type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="'+esc(e.amt||"")+'" aria-label="Payment '+(i+1)+' amount"></div></label>'+
      '<label class="cpc-f cp-date"><span>Paid on</span><input data-cpd type="date" value="'+esc(e.date||ymd(TODAY))+'" aria-label="Payment '+(i+1)+' date"></label>'+
      '<label class="cpc-f cp-note"><span>Notes</span><input data-cpn type="text" value="'+esc(e.note||"")+'" placeholder="Notes (optional)" aria-label="Payment '+(i+1)+' notes"></label></div></div>';}
   var cpShow=1;for(var ci=0;ci<cur.length;ci++){if(cur[ci]&&lpNum(cur[ci].amt)>0)cpShow=ci+1;}
   h+='<div class="pv-right"><h4 class="pv-bh pv-rh"><span class="pv-step">2</span>Payments to customers</h4><div class="pv-block pv-total cp-cards" aria-label="Total payments"><div class="cp-rows">';
   for(var i=0;i<cpShow;i++){h+=cpRowHtml(i,cur[i]);}
-  h+='</div></div></div></div><div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'<button class="btn primary" id="cpSave">Save payments</button></div>';
+  h+='</div></div>'+
+   '<section class="cp-pd" aria-label="Payment details"><h4 class="pv-bh"><span class="pv-step">3</span>Payment Details</h4><div class="tscroll"><table class="pr-tbl"><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Notes</th><th class="r">Amount</th></tr></thead><tbody id="cpPdBody"></tbody><tfoot><tr><th colspan="4">Total paid</th><th class="r" id="cpPdTot">\u2014</th></tr></tfoot></table></div></section>'+
+   '</div></div><div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'<button class="btn primary" id="cpSave">Save payments</button></div>';
   if(host){host.innerHTML=h;var kt=document.getElementById("payKpiTop"),kb=host.querySelector(".pv-kpis");if(kt&&kb)kt.appendChild(kb);}
   var m=host||openPayModal(h);if(!host)m.classList.add("wide");
   function q(sel,r){return r.querySelector(sel);}
@@ -5355,9 +5362,20 @@ function openCustPay(id,host){
     var b=document.getElementById("cpBal");b.textContent=net===null?"—":money(net-tot);b.classList.toggle("neg",net!==null&&net-tot<0);
     var bk=lpNum(m.querySelector("#cpBank").value),pend=netD===null?null:netD-bk;
     var pe=document.getElementById("cpPend"),pl=document.getElementById("cpPendL");if(pe){pe.textContent=cpPendVal(pend);pe.classList.toggle("neg",pend!==null&&pend<0);}if(pl)pl.textContent=cpPendLabel(pend);
+    var pb=m.querySelector("#cpPdBody");
+    if(pb){var pr=[];rs.forEach(function(r,k){var a=lpNum(q("[data-cpa]",r).value);if(a>0){var d=q("[data-cpd]",r).value,nt=q("[data-cpn]",r).value.trim();pr.push('<tr><td>'+(pr.length+1)+'</td><td>'+(d?esc(fmtDate(d)):"\u2014")+'</td><td>'+esc(q("[data-cpt]",r).value)+'</td><td>'+(nt?esc(nt):"\u2014")+'</td><td class="r">'+esc(money(a))+'</td></tr>');}});
+      pb.innerHTML=pr.length?pr.join(""):'<tr><td colspan="5" class="note">No payments entered yet.</td></tr>';
+      var pt=m.querySelector("#cpPdTot");if(pt)pt.textContent=money(tot);}
     return tot;
   }
+  function renum(){trs().forEach(function(r,k){r.setAttribute("data-cprow",k);var bd=r.querySelector(".cp-badge");if(bd)bd.textContent=k+1;r.querySelectorAll("[aria-label]").forEach(function(e){e.setAttribute("aria-label",e.getAttribute("aria-label").replace(/(Payment )\d+/,"$1"+(k+1)));});});}
+  function delRow(r){
+    if(trs().length<=1){q("[data-cpa]",r).value="";q("[data-cpn]",r).value="";q("[data-cpd]",r).value=ymd(TODAY);q("[data-cpt]",r).value="Partial payment";}
+    else r.remove();
+    renum();plusSync();upd();toast("Payment removed. Click Save payments to keep the change.");
+  }
   function wireRow(r){
+    q("[data-cpdel]",r).onclick=function(){delRow(r);};
     q("[data-cpa]",r).oninput=function(){var d=q("[data-cpd]",r);if(lpNum(this.value)>0&&!d.value)d.value=ymd(TODAY);upd();};
     q("[data-cpplus]",r).onclick=addRow;
     r.querySelectorAll("[data-cptpill]").forEach(function(pb){pb.onclick=function(){var sl=q("[data-cpt]",r);if(sl.value===pb.getAttribute("data-cptpill"))return;sl.value=pb.getAttribute("data-cptpill");sl.dispatchEvent(new Event("change"));};});
