@@ -773,6 +773,25 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 .pdd-rc .btn[disabled]{opacity:.45;cursor:not-allowed}
 .pdd-upname{margin:8px 0 0}
 @media (max-width:700px){.pdd-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Payments to customers: card layout ---- */
+.pv-right .pv-total.cp-cards{border:0;background:transparent;padding:0;overflow:visible;border-radius:0}
+.pv-right .cp-cards .cp-rows{display:flex;flex-direction:column;gap:12px}
+.pv-right .cp-row.cp-card{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.pv-right .cp-row.cp-card:nth-child(even),.pv-right .cp-row.cp-card:hover{background:var(--surface)}
+.cpc-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.cpc-title{font-size:14px;font-weight:600}
+.cpc-types{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-left:auto}
+.cpc-pill{border:0;background:none;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted)}
+.cpc-pill.on{background:var(--accent);color:#fff}
+.cpc-pill:disabled{opacity:.4;cursor:not-allowed}
+.pv-right .cp-card .cp-plus{width:auto;height:30px;padding:0 12px;border-radius:999px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600}
+.cpc-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.6fr);gap:12px}
+.cpc-f{display:flex;flex-direction:column;gap:4px;margin:0}
+.cpc-f>span{font-size:12px;color:var(--muted);font-weight:500}
+.pv-right .cp-card .cpc-f input[type=date],.pv-right .cp-card .cpc-f input[type=text],.pv-right .cp-card .cpc-f .nd-in{width:100%;min-width:0;height:40px;font-size:14px}
+.pv-right .cp-card .cp-amt input{font-size:16px;font-weight:600}
+@media (max-width:900px){.cpc-body{grid-template-columns:minmax(0,1fr)}.cpc-types{margin-left:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -1336,8 +1355,8 @@ function cell(l,k,i){
     if(pageKey()==="pdd"||pageKey()==="Close")return '<span class="remark-cell remark-big" title="'+esc(String(full||""))+'">'+esc(ln.length?ln[ln.length-1]:"")+'</span>'; /* PDD: full remarks in a big column */
     return '<span class="remark-cell" title="'+esc(String(full||""))+'">'+esc(ln.length?ln[ln.length-1]:"")+'</span>';
   }
-  if(k==="caseBooked"&&pageKey()==="Audience")return esc(ldx(l).caseBooked||"");
-  if(k==="caseBooked")return '<input class="cb-in" data-cb="'+l.id+'" list="firmListT" value="'+esc(ldx(l).caseBooked||"")+'" placeholder="Select firm" aria-label="Case booked in for '+esc(l.name)+'">';
+  if(k==="caseBooked")return esc(ldx(l).caseBooked||""); /* place name only, same as Audience, on every page */
+  if(k==="caseBookedOLD")return '<input class="cb-in" data-cb="'+l.id+'" list="firmListT" value="'+esc(ldx(l).caseBooked||"")+'" placeholder="Select firm" aria-label="Case booked in for '+esc(l.name)+'">';
   if(k==="amount")return l.amount?money(l.amount):"";
   if(k==="status")return dotted(l.status)+esc(l.status);
   if(k==="name")return '<button class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button>';
@@ -1960,7 +1979,7 @@ function renderTable(){try{fpSync();}catch(_e){}
     return '<th aria-sort="'+(on?(s.d>0?"ascending":"descending"):"none")+'"><button class="th-sort" data-sort="'+k+'">'+c[1]+' <span aria-hidden="true">'+(on?(s.d>0?"▲":"▼"):"↕")+'</span></button></th>';
   }).join("")+'<th>Action</th></tr>';
   var body=shown.map(function(l,i){
-    return '<tr>'+(dsOn?'<td><input type="checkbox" data-dsel="'+l.id+'"'+(state.dsel[l.id]?" checked":"")+(pddEligible(l)?"":' disabled')+' aria-label="Select '+esc(l.name)+'"></td>':"")+vis.map(function(c){return '<td'+(c[0]==="ts"?' class="dt"':"")+'>'+cell(l,c[0],start+i)+'</td>';}).join("")+
+    return '<tr>'+(dsOn?'<td><input type="checkbox" data-dsel="'+l.id+'"'+(state.dsel[l.id]?" checked":"")+(pddEligible(l)?"":' disabled title="Only files in Disbursed status can be moved to PDD"')+' aria-label="Select '+esc(l.name)+'"></td>':"")+vis.map(function(c){return '<td'+(c[0]==="ts"?' class="dt"':"")+'>'+cell(l,c[0],start+i)+'</td>';}).join("")+
       '<td><div class="act"><button class="icon-btn" data-view="'+l.id+'" aria-label="View '+esc(l.name)+'">'+ic("eye")+'</button><button class="icon-btn" data-ledit2="'+l.id+'" aria-label="Edit '+esc(l.name)+'" title="Edit lead">'+ic("pencil")+'</button><button class="icon-btn" data-lmove="'+l.id+'" aria-label="Move '+esc(l.name)+' by category" title="Move lead by category">'+ldi("swap")+'</button><button class="icon-btn" data-del="'+l.id+'" aria-label="Delete '+esc(l.name)+'">'+ic("trash")+'</button></div></td></tr>';
   }).join("");
   if(!rows.length)body='<tr><td colspan="'+(vis.length+1+(dsOn?1:0))+'" class="emptyrow">No leads match. Clear the filters or widen the date range.</td></tr>';
@@ -3148,10 +3167,10 @@ function pddDetHtml(l){
     ro("Challan Charges",money(lpNum(lpPddAmount(l,"Challan charges"))))+
     ro("Other charges",money(lpNum(lpPddAmount(l,"Other charges"))))+
     ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
-  return '<section class="nd-card pv-card" aria-label="PDD details"><h3 class="nd-h">PDD Details</h3>'+(state.leadCtx==="pdd"&&inPddCtx(l)?pddCtrlHtml(l):'')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
+  return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
     pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+'</div><div class="pv-fields pv-amts">'+
     n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth))+
-    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
+    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):'')+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
 }
 /* ---------- PDD Details, view only (users who sign in with their user ID, Disbursement Business) ---------- */
 function pddViewOnly(l){var cu=userById(state.meUser);return state.leadCtx==="Disbursed"&&!!cu&&!hierIsAdmin(cu);}
@@ -3567,9 +3586,19 @@ function moveNextKeys(l){
   return map[l.stage]||null;
 }
 function moveCurKey(l){if(l.cat)return l.cat;if(inPddNow(l))return isApprovedRto(l)?"Close":"pdd";return l.stage;}
-function moveTargets(l){ /* every category, backward and forward, except the one the file is already in; Closed only for files in PDD Status */
-  var cur=moveCurKey(l);
-  return moveCats().filter(function(c){return c.key!==cur&&(c.key!=="Close"||(inPddNow(l)&&!isApprovedRto(l)))&&(l.cat||(c.key!=="channel"&&c.key!=="data"));}); /* Channel List / Data are not lead stages */
+var MOVE_FLOW=["Audience","Login","Disbursed","pdd","Close"];
+function moveTargets(l){ /* forward: one step at a time (Audience > Login > Disbursement > PDD > Closed); backward: any earlier step */
+  var cur=moveCurKey(l),all=moveCats(),keys;
+  if(l.cat)return all.filter(function(c){return c.key!==cur&&c.key!=="Close";}); /* custom-category files keep the full list */
+  var ix=MOVE_FLOW.indexOf(cur);
+  if(cur==="Hold")keys=["Login","Disbursed","Rejected"];
+  else if(cur==="Rejected")keys=["Login","Hold"];
+  else{
+    keys=MOVE_FLOW.slice(0,ix); /* backward */
+    if(ix+1<MOVE_FLOW.length)keys.push(MOVE_FLOW[ix+1]); /* only the next step forward */
+    if(ix>=1&&ix<=3)keys.push("Hold","Rejected"); /* Login, Disbursement and PDD can also go to Hold / Reject */
+  }
+  return all.filter(function(c){return keys.indexOf(c.key)>-1&&(c.key!=="Close"||(inPddNow(l)&&!isApprovedRto(l)));});
 }
 function openMoveCat(id){
   var l=id?lead(+id):curLead(); if(!l)return; state.mvId=l.id;
@@ -3628,7 +3657,7 @@ document.addEventListener("click",function(e){
 },true);
 
 /* ---------- bulk move: Login disbursement -> PDD ---------- */
-function pddEligible(l){return !!l&&l.stage==="Disbursed"&&!l.cat&&(l.status==="Disburse"||l.status===RTO_ST)&&!inPddNow(l);}
+function pddEligible(l){return !!l&&l.stage==="Disbursed"&&!l.cat&&l.status==="Disburse"&&!inPddNow(l);} /* only files in Disbursed status; Disbursement Pending / Advance Disbursement stay unticked */
 function openBulkPdd(){
   var ids=Object.keys(state.dsel||{}).filter(function(k){return state.dsel[k];}),n=ids.filter(function(k){return pddEligible(lead(+k));}).length;
   if(!n){toast("Select at least one file first");return;}
@@ -5297,15 +5326,17 @@ function openCustPay(id,host){
    '<div class="nd-f"><label for="cpBank">Amount received from bank</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="cpBank" type="number" min="0" step="any" inputmode="decimal" value="'+esc(bank.amt||"")+'"></div></div>'+
    '<div class="nd-f"><label for="cpBankD">Date received</label><input id="cpBankD" type="date" value="'+esc(bank.date||"")+'"></div>'+
    '<div class="nd-f"><label for="cpBankN">Notes</label><input id="cpBankN" type="text" value="'+esc(bank.note||"")+'" placeholder="Notes"></div></div></div>';
-  function cpRowHtml(i,e){e=e||{};
-    return '<div class="cp-row" data-cprow="'+i+'"><span class="cp-badge">'+(i+1)+'</span>'+
-     '<div class="nd-f cp-date"><input data-cpd type="date" value="'+esc(e.date||ymd(TODAY))+'" aria-label="Payment '+(i+1)+' date"></div>'+
-     '<div class="nd-f cp-type"><select data-cpt aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<option'+(t===(e.type||"Partial payment")?" selected":"")+(t==="Full payment"&&net===null?" disabled":"")+'>'+t+'</option>';}).join("")+'</select></div>'+
-     '<div class="nd-f cp-amt"><div class="nd-in"><span aria-hidden="true">\u20b9</span><input data-cpa type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="'+esc(e.amt||"")+'" aria-label="Payment '+(i+1)+' amount"></div></div>'+
-     '<div class="nd-f cp-note"><input data-cpn type="text" value="'+esc(e.note||"")+'" placeholder="Notes (optional)" aria-label="Payment '+(i+1)+' notes"></div>'+
-     '<button type="button" class="cp-plus" data-cpplus title="Add another payment" aria-label="Add another payment">+</button></div>';}
+  function cpRowHtml(i,e){e=e||{};var ty=e.type||"Partial payment";
+    return '<div class="cp-row cp-card" data-cprow="'+i+'">'+
+     '<div class="cpc-top"><span class="cp-badge">'+(i+1)+'</span><b class="cpc-title">Payment '+(i+1)+'</b>'+
+     '<div class="cpc-types" role="radiogroup" aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<button type="button" class="cpc-pill'+(t===ty?' on':'')+'" data-cptpill="'+esc(t)+'" role="radio" aria-checked="'+(t===ty)+'"'+(t==="Full payment"&&net===null?' disabled':'')+'>'+esc(t.replace(" payment",""))+'</button>';}).join("")+'</div>'+
+     '<select data-cpt hidden aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<option'+(t===ty?" selected":"")+(t==="Full payment"&&net===null?" disabled":"")+'>'+t+'</option>';}).join("")+'</select>'+
+     '<button type="button" class="cp-plus" data-cpplus title="Add another payment" aria-label="Add another payment">+ Add another</button></div>'+
+     '<div class="cpc-body"><label class="cpc-f cp-amt"><span>Amount</span><div class="nd-in"><span aria-hidden="true">\u20b9</span><input data-cpa type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="'+esc(e.amt||"")+'" aria-label="Payment '+(i+1)+' amount"></div></label>'+
+     '<label class="cpc-f cp-date"><span>Paid on</span><input data-cpd type="date" value="'+esc(e.date||ymd(TODAY))+'" aria-label="Payment '+(i+1)+' date"></label>'+
+     '<label class="cpc-f cp-note"><span>Notes</span><input data-cpn type="text" value="'+esc(e.note||"")+'" placeholder="Notes (optional)" aria-label="Payment '+(i+1)+' notes"></label></div></div>';}
   var cpShow=1;for(var ci=0;ci<cur.length;ci++){if(cur[ci]&&lpNum(cur[ci].amt)>0)cpShow=ci+1;}
-  h+='<div class="pv-right"><h4 class="pv-bh pv-rh"><span class="pv-step">2</span>Payments to customers</h4><div class="pv-block pv-total" aria-label="Total payments"><div class="cp-head"><span></span><span>Date</span><span>Type</span><span>Amount</span><span>Notes</span><span></span></div><div class="cp-rows">';
+  h+='<div class="pv-right"><h4 class="pv-bh pv-rh"><span class="pv-step">2</span>Payments to customers</h4><div class="pv-block pv-total cp-cards" aria-label="Total payments"><div class="cp-rows">';
   for(var i=0;i<cpShow;i++){h+=cpRowHtml(i,cur[i]);}
   h+='</div></div></div></div><div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'<button class="btn primary" id="cpSave">Save payments</button></div>';
   if(host){host.innerHTML=h;var kt=document.getElementById("payKpiTop"),kb=host.querySelector(".pv-kpis");if(kt&&kb)kt.appendChild(kb);}
@@ -5317,7 +5348,9 @@ function openCustPay(id,host){
     rs.forEach(function(r){if(q("[data-cpt]",r).value==="Full payment"&&net!==null)full=r;});
     rs.forEach(function(r){var a=q("[data-cpa]",r);a.readOnly=(r===full);if(r!==full)other+=lpNum(a.value);});
     if(full){var fa=q("[data-cpa]",full);var v=Math.max(0,net-other);fa.value=v>0?String(Math.round(v*100)/100):"0";}
-    var tot=0;rs.forEach(function(r){var a=lpNum(q("[data-cpa]",r).value);tot+=a;sub[q("[data-cpt]",r).value]+=a;});
+    var tot=0;rs.forEach(function(r){var a=lpNum(q("[data-cpa]",r).value);tot+=a;sub[q("[data-cpt]",r).value]+=a;
+      var tv=q("[data-cpt]",r).value;r.querySelectorAll("[data-cptpill]").forEach(function(pb){var on=pb.getAttribute("data-cptpill")===tv;pb.classList.toggle("on",on);pb.setAttribute("aria-checked",on?"true":"false");});
+      var tt=r.querySelector(".cpc-title");if(tt)tt.textContent="Payment "+(parseInt(r.getAttribute("data-cprow"),10)+1);});
     document.getElementById("cpPaid").textContent=money(tot);
     var b=document.getElementById("cpBal");b.textContent=net===null?"—":money(net-tot);b.classList.toggle("neg",net!==null&&net-tot<0);
     var bk=lpNum(m.querySelector("#cpBank").value),pend=netD===null?null:netD-bk;
@@ -5327,6 +5360,7 @@ function openCustPay(id,host){
   function wireRow(r){
     q("[data-cpa]",r).oninput=function(){var d=q("[data-cpd]",r);if(lpNum(this.value)>0&&!d.value)d.value=ymd(TODAY);upd();};
     q("[data-cpplus]",r).onclick=addRow;
+    r.querySelectorAll("[data-cptpill]").forEach(function(pb){pb.onclick=function(){var sl=q("[data-cpt]",r);if(sl.value===pb.getAttribute("data-cptpill"))return;sl.value=pb.getAttribute("data-cptpill");sl.dispatchEvent(new Event("change"));};});
     q("[data-cpt]",r).onchange=function(){
       if(this.value==="Full payment"){var dup=trs().some(function(o){return o!==r&&q("[data-cpt]",o).value==="Full payment";});if(dup){toast("Only one Full payment is allowed");this.value="Partial payment";}}
       var d=q("[data-cpd]",r);if(!d.value)d.value=ymd(TODAY);upd();};
