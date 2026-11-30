@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Avail Car CRM</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20aria-hidden%3D%22true%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22avG9%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9a5c%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e4572e%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22url%28%23avG9%29%22/%3E%3Cpath%20d%3D%22M8%2030v-4.2c0-1.5%201-2.8%202.4-3.2l5.2-1.5%203.7-4.7c.6-.8%201.6-1.3%202.6-1.3h6.3c1%200%202%20.5%202.6%201.3l3.5%204.1%202.6.8c1.3.4%202.1%201.6%202.1%202.9V30c0%20.6-.4%201-1%201H9c-.6%200-1-.4-1-1z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M20.2%2018.8l-2.5%203.3h6.6v-4.7h-2.5c-.7%200-1.2.4-1.6%201.4zm7.3-1.4v4.7h6.4l-2.7-3.4c-.4-.8-1-1.3-1.8-1.3z%22%20fill%3D%22url%28%23avG9%29%22%20opacity%3D%22.9%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2231.5%22%20r%3D%224.2%22%20fill%3D%22%230e2625%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2231.5%22%20r%3D%221.3%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2231.5%22%20r%3D%224.2%22%20fill%3D%22%230e2625%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22/%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2231.5%22%20r%3D%221.3%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M11%2038.5h26%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.55%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -43,8 +44,8 @@ button{cursor:pointer}
 /* sidebar */
 .side{width:240px;flex:none;background:var(--side);color:var(--side-ink);display:flex;flex-direction:column;overflow-y:auto;z-index:30}
 .brand{display:flex;align-items:center;gap:10px;padding:18px 18px 16px;color:#fff;font-weight:700;font-size:20px;letter-spacing:-.01em}
-.mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none}
-.mark svg{width:18px;height:18px}
+.mark{width:38px;height:38px;border-radius:11px;background:none;display:grid;place-items:center;flex:none;box-shadow:0 3px 10px rgba(228,87,46,.45)}
+.mark svg{width:38px;height:38px;display:block}
 .nav{padding:6px 8px 20px;display:flex;flex-direction:column;gap:2px}
 .nav-item{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;background:none;color:inherit;border-radius:8px;text-align:left}
 .nav-item:hover{background:var(--side-hover)}
@@ -768,7 +769,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 .pv-right .cp-plus{width:30px;height:30px;border-radius:6px;font-size:18px}
 @media (max-width:900px){.pv-right .cp-head{display:none}.pv-right .cp-row{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 40px}.pv-right .cp-row .cp-note{grid-column:2/4}}
 [data-pendwrap][hidden]{display:none!important}
-.pdd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}
+.pdd-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}.pdd-grid.noshare{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 .pdd-up .btn{white-space:nowrap;padding:10px 22px}
 .pdd-rc .btn[disabled]{opacity:.45;cursor:not-allowed}
 .pdd-upname{margin:8px 0 0}
@@ -803,7 +804,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 <body>
 <div class="app">
   <aside class="side" id="side" aria-label="Main navigation">
-    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 12 4l7 16M8.5 14h7"/></svg></span><span id="brandName"></span></div>
+    <div class="brand"><span class="mark"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="avG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#avG1)"/><path d="M8 30v-4.2c0-1.5 1-2.8 2.4-3.2l5.2-1.5 3.7-4.7c.6-.8 1.6-1.3 2.6-1.3h6.3c1 0 2 .5 2.6 1.3l3.5 4.1 2.6.8c1.3.4 2.1 1.6 2.1 2.9V30c0 .6-.4 1-1 1H9c-.6 0-1-.4-1-1z" fill="#fff"/><path d="M20.2 18.8l-2.5 3.3h6.6v-4.7h-2.5c-.7 0-1.2.4-1.6 1.4zm7.3-1.4v4.7h6.4l-2.7-3.4c-.4-.8-1-1.3-1.8-1.3z" fill="url(#avG1)" opacity=".9"/><circle cx="17" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="17" cy="31.5" r="1.3" fill="#fff"/><circle cx="33" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="33" cy="31.5" r="1.3" fill="#fff"/><path d="M11 38.5h26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span><span id="brandName"></span></div>
     <nav class="nav" id="nav"></nav>
     <div class="ver">Version 1.0.3</div>
   </aside>
@@ -833,7 +834,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 
 <div class="login" id="login" hidden>
   <form class="login-card" id="loginForm" novalidate>
-    <div class="login-brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 12 4l7 16M8.5 14h7"/></svg></span><strong id="loginBrand"></strong></div>
+    <div class="login-brand"><span class="mark"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="avG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#avG2)"/><path d="M8 30v-4.2c0-1.5 1-2.8 2.4-3.2l5.2-1.5 3.7-4.7c.6-.8 1.6-1.3 2.6-1.3h6.3c1 0 2 .5 2.6 1.3l3.5 4.1 2.6.8c1.3.4 2.1 1.6 2.1 2.9V30c0 .6-.4 1-1 1H9c-.6 0-1-.4-1-1z" fill="#fff"/><path d="M20.2 18.8l-2.5 3.3h6.6v-4.7h-2.5c-.7 0-1.2.4-1.6 1.4zm7.3-1.4v4.7h6.4l-2.7-3.4c-.4-.8-1-1.3-1.8-1.3z" fill="url(#avG2)" opacity=".9"/><circle cx="17" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="17" cy="31.5" r="1.3" fill="#fff"/><circle cx="33" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="33" cy="31.5" r="1.3" fill="#fff"/><path d="M11 38.5h26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span><strong id="loginBrand"></strong></div>
     <h1>Sign in</h1>
     <p class="login-sub">Enter your email and password. What you can see and do depends on your role's permissions.</p>
     <label for="loginEmail">User name</label>
@@ -849,7 +850,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 
 <div class="login" id="resetPw" hidden style="z-index:10000">
   <form class="login-card" id="rpForm" novalidate>
-    <div class="login-brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 12 4l7 16M8.5 14h7"/></svg></span><strong>Reset password</strong></div>
+    <div class="login-brand"><span class="mark"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="avG3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#avG3)"/><path d="M8 30v-4.2c0-1.5 1-2.8 2.4-3.2l5.2-1.5 3.7-4.7c.6-.8 1.6-1.3 2.6-1.3h6.3c1 0 2 .5 2.6 1.3l3.5 4.1 2.6.8c1.3.4 2.1 1.6 2.1 2.9V30c0 .6-.4 1-1 1H9c-.6 0-1-.4-1-1z" fill="#fff"/><path d="M20.2 18.8l-2.5 3.3h6.6v-4.7h-2.5c-.7 0-1.2.4-1.6 1.4zm7.3-1.4v4.7h6.4l-2.7-3.4c-.4-.8-1-1.3-1.8-1.3z" fill="url(#avG3)" opacity=".9"/><circle cx="17" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="17" cy="31.5" r="1.3" fill="#fff"/><circle cx="33" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="33" cy="31.5" r="1.3" fill="#fff"/><path d="M11 38.5h26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span><strong>Reset password</strong></div>
     <h1>Set a new password</h1>
     <p class="login-sub">Choose a new password for your account (at least 8 characters).</p>
     <label for="rpNew">New password</label>
@@ -863,7 +864,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 
 <div class="login" id="otpPw" hidden style="z-index:10000">
   <form class="login-card" id="otpForm" novalidate>
-    <div class="login-brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 12 4l7 16M8.5 14h7"/></svg></span><strong>Forgot password</strong></div>
+    <div class="login-brand"><span class="mark"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="avG4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#avG4)"/><path d="M8 30v-4.2c0-1.5 1-2.8 2.4-3.2l5.2-1.5 3.7-4.7c.6-.8 1.6-1.3 2.6-1.3h6.3c1 0 2 .5 2.6 1.3l3.5 4.1 2.6.8c1.3.4 2.1 1.6 2.1 2.9V30c0 .6-.4 1-1 1H9c-.6 0-1-.4-1-1z" fill="#fff"/><path d="M20.2 18.8l-2.5 3.3h6.6v-4.7h-2.5c-.7 0-1.2.4-1.6 1.4zm7.3-1.4v4.7h6.4l-2.7-3.4c-.4-.8-1-1.3-1.8-1.3z" fill="url(#avG4)" opacity=".9"/><circle cx="17" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="17" cy="31.5" r="1.3" fill="#fff"/><circle cx="33" cy="31.5" r="4.2" fill="#0e2625" stroke="#fff" stroke-width="1.6"/><circle cx="33" cy="31.5" r="1.3" fill="#fff"/><path d="M11 38.5h26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></span><strong>Forgot password</strong></div>
     <h1 id="otpTitle">Verify your email</h1>
     <p class="login-sub" id="otpSub">Enter the email registered with your login. We will email you a 6-digit OTP.</p>
     <div id="otpMobBox">
@@ -3164,16 +3165,16 @@ function rtoSumHtml(){
   var rows=names.map(function(p){var o=by[p];T.n+=o.n;T.done+=o.done;T.rto+=o.rto;T.tot+=o.tot;return '<tr><td>'+esc(p)+'</td><td>'+o.n+'</td><td>'+o.done+'</td><td>'+(o.n-o.done)+'</td><td>'+esc(money(o.rto))+'</td><td>'+esc(money(o.tot))+'</td></tr>';}).join("");
   return '<section class="nd-card" aria-label="RTO person summary" style="margin:10px 0"><h3 class="nd-h">RTO person summary</h3><div class="tscroll"><table class="pm-tbl"><thead><tr><th>RTO person</th><th>Files</th><th>Done (approved in RTO)</th><th>Pending</th><th>RTO charges</th><th>Total charges paid</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th>'+T.n+'</th><th>'+T.done+'</th><th>'+(T.n-T.done)+'</th><th>'+esc(money(T.rto))+'</th><th>'+esc(money(T.tot))+'</th></tr></tfoot></table></div><p class="note">Uses the date range and lead owner chosen above. Charges come from PDD Details.</p></section>';
 }
-function pddCtrlHtml(l){ /* PDD type, PDD stage, Upload document, Share to Closure (moved here from Lead Details) */
+function pddCtrlHtml(l,noShare){ /* PDD type, PDD stage, Upload document, Share to Closure (moved here from Lead Details) */
   var curT=pddTp(l), curS=pddSt(l)===PDD_ST[4]?"Open":pddSt(l);
   var dr=state.pddDraft;if(dr&&dr.l===l){curT=dr.t||curT;curS=dr.s||curS;}
   var upF=(l.files||[]).filter(function(f){return f.tag==="PDD Hypo Addition";}).pop();
   var canShare=curT==="Hypo Addition"&&curS===PDD_ST[6]&&!!upF;
   var stOpts=PDD_ST.filter(function(x){return x!==PDD_ST[0]&&x!==PDD_ST[4];});
-  return '<h4 class="nd-sub">PDD type and stage</h4><div class="st-grid pdd-grid"><div class="field"><label for="pddType">PDD type</label><select id="pddType">'+PDD_TYPES.map(function(o){return '<option value="'+esc(o)+'"'+(o===curT?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
+  return '<h4 class="nd-sub">PDD type and stage</h4><div class="st-grid pdd-grid'+(noShare?' noshare':'')+'"><div class="field"><label for="pddType">PDD type</label><select id="pddType">'+PDD_TYPES.map(function(o){return '<option value="'+esc(o)+'"'+(o===curT?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
    '<div class="field"><label for="pddStage">PDD stage</label><select id="pddStage"><option value="Open"'+(curS==="Open"?' selected':'')+'>Select stage</option>'+stOpts.map(function(o){return '<option value="'+esc(o)+'"'+(o===curS?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
    '<div class="field pdd-up"><label>Upload document<span class="req">*</span></label><input type="file" id="pddUpIn" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"><button class="btn" id="pddUpBtn" type="button">'+(upF?'Replace':'Upload')+'</button></div>'+
-   '<div class="field pdd-rc"><button class="btn primary" id="rcApproved" type="button"'+(canShare?'':' disabled')+' title="'+(canShare?'':'Needs PDD type Hypo Addition, PDD stage Approved and an uploaded document')+'">Share to Closure</button></div>'+
+   (noShare?'':'<div class="field pdd-rc"><button class="btn primary" id="rcApproved" type="button"'+(canShare?'':' disabled')+' title="'+(canShare?'':'Needs PDD type Hypo Addition, PDD stage Approved and an uploaded document')+'">Share to Closure</button></div>')+
    '</div>'+(upF?'<p class="note pdd-upname">Uploaded: '+esc(upF.name)+'</p>':'');
 }
 function pddDetHtml(l){
@@ -3195,7 +3196,7 @@ function pddDetHtml(l){
   return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
     pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+'</div><div class="pv-fields pv-amts">'+
     n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth))+
-    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):'')+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
+    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true):''))+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
 }
 /* ---------- PDD Details, view only (users who sign in with their user ID, Disbursement Business) ---------- */
 function pddViewOnly(l){var cu=userById(state.meUser);return state.leadCtx==="Disbursed"&&!!cu&&!hierIsAdmin(cu);}
@@ -3217,7 +3218,18 @@ function pddReadHtml(l){
       tileH("RTO charges",mm(r))+tileH("Challan charges",mm(c))+tileH("Other charges",mm(o))+tileH("Total charges",mm(r+c+o),"pd-total")+'</div>'+
     '<h4 class="pd-h"><i class="pd-dot d"></i>Remarks</h4>'+
     (ls.length?'<ol class="pd-rem">'+ls.map(function(z,i){return '<li'+(i===0?' class="new"':'')+'>'+esc(z)+'</li>';}).join("")+'</ol>':'<p class="note">No remarks yet.</p>')+
+    ((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true)+'<div class="nd-foot"><button class="btn primary" id="pddCtrlSave">Save PDD type and stage</button></div>':'')+
     '</section>';
+}
+function pddCtrlWire(l,v){
+  var b=v.querySelector("#pddCtrlSave");if(!b)return;
+  b.onclick=function(){
+    var tSel=v.querySelector("#pddType"),sSel=v.querySelector("#pddStage");if(!tSel||!sSel)return;
+    ensure(l);var oT=pddTp(l),oS=pddSt(l),chg=false;
+    if(tSel.value!==oT){l.pddType=tSel.value;l.hist.unshift({ts:stamp(),text:"PDD type changed from "+oT+" to "+tSel.value,type:"status"});chg=true;}
+    if(oS!==PDD_ST[4]&&sSel.value!==oS){l.pddSt=sSel.value;l.hist.unshift({ts:stamp(),text:"PDD stage changed from "+oS+" to "+sSel.value,type:"status"});chg=true;}
+    state.pddDraft=null;if(chg)saveLeads();toast(chg?"PDD type and stage saved":"No changes to save");renderLead();
+  };
 }
 function pddDetWire(l,v){
   var b=v.querySelector("#pdSave");if(!b)return;
@@ -3239,7 +3251,7 @@ function pddDetWire(l,v){
     var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";dsbSyncNet(l);
     l.hist.unshift({ts:stamp(),text:"PDD details saved (RTO authority "+(x.rtoAuth||"—")+", RTO person "+(x.rtoWork||"—")+")",type:"system"});
     var tSel=v.querySelector("#pddType"),sSel=v.querySelector("#pddStage"),pddChg=false;
-    if(tSel&&sSel&&inPddCtx(l)){
+    if(tSel&&sSel&&(inPddCtx(l)||(state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat))){
       var oT=pddTp(l),oS=pddSt(l);
       if(tSel.value!==oT){l.pddType=tSel.value;l.hist.unshift({ts:stamp(),text:"PDD type changed from "+oT+" to "+tSel.value,type:"status"});pddChg=true;}
       if(oS!==PDD_ST[4]&&sSel.value!==oS){l.pddSt=sSel.value;l.hist.unshift({ts:stamp(),text:"PDD stage changed from "+oS+" to "+sSel.value,type:"status"});pddChg=true;}
@@ -3556,6 +3568,7 @@ function renderDisbLead(l){
   if((pddV&&state.ldTab==="calc")&&l.stage==="Disbursed")ndWire(l,v);
   if(pddV&&state.ldTab==="pay")payWire(l,v);
   if(pdetOn&&state.ldTab==="pdet")pddDetWire(l,v);
+  if(pdetOn&&state.ldTab==="pdet"&&pddViewOnly(l))pddCtrlWire(l,v);
   if(payV&&state.ldTab==="pview"){var rh=v.querySelector("#recvHost");if(rh)openCustPay(l.id,rh);}
   var e=document.getElementById("ldE");
   if(e){
