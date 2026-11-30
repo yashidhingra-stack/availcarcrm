@@ -1952,7 +1952,7 @@ function renderTable(){try{fpSync();}catch(_e){}
   var fbl=document.getElementById("fpLabel");if(fbl)fbl.textContent=nf?"Filter ("+nf+")":"Filter";
   var nte=document.getElementById("note"),rg=getRange(key);if(nte)nte.textContent="** Showing "+(state.rlabel[key]?state.rlabel[key]+", ":"")+"records from "+fmtDate(rg.from)+" to "+fmtDate(rg.to)+(key==="Audience"&&!state.lrangeBy[key]?". All records are shown by default; use the Filter dates to narrow this.":". The last 30 days are shown by default"+(({Login:1,Disbursed:1})[key]?".":"; use the calendar to change this."));
   var sortable={ts:1,name:1,status:1,owner:1};
-  var dsOn=false /* bulk select / Move selected to PDD bar removed */,dsElig=dsOn?rows.filter(function(l){return pddEligible(l);}):[];state.dsel=state.dsel||{};
+  var dsOn=(key==="Disbursed"&&canDo("Leads","Move to PDD")) /* checkbox per file + one-click Move selected to PDD */,dsElig=dsOn?rows.filter(function(l){return pddEligible(l);}):[];state.dsel=state.dsel||{};
   var dsAllOn=dsElig.length>0&&dsElig.every(function(l){return state.dsel[l.id];}),dsN=Object.keys(state.dsel).filter(function(k){return state.dsel[k];}).length;
   var head='<tr>'+(dsOn?'<th><input type="checkbox" id="dsAll" aria-label="Select all disbursed files"'+(dsAllOn?" checked":"")+(dsElig.length?"":" disabled")+'></th>':"")+vis.map(function(c){
     var k=c[0]; if(!sortable[k])return '<th>'+c[1]+'</th>';
@@ -2880,6 +2880,27 @@ function ldShareText(l){
   return L.join("\n");
 }
 /* ---------- Disbursement Business: IDV, insurance expiry, processing fees, auto net disbursement ---------- */
+/* ---------- mandatory fields: Audience, Login Business, Disbursement Business and PDD Status ---------- */
+var MAND_FIELDS=[["amount","Loan Amount"],["bankExec","Bank Executive"],["lender","Lender"],["dealer","Dealer Name"],["year","Year of Manufacturing"],["vehicle","Vehicle Name"],["caseBooked","Case booked in"],["ls","Loan Suraksha"]];
+var MAND_ORDER={Audience:0,Login:1,Disbursed:2,pdd:3,Close:4};
+var MAND_LS_ON=false;
+function mandCtxOf(l){
+  if(!l||l.cat)return "";
+  if(inPddNow(l))return isApprovedRto(l)?"":"pdd";
+  return (l.stage==="Audience"||l.stage==="Login"||l.stage==="Disbursed")?l.stage:"";
+}
+function mandKeys(l,listMode){
+  var c=mandCtxOf(l); if(!c)return [];
+  var dsbCtx=(c==="Disbursed"||c==="pdd"), dsbVis=listMode||state.leadCtx==="Disbursed"||state.leadCtx==="pdd";
+  return MAND_FIELDS.filter(function(f){return f[0]!=="ls"||(dsbCtx&&dsbVis);});
+}
+function mandVal(l,k){
+  var x=ldx(l);
+  if(k==="amount")return l.amount;if(k==="bankExec")return x.bankExec;if(k==="caseBooked")return x.caseBooked;
+  if(k==="ls")return (x.nd||{}).ls;return l[k];
+}
+function mandEmpty(k,v){return k==="amount"?!(parseFloat(v)>0):(v===undefined||v===null||String(v).trim()==="");}
+function mandMissing(l,listMode){return mandKeys(l,listMode).filter(function(f){return mandEmpty(f[0],mandVal(l,f[0]));}).map(function(f){return f[1];});}
 function dsbHas(v){return v!==undefined&&v!==null&&String(v).trim()!=="";}
 function dsbNum(v){var n=parseFloat(v);return isNaN(n)?0:n;}
 function dsbIso(v){var t=String(v||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(t)?t:"";}
@@ -2888,6 +2909,7 @@ function dsbDateAttr(){ /* the Disbursement Date attribute set up by Admin is ma
   if(a&&a.mandatory){a.mandatory=false;try{attrsSaveAll();}catch(e){}} /* Disbursement Date is no longer shown or required in lead details */
   return a||null;
 }
+function dsbSetDate(l,val){var a=dsbDateAttr(),dx=ldx(l);dx.disbDate=val;if(a){dx.cx=dx.cx||{};dx.cx[a.key]=val;}}
 function dsbDateVal(l){var a=dsbDateAttr();return a?String(cxGet(l,a.key)||"").trim():String(ldx(l).disbDate||"").trim();}
 /* Net disbursement = Loan amount - (Processing fees + Loan Suraksha + RTO charges + Challan charges + Other charges). Same formula as the calculator. */
 function dsbNetVal(l){
@@ -2916,13 +2938,14 @@ function dsbRowParts(l){
     idv:ldRow(["idv","IDV Value"+req,idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv),"num"]),
     ins:ldRow(["insExp","Insurance Expiry"+req,ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
     pf:ldRow(["pf","Processing Fees"+req,pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
-    ls:ldRow(["ls","Loan Suraksha",ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
+    ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
+    disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     net:'<tr><td class="k">Net Disbursement From Bank'+req+'</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
     netClient:'<tr><td class="k">Net Disbursement To Client</td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div><small class="note">From PDD Details: Net Disbursement \u2212 RTO charges \u2212 Challan charges \u2212 Other charges</small></td></tr>'
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.pf+P.net+P.ls+P.netClient;}
+function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.pf+P.ls+P.net+P.disb+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
   return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"]);
@@ -3097,6 +3120,18 @@ function rtoSumHtml(){
   var rows=names.map(function(p){var o=by[p];T.n+=o.n;T.done+=o.done;T.rto+=o.rto;T.tot+=o.tot;return '<tr><td>'+esc(p)+'</td><td>'+o.n+'</td><td>'+o.done+'</td><td>'+(o.n-o.done)+'</td><td>'+esc(money(o.rto))+'</td><td>'+esc(money(o.tot))+'</td></tr>';}).join("");
   return '<section class="nd-card" aria-label="RTO person summary" style="margin:10px 0"><h3 class="nd-h">RTO person summary</h3><div class="tscroll"><table class="pm-tbl"><thead><tr><th>RTO person</th><th>Files</th><th>Done (approved in RTO)</th><th>Pending</th><th>RTO charges</th><th>Total charges paid</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th>'+T.n+'</th><th>'+T.done+'</th><th>'+(T.n-T.done)+'</th><th>'+esc(money(T.rto))+'</th><th>'+esc(money(T.tot))+'</th></tr></tfoot></table></div><p class="note">Uses the date range and lead owner chosen above. Charges come from PDD Details.</p></section>';
 }
+function pddCtrlHtml(l){ /* PDD type, PDD stage, Upload document, Share to Closure (moved here from Lead Details) */
+  var curT=pddTp(l), curS=pddSt(l)===PDD_ST[4]?"Open":pddSt(l);
+  var dr=state.pddDraft;if(dr&&dr.l===l){curT=dr.t||curT;curS=dr.s||curS;}
+  var upF=(l.files||[]).filter(function(f){return f.tag==="PDD Hypo Addition";}).pop();
+  var canShare=curT==="Hypo Addition"&&curS===PDD_ST[6]&&!!upF;
+  var stOpts=PDD_ST.filter(function(x){return x!==PDD_ST[0]&&x!==PDD_ST[4];});
+  return '<h4 class="nd-sub">PDD type and stage</h4><div class="st-grid pdd-grid"><div class="field"><label for="pddType">PDD type</label><select id="pddType">'+PDD_TYPES.map(function(o){return '<option value="'+esc(o)+'"'+(o===curT?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
+   '<div class="field"><label for="pddStage">PDD stage</label><select id="pddStage"><option value="Open"'+(curS==="Open"?' selected':'')+'>Select stage</option>'+stOpts.map(function(o){return '<option value="'+esc(o)+'"'+(o===curS?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
+   '<div class="field pdd-up"><label>Upload document<span class="req">*</span></label><input type="file" id="pddUpIn" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"><button class="btn" id="pddUpBtn" type="button">'+(upF?'Replace':'Upload')+'</button></div>'+
+   '<div class="field pdd-rc"><button class="btn primary" id="rcApproved" type="button"'+(canShare?'':' disabled')+' title="'+(canShare?'':'Needs PDD type Hypo Addition, PDD stage Approved and an uploaded document')+'">Share to Closure</button></div>'+
+   '</div>'+(upF?'<p class="note pdd-upname">Uploaded: '+esc(upF.name)+'</p>':'');
+}
 function pddDetHtml(l){
   var x=ldx(l),nd=x.nd||{};
   function filled(a,b){return a!==undefined&&a!==null&&String(a).trim()!==""?a:(b||"");}
@@ -3113,7 +3148,7 @@ function pddDetHtml(l){
     ro("Challan Charges",money(lpNum(lpPddAmount(l,"Challan charges"))))+
     ro("Other charges",money(lpNum(lpPddAmount(l,"Other charges"))))+
     ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
-  return '<section class="nd-card pv-card" aria-label="PDD details"><h3 class="nd-h">PDD Details</h3>'+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
+  return '<section class="nd-card pv-card" aria-label="PDD details"><h3 class="nd-h">PDD Details</h3>'+(state.leadCtx==="pdd"&&inPddCtx(l)?pddCtrlHtml(l):'')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
     pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+'</div><div class="pv-fields pv-amts">'+
     n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth))+
     '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
@@ -3159,7 +3194,14 @@ function pddDetWire(l,v){
     x.nd=Object.assign({},x.nd||{},{rto:raw("rto"),oth:raw("oth"),ch:raw("ch")});
     var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";dsbSyncNet(l);
     l.hist.unshift({ts:stamp(),text:"PDD details saved (RTO authority "+(x.rtoAuth||"—")+", RTO person "+(x.rtoWork||"—")+")",type:"system"});
-    saveLeads();toast("PDD details saved");renderLead();
+    var tSel=v.querySelector("#pddType"),sSel=v.querySelector("#pddStage"),pddChg=false;
+    if(tSel&&sSel&&inPddCtx(l)){
+      var oT=pddTp(l),oS=pddSt(l);
+      if(tSel.value!==oT){l.pddType=tSel.value;l.hist.unshift({ts:stamp(),text:"PDD type changed from "+oT+" to "+tSel.value,type:"status"});pddChg=true;}
+      if(oS!==PDD_ST[4]&&sSel.value!==oS){l.pddSt=sSel.value;l.hist.unshift({ts:stamp(),text:"PDD stage changed from "+oS+" to "+sSel.value,type:"status"});pddChg=true;}
+      state.pddDraft=null;
+    }
+    saveLeads();toast(pddChg?"PDD details and stage saved":"PDD details saved");renderLead();
   };
 }
 function ndWire(l,v){
@@ -3189,6 +3231,7 @@ function ndWire(l,v){
 }
 function ldRow(r){
   var val;
+  if(state.mandLead&&state.mandLead.indexOf(r[0])>-1&&String(r[1]).indexOf('class="req"')<0)r=[r[0],r[1]+'<span class="req">*</span>'].concat(r.slice(2));
   if(state.ldBox&&r[4])val=ldEditor(r[0],r[2],r[4]).replace('id="ldE"','data-bx="'+r[0]+'"');
   else val='<span>'+esc(r[3])+(r[3]===""||r[3]==null?"&nbsp;":"")+'</span>';
   return '<tr><td class="k">'+r[1]+'</td><td><div class="rv">'+val+'</div></td></tr>';
@@ -3222,12 +3265,13 @@ function ldSave(l,k,val,q){
   if(k==="idv"||k==="insExp"||k==="pf"||k==="disbDate"){
     var dxl={idv:"IDV Value",insExp:"Insurance Expiry",pf:"Processing Fees",disbDate:"Disbursement Date"};
     if(!val&&(k==="idv"||k==="insExp")&&l.stage!=="Disbursed"){l.px=l.px||{};state.ldEdit=null;if(String(l.px[k]||"")!==""){l.px[k]="";l.hist.unshift({ts:stamp(),text:dxl[k]+" cleared",type:"system"});toast("Saved");}rl();return;}
+    if(!val&&k==="disbDate"){var dcl=dsbDateVal(l);state.ldEdit=null;if(dcl){dsbSetDate(l,"");l.hist.unshift({ts:stamp(),text:"Disbursement Date cleared",type:"system"});toast("Saved");}rl();return;}
     if(!val){toast(dxl[k]+" is required");return false;}
     if((k==="idv"||k==="pf")&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast(dxl[k]+" must be a valid amount");return false;}
     var dx=ldx(l);l.px=l.px||{};state.ldEdit=null;
-    var oldv=k==="idv"?l.px.idv:k==="insExp"?l.px.insExp:k==="pf"?(dx.nd||{}).pf:dx.disbDate;
+    var oldv=k==="idv"?l.px.idv:k==="insExp"?l.px.insExp:k==="pf"?(dx.nd||{}).pf:dsbDateVal(l);
     if(String(oldv==null?"":oldv)!==val){
-      if(k==="idv")l.px.idv=val;else if(k==="insExp")l.px.insExp=val;else if(k==="pf")dx.nd=Object.assign({},dx.nd||{},{pf:val});else dx.disbDate=val;
+      if(k==="idv")l.px.idv=val;else if(k==="insExp")l.px.insExp=val;else if(k==="pf")dx.nd=Object.assign({},dx.nd||{},{pf:val});else dsbSetDate(l,val);
       dsbSyncNet(l);
       l.hist.unshift({ts:stamp(),text:dxl[k]+" updated",type:"system"});toast("Saved");
     }
@@ -3299,6 +3343,8 @@ function ldDocs(l){
 }
 function renderDisbLead(l){
   if(state.ldBoxId!==l.id){state.ldBox=false;state.ldBoxId=l.id;}
+  state.mandLead=mandKeys(l).map(function(f){return f[0];});
+  MAND_LS_ON=state.mandLead.indexOf("ls")>-1;
   var v=document.getElementById("view"), x=ldx(l), ed=null, today=ymd(TODAY), tom=new Date(TODAY);tom.setDate(tom.getDate()+1);
   var nf=(l.fu||[]).filter(function(f){return !f.done;})[0];
   var fdt=nf?nf.date+" 19:05:00":"—", rep=(typeof PH!=="undefined"&&PH[l.phone])||1;
@@ -3363,7 +3409,7 @@ function renderDisbLead(l){
       var dobRaw=String(x.dob||"").trim(),dobIso=dsbIso(dobRaw);
       var CBR=["caseBooked","Case booked in",x.caseBooked||"",x.caseBooked||"—","text"],DOBR=["dob","Date of Birth",dobIso,dobIso?fmtDate(dobIso):(dobRaw||"—"),"cxDate"];
       colL=L.map(function(r){return ldRow(r);});
-      if(state.leadCtx==="Login")colL.push(ldRow(CBR),ldRow(DOBR));
+      if(state.leadCtx==="Login")colL.push(ldRow(CBR),ldRow(DOBR));else if(state.mandLead.indexOf("caseBooked")>-1)colL.push(ldRow(CBR));
       colR=[R.map(ldRow).join("")];
       if(dsbV)colR.push(dsbRowsHtml(l));
       else{colR.push(idvInsRows(l));if(l.stage==="Disbursed")colR.push(ldArea("net","Net Disbursement To Client",x.net));}
@@ -3378,7 +3424,7 @@ function renderDisbLead(l){
        "dealer","amount","leadowner","owner","yearofmanufacturing","yearofmanufacturi","year","vehiclemake","make","leadstage","stage","status","source","leadsource","name","mobile","mobilenumber","phone","email","audienceid","addedon","updatedon","repeatcount","bankexec","rtosetstatus","disbursedate","disbursementdate","disbursementamount","netdisbursement"].forEach(function(k){seen[k]=1;});
       var ex=[];
       if(dsbV)["loansuraksha","processingfee","processingfees","insuranceexpirydate","insuranceexpiry","idv","idvvalue","insuranceidvvalue","netdisbursementamount","rtochargesc"].forEach(function(k){seen[k]=1;});
-      LG.forEach(function(G){G.attrs.forEach(function(a){var k=nk(a.label);if(seen[k]||seen["cx"+a.key])return;seen[k]=1;seen["cx"+a.key]=1;ex.push(cxRow(l,a));});});
+      LG.forEach(function(G){G.attrs.forEach(function(a){var k=nk(a.label);if(seen[k]||seen["cx"+a.key])return;if(dsbV&&/^disburs(e|ed|ement|ment)?date/.test(k))return;seen[k]=1;seen["cx"+a.key]=1;ex.push(cxRow(l,a));});});
       var all=A.concat(ex), half=Math.ceil(all.length/2);
       var mL=all.slice(0,half).map(function(r){return ldRow(r);}), mR=all.slice(half).map(function(r){return ldRow(r);});
       if(state.ldTab==="details"){colL=colL.concat(mL);colR=colR.concat(mR);}else{colL=mL;colR=mR;} /* PDD: merged into Lead Details */
@@ -3392,9 +3438,9 @@ function renderDisbLead(l){
           ldRow(["reg","Vehicle Number",l.reg||"",l.reg||"—","text"]),
           ldRow(["bankExec","Bank Executive",x.bankExec||"",x.bankExec||"—","text"]),
           ldRow(["amount","Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
-          P.idv,P.ins,P.pf,
+          P.idv,P.ins,P.pf,P.ls,
           '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
-          P.ls,
+          P.disb,
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),dsbAdminEd()]),
           '<tr><td class="k">RTO Confirmation</td><td><div class="rv"><select data-dsb-rto-confirm aria-label="RTO Confirmation"><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></td></tr>',
           '<tr data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><td class="k">RTO Pendency<span class="req">*</span></td><td><div class="rv"><input type="text" data-dsb-rto-pend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency" aria-label="RTO Pendency"></div></td></tr>',
@@ -3402,8 +3448,7 @@ function renderDisbLead(l){
           ldRow(["oth","Other Charges",(lpPddAmount(l,"Other charges")==null?"":String(lpPddAmount(l,"Other charges"))),money(lpNum(lpPddAmount(l,"Other charges"))),dsbAdminEd()]),
           '<tr><td class="k"><b>Net Disbursement to Client</b></td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div></td></tr>'
         ];
-        var restRows=[ldRow(["dealer","Dealer Name",l.dealer,l.dealer||"—","dealer"]),ldRow(["entry","Entry Date",l.ts,dmy(l.ts),null]),
-          ldRow(CBR),ldRow(DOBR)].concat(ex.map(function(r){return ldRow(r);}));
+        var restRows=[ldRow(["dealer","Dealer Name",l.dealer,l.dealer||"—","dealer"]),ldRow(["entry","Entry Date",l.ts,dmy(l.ts),null])].concat(ex.map(function(r){return ldRow(r);})); /* Case booked in and Date of Birth are already in colL: no duplicate rows */
         colL=[ldRow(Rb[0]),ldRow(Rb[1]),ldRow(A[2]),ldRow(A[3]),ldRow(CBR),ldRow(DOBR)].concat(restRows);
         colR=rightRows;
         (function(){ /* equal rows on both sides; RTO Pendency stays with RTO Confirmation */
@@ -3442,6 +3487,8 @@ function renderDisbLead(l){
   q("[data-ldbox]",function(b){b.onclick=function(){state.ldBox=true;state.ldEdit=null;renderLead();};});
   q("[data-ldboxcancel]",function(b){b.onclick=function(){state.ldBox=false;renderLead();};});
   q("[data-ldboxsave]",function(b){b.onclick=function(){var bad=false,bxm={};
+    var mmiss=[];mandKeys(l).forEach(function(f){var els=v.querySelectorAll('[data-bx="'+f[0]+'"]');if(!els.length)return;var ok=false;els.forEach(function(e){if(!mandEmpty(f[0],e.value))ok=true;});if(!ok)mmiss.push(f[1]);});
+    if(mmiss.length){toast("Fill the mandatory details: "+mmiss.join(", "));return;}
     function bxChg(f){if(f.tagName==="SELECT"){var di=0,i;for(i=0;i<f.options.length;i++)if(f.options[i].defaultSelected){di=i;break;}return f.selectedIndex!==di;}return f.value!==f.defaultValue;}
     /* a field can appear in the top box and in Lead Details: save the copy the person actually changed */
     v.querySelectorAll("[data-bx]").forEach(function(f){var k=f.getAttribute("data-bx"),c=bxChg(f);if(!bxm[k]||(c&&!bxm[k].c))bxm[k]={f:f,c:c};});
@@ -3519,14 +3566,18 @@ function moveNextKeys(l){
   var map={Audience:["Login"],Login:["Disbursed","Hold","Rejected"],Hold:["Disbursed","Rejected"],Disbursed:["pdd","Hold","Login"],Rejected:["Login"]};
   return map[l.stage]||null;
 }
+function moveCurKey(l){if(l.cat)return l.cat;if(inPddNow(l))return isApprovedRto(l)?"Close":"pdd";return l.stage;}
+function moveTargets(l){ /* every category, backward and forward, except the one the file is already in; Closed only for files in PDD Status */
+  var cur=moveCurKey(l);
+  return moveCats().filter(function(c){return c.key!==cur&&(c.key!=="Close"||(inPddNow(l)&&!isApprovedRto(l)))&&(l.cat||(c.key!=="channel"&&c.key!=="data"));}); /* Channel List / Data are not lead stages */
+}
 function openMoveCat(id){
   var l=id?lead(+id):curLead(); if(!l)return; state.mvId=l.id;
-  var nk=moveNextKeys(l);
-  if(nk&&!nk.length){toast("This file is in PDD Status. There is no further category to move it to.");return;}
+  var nk=null;
   var m=document.getElementById("modal"), ownerOpts=moveOwnerOptions();
   m.innerHTML='<div class="eu-head"><h2>Move Lead By Category</h2><button class="icon-btn" data-close aria-label="Close">'+ldi("close")+'</button></div>'+
    '<div class="field"><label for="mvOwner">Lead Owner<span style="color:#d6103c">*</span></label><select id="mvOwner"><option value="">Select Lead Owner</option>'+ownerOpts.map(function(o){return '<option value="'+esc(o)+'"'+(o===l.owner?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
-   '<div class="field"><label for="mvCat">Category<span style="color:#d6103c">*</span></label><select id="mvCat"><option value="">Select Category</option>'+moveCats().filter(function(c){return nk?nk.indexOf(c.key)>-1:c.key!=="Close";}).map(function(c){return '<option value="'+c.key+'">'+esc(c.name)+'</option>';}).join("")+'</select></div>'+
+   '<div class="field"><label for="mvCat">Category<span style="color:#d6103c">*</span></label><select id="mvCat"><option value="">Select Category</option>'+moveTargets(l).map(function(c){return '<option value="'+c.key+'">'+esc(c.name)+'</option>';}).join("")+'</select></div>'+
    '<div class="field"><label for="mvStatus">Status<span style="color:#d6103c">*</span></label><select id="mvStatus"><option value="">Select Status</option></select></div>'+
    '<div class="actions"><button class="btn primary" id="mvSubmit">Submit</button></div>';
   m.classList.add("show");showOverlay(true);
@@ -3541,6 +3592,8 @@ function submitMoveCat(){
   if(!ck){toast("Select a category");document.getElementById("mvCat").focus();return;}
   if(!ns){toast("Select a status");document.getElementById("mvStatus").focus();return;}
   if(l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&(ck==="pdd"||(ck==="Disbursed"&&ns==="Disbursed"))){var dmiss=dsbMissing(l);if(dmiss.length){toast("Fill the mandatory details first: "+dmiss.join(", "));return;}}
+  var fromCtx=mandCtxOf(l); /* moving a file forward needs its mandatory details; moving back is always allowed */
+  if(fromCtx&&MAND_ORDER[ck]!==undefined&&MAND_ORDER[ck]>MAND_ORDER[fromCtx]){var mvMiss=mandMissing(l,true);if(mvMiss.length){toast("Fill the mandatory details first: "+mvMiss.join(", "));return;}}
   var priorOwner=l.owner;
   if(priorOwner!==newOwner){l.owner=newOwner;l.hist.unshift({ts:stamp(),text:"Lead owner changed from "+(priorOwner||"Unassigned")+" to "+newOwner,type:"owner"});}
   var c=moveCats().filter(function(x){return x.key===ck;})[0], old=l.status, oldCat=l.cat;
@@ -3585,16 +3638,19 @@ function openBulkPdd(){
 }
 function bulkMovePdd(){
   if(!canDo("Leads","Move to PDD")){toast(DENY);return;}
-  var ids=Object.keys(state.dsel||{}).filter(function(k){return state.dsel[k];}),n=0,skip=0;
+  var ids=Object.keys(state.dsel||{}).filter(function(k){return state.dsel[k];}),n=0,skip=0,incomplete=0;
+  if(!ids.length){toast("Tick at least one disbursed file first");return;}
   ids.forEach(function(k){
     var l=lead(+k);if(!pddEligible(l)){skip++;return;}
+    if(dsbMissing(l).length||mandMissing(l,true).length){incomplete++;return;} /* mandatory details must be filled before a file goes to PDD */
     ensure(l);l.pddMoved=true;if(!l.pddSt)l.pddSt="Open";if(l.pdd==="—"||!l.pdd)l.pdd="Pending";
     l.hist.unshift({ts:stamp(),text:"Lead moved to PDD Status (bulk move, PDD status "+l.pddSt+")",type:"status"});
     try{purgeEarlierCopies(l);}catch(e){}
+    try{bumpToTop(l);}catch(e){}
     n++;
   });
   state.dsel={};saveLeads();closeAll();render();
-  toast(n+" file"+(n===1?"":"s")+" moved to PDD"+(skip?" ("+skip+" skipped)":""));
+  toast(n+" file"+(n===1?"":"s")+" moved to PDD"+(incomplete?" ("+incomplete+" not moved: mandatory details missing)":"")+(skip?" ("+skip+" skipped)":""));
 }
 document.addEventListener("change",function(e){
   var t=e.target;if(!t||!t.hasAttribute)return;
@@ -3605,7 +3661,7 @@ document.addEventListener("click",function(e){
   var t=e.target&&e.target.closest?e.target.closest("button"):null;if(!t)return;
   if(t.hasAttribute("data-dsall")){state.dsel=state.dsel||{};leadRows("Disbursed").filter(pddEligible).forEach(function(l){state.dsel[l.id]=true;});renderTable();return;}
   if(t.hasAttribute("data-dsclear")){state.dsel={};renderTable();return;}
-  if(t.hasAttribute("data-dsmove")){openBulkPdd();return;}
+  if(t.hasAttribute("data-dsmove")){bulkMovePdd();return;}
   if(t.id==="dsConfirm"){bulkMovePdd();return;}
 },true);
 
@@ -3627,17 +3683,8 @@ function ldStatusBlock(l){
   var ownSel='<div class="field" style="max-width:320px;margin-bottom:12px"><label for="ldOwner">Lead owner</label><select id="ldOwner">'+(function(){var ol=moveOwnerOptions();if(l.owner&&ol.indexOf(l.owner)<0)ol.push(l.owner);return ol.map(function(o){return '<option value="'+esc(o)+'"'+(o===l.owner?' selected':'')+'>'+esc(o)+'</option>';}).join("");})()+'</select></div>';
   var noteH='<div class="st-note field"><label for="ldNote2">Note<span class="req">*</span></label><textarea id="ldNote2" rows="3" required></textarea></div>';
   if(pd){
-    var curT=pddTp(l), curS=cur===PDD_ST[4]?"Open":cur;
-    var dr=state.pddDraft;if(dr&&dr.l===l){curT=dr.t||curT;curS=dr.s||curS;}
-    var upF=(l.files||[]).filter(function(f){return f.tag==="PDD Hypo Addition";}).pop();
-    var canShare=curT==="Hypo Addition"&&curS===PDD_ST[6]&&!!upF;
-    var stOpts=PDD_ST.filter(function(x){return x!==PDD_ST[0]&&x!==PDD_ST[4];});
-    return '<div class="st-grid pdd-grid"><div class="field"><label for="pddType">PDD type</label><select id="pddType">'+PDD_TYPES.map(function(o){return '<option value="'+esc(o)+'"'+(o===curT?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
-     '<div class="field"><label for="pddStage">PDD stage</label><select id="pddStage"><option value="Open"'+(curS==="Open"?' selected':'')+'>Select stage</option>'+stOpts.map(function(o){return '<option value="'+esc(o)+'"'+(o===curS?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>'+
-     '<div class="field pdd-up"><label>Upload document<span class="req">*</span></label><input type="file" id="pddUpIn" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"><button class="btn" id="pddUpBtn" type="button">'+(upF?'Replace':'Upload')+'</button></div>'+
-     '<div class="field pdd-rc"><button class="btn primary" id="rcApproved" type="button"'+(canShare?'':' disabled')+' title="'+(canShare?'':'Needs PDD type Hypo Addition, PDD stage Approved and an uploaded document')+'">Share to Closure</button></div>'+
-     '</div>'+(upF?'<p class="note pdd-upname">Uploaded: '+esc(upF.name)+'</p>':'')+noteH+
-     '<div class="st-sub"><button class="btn" id="ldSubmit">Submit</button></div>';
+    /* PDD type, PDD stage, Upload document and Share to Closure now live in the PDD Details tab */
+    return noteH+'<div class="st-sub"><button class="btn" id="ldSubmit">Submit</button></div>';
   }
   return ownSel+'<div class="st-grid" role="radiogroup" aria-label="Lead status">'+opts.map(function(o){
     return '<label class="st-pill'+(o===cur?" on":"")+'"><input type="radio" name="ldst" value="'+esc(o)+'"'+(o===cur?" checked":"")+'>'+esc(ST_LABEL[o]||o)+'</label>';}).join("")+'</div>'+noteH+
@@ -3645,10 +3692,11 @@ function ldStatusBlock(l){
 }
 function submitLeadStatus(rcFlag){
   var l=curLead(); if(!l)return; ensure(l);
-  var r=document.querySelector('input[name="ldst"]:checked'), nt=document.getElementById("ldNote2"); if(!nt)return;
-  var pdSel=document.getElementById("pddStage"); if(!r&&!pdSel)return;
+  var r=document.querySelector('input[name="ldst"]:checked'), nt=document.getElementById("ldNote2")||(inPddCtx(l)?document.querySelector("[data-pdrem]"):null); if(!nt)return;
+  var pdSel=document.getElementById("pddStage"); if(!r&&!pdSel&&!inPddCtx(l))return;
   var tx=nt.value.trim(), ns=r?r.value:"", old=l.status;
-  if(!tx){toast("Note is required");nt.focus();nt.style.borderColor="#c43d3d";return;}
+  if(!tx){toast(nt.id==="ldNote2"?"Note is required":"Remarks are required");nt.focus();nt.style.borderColor="#c43d3d";return;}
+  var mmiss=mandMissing(l);if(mmiss.length){toast("Fill the mandatory details first: "+mmiss.join(", "));return;}
   var ownEl=document.getElementById("ldOwner");
   if(ownEl&&ownEl.value&&ownEl.value!==l.owner){var po0=l.owner;l.owner=ownEl.value;l.hist.unshift({ts:stamp(),text:"Lead owner changed from "+(po0||"Unassigned")+" to "+l.owner,type:"owner"});saveLeads();}
   if(inPddCtx(l)){
