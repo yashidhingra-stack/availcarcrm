@@ -1136,7 +1136,8 @@ function renderNav(){
   var h="", cur=navRoute(), cu=userById(state.meUser), hrMenu=!!hrUserKey(cu);
   var LEADS_MAIN=["Audience","Login","Disbursed","pdd","Close","Hold"];
   var hrLabels={Audience:"Audience",Login:"Login Business",Hold:"Hold/Reject",Disbursed:"Disbursement Business",Rejected:"Reject",pdd:"PDD Status",Close:"Closed"};
-  var leadKids=[].concat(LEADS_MAIN.map(function(k){return ["leads/"+k,hrMenu?hrLabels[k]:(k==="Close"?"Closed":catName(k))];})); /* "Download Data" menu item removed */
+  var leadKids=[].concat(LEADS_MAIN.map(function(k){return ["leads/"+k,hrMenu?hrLabels[k]:(k==="Close"?"Closed":catName(k))];}));
+  if(hrMenu){var _hi=leadKids.map(function(x){return x[0];}).indexOf("leads/Hold");leadKids.splice(_hi+1,0,["dataup","Calling Data"]);} /* Calling Data: shown under Hold/Reject, each user sees only files assigned to them */ /* "Download Data" menu item removed */
   /* Menu order: Dashboard, Leads (up to PDD Status, then Download Data), Dealer Commission, Forms, Office Use Only, Reports, WABA */
   var MENU=[
     {id:"dashboard",label:"Dashboard",icon:"grid",route:"dashboard"},
@@ -4172,6 +4173,7 @@ function routeOk(r){
     if(r==="dashboard")return canMod("Dashboard");
     if(r==="leads/Hold")return canDo("Leads","Hold")||(!!hrUserKey(cu)&&canDo("Leads","Reject Business"));
     if(r==="leads/Rejected")return !!hrUserKey(cu)&&canDo("Leads","Reject Business");
+    if(r==="dataup")return canDataUp();
     if(h==="lead"){var target=leads.filter(function(x){return String(x.id)===String(k);})[0];return !!target&&((isPartHold(target)&&(cu.holdLeadIds||[]).map(String).indexOf(String(target.id))>-1)||isSharedHRLead(target,cu))&&canDo("Leads","View lead");}
     return false;
   }
@@ -6381,7 +6383,7 @@ function duAdmin(){return hierIsAdmin(userById(state.meUser));}
 function canDataUp(){
   var p=permNow();if(!p||!p.m["Leads"])return false;
   if(p.i["Leads::Data Upload"]===false)return false;
-  var cu=userById(state.meUser);if(cu&&cu.holdOnly&&!hierIsAdmin(cu))return false;
+  var cu=userById(state.meUser);if(cu&&cu.holdOnly&&!hierIsAdmin(cu)&&!hrUserKey(cu))return false;
   return true;
 }
 function duKey(n){return String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"");}
@@ -7551,7 +7553,8 @@ function hierMenuOfRoute(r){
   if(r==="leads/data")return "reports";
   if(h==="leads"||h==="lead")return "leads";
   if(r==="integration/forms")return "forms";
-  if(r==="integration/custom"||r==="dealer-details"||r==="channelwise"||r==="users"||r==="hierarchy"||r==="major/staff"||r==="major/dealers"||r==="chlist"||r==="dataup")return "office";
+  if(r==="integration/custom"||r==="dealer-details"||r==="channelwise"||r==="users"||r==="hierarchy"||r==="major/staff"||r==="major/dealers"||r==="chlist")return "office";
+  if(r==="dataup")return hrUserKey(userById(state.meUser))?"leads":"office"; /* Hold/Reject users get it under Leads */
   if(r==="data/report"||r==="data/analysis"||r==="data/download")return "reports";
   if(r==="waba")return "waba";
   if(h==="payments")return "payments";
