@@ -1136,7 +1136,7 @@ var H0=280, charts={};
 /* ---------- nav ---------- */
 var NAV=[
  {id:"dashboard",label:"Dashboard",icon:"grid"},
- {id:"leads",label:"Leads",icon:"users",kids:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold"],["leads/Disbursed","Login disbursement"],["leads/Rejected","Reject business"],["leads/pdd","PDD status"],["leads/data","Data"]]},
+ {id:"leads",label:"Leads",icon:"users",kids:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold"],["leads/Disbursed","Login disbursement"],["leads/Rejected","Reject business"],["leads/pdd","Open files"],["leads/data","Data"]]},
  {id:"major",label:"Major Reports",icon:"chart",kids:[]},
  {id:"dealer-details",label:"Dealer Details",icon:"db",perm:"Major Reports"},
  {id:"data",label:"Data",icon:"db",merged:true,kids:[["data/report","Leads report"],["data/analysis","Analysis"],["data/download","Download data"]]},
@@ -1154,8 +1154,8 @@ function navRoute(){return state.route.indexOf("lead/")===0?(state.listRoute||"l
 function renderNav(){
   var h="", cur=navRoute(), cu=userById(state.meUser), hrMenu=!!hrUserKey(cu);
   var LEADS_MAIN=["Audience","Login","Disbursed","pdd","Close","Hold"];
-  var hrLabels={Audience:"Audience",Login:"Login Business",Hold:"Hold/Reject",Disbursed:"Disbursement Business",Rejected:"Reject",pdd:"PDD Status",Close:"Closed"};
-  var leadKids=[].concat(LEADS_MAIN.map(function(k){return ["leads/"+k,hrMenu?hrLabels[k]:(k==="Close"?"Closed":catName(k))];}));
+  var hrLabels={Audience:"Audience",Login:"Login Business",Hold:"Hold/Reject",Disbursed:"Disbursement Business",Rejected:"Reject",pdd:"Open files",Close:"Closed files"};
+  var leadKids=[].concat(LEADS_MAIN.map(function(k){return ["leads/"+k,hrMenu?hrLabels[k]:(k==="Close"?"Closed files":(k==="pdd"?"Open files":catName(k)))];}));
   if(hrMenu){var _hi=leadKids.map(function(x){return x[0];}).indexOf("leads/Hold");leadKids.splice(_hi+1,0,["dataup","Calling Data"]);} /* Calling Data: shown under Hold/Reject, each user sees only files assigned to them */ /* "Download Data" menu item removed */
   /* Menu order: Dashboard, Leads (up to PDD Status, then Download Data), Dealer Commission, Forms, Office Use Only, Reports, WABA */
   var MENU=[
@@ -7766,7 +7766,7 @@ function hierMenuOfRoute(r){
   return null;
 }
 var HSUBS={
-  leads:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold/Reject"],["leads/Disbursed","Disbursement"],["leads/pdd","PDD status"],["leads/Close","Closed"]],
+  leads:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold/Reject"],["leads/Disbursed","Disbursement"],["leads/pdd","Open files"],["leads/Close","Closed files"]],
   office:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]],
   reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
   payments:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
