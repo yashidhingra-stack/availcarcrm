@@ -3605,7 +3605,7 @@ function moveStatuses(key){
   if(key==="Close")return [PDD_ST[4]];
   if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disbursed"];
   var ml=state.mvId?lead(state.mvId):null,fromPdd=!!ml&&inPddNow(ml); /* from PDD Status, Hold/Reject offers both Hold and Reject statuses */
-  return STATUS.filter(function(x){return x[0]!==RTO_ST&&(!c.stage||x[1]===c.stage||(key==="Hold"&&fromPdd&&x[1]==="Rejected"))&&audOk(x)&&hierStatusOk(x[0]);}).map(function(x){return x[0];});
+  return STATUS.filter(function(x){return x[0]!==RTO_ST&&(!c.stage||x[1]===c.stage||(key==="Hold"&&fromPdd&&x[1]==="Rejected"))&&audOk(x);}).map(function(x){return x[0];}); /* moving a file is not limited by the user's view-access ticks (Hierarchy page): those only decide which files the user can open, so every status of the target category is offered */
 }
 function myOwnerName(){
   var u=userById(state.meUser);if(!u)return "";
