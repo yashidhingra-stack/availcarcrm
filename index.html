@@ -812,13 +812,13 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
   <div class="main" id="mainScroll">
     <header class="top">
       <button class="burger icon-btn" id="burger" aria-label="Open menu"></button>
-      <div class="dash-title"><strong id="dashName">August disbursement</strong><button class="icon-btn" id="renameDash" aria-label="Rename dashboard"></button></div>
+      <div class="dash-title" style="display:none"><strong id="dashName">Dashboard</strong><button class="icon-btn" id="renameDash" aria-label="Rename dashboard"></button></div>
       <div class="top-right">
         <div class="who" id="who"></div>
         <button class="icon-btn" id="themeBtn" aria-label="Toggle light or dark theme"></button>
         <button class="icon-btn" id="searchBtn" aria-label="Search leads"></button>
         <button class="icon-btn" id="bellBtn" aria-label="Notifications"><span class="badge" id="bellBadge" hidden>0</span></button>
-        <button class="avatar" id="avatar" aria-label="Account">UD</button>
+        <button class="avatar" id="avatar" aria-label="My profile" title="My profile" style="cursor:pointer">UD</button>
         <button class="btn" id="logout">Sign out</button>
       </div>
     </header>
@@ -4283,6 +4283,61 @@ document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("#logout"))signOut();
 });
 
+/* ---------- My profile: every user can change own name and password (click the round profile button at the top) ---------- */
+function openProfile(){
+  var u=userById(state.meUser);if(!u)return;
+  var r=roleById(u.roleId),m=document.getElementById("modal");m.className="modal";
+  m.innerHTML='<div class="eu-head"><h2>My profile</h2><button class="icon-btn" data-close aria-label="Close">'+ldi("close")+'</button></div>'+
+   '<div class="note" style="margin:0 0 10px">Role: <b>'+esc(r?r.name:"")+'</b></div>'+
+   '<div class="field"><label for="pfName">Name</label><input id="pfName" value="'+esc(u.name)+'" autocomplete="off" spellcheck="false"></div>'+
+   '<div class="field"><label for="pfPw">New password</label><input id="pfPw" type="password" autocomplete="new-password" placeholder="Leave empty to keep the current password"></div>'+
+   '<div class="field"><label for="pfPw2">Confirm new password</label><input id="pfPw2" type="password" autocomplete="new-password"></div>'+
+   '<div class="note" id="pfErr" style="color:#d6103c;min-height:18px"></div>'+
+   '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pfSave">Save changes</button></div>';
+  m.classList.add("show");showOverlay(true);
+  setTimeout(function(){var i=document.getElementById("pfName");if(i)i.focus();},0);
+}
+async function saveProfile(){
+  var u=userById(state.meUser);if(!u)return;
+  var er=document.getElementById("pfErr"),btn=document.getElementById("pfSave");
+  function bad(t){er.textContent=t;if(btn)btn.disabled=false;}
+  var nm=document.getElementById("pfName").value.trim().replace(/\s+/g," "),pw=document.getElementById("pfPw").value,pw2=document.getElementById("pfPw2").value,old=u.name;
+  er.textContent="";
+  if(!nm)return bad("Enter your name.");
+  if(users.some(function(x){return x.id!==u.id&&x.name.toLowerCase()===nm.toLowerCase();}))return bad("Another user already has this name.");
+  if(users.some(function(x){return x.id!==u.id&&hierarchyFirst(x.name)&&hierarchyFirst(x.name)===hierarchyFirst(nm);}))return bad("Another user already has the first name \""+nm.split(/\s+/)[0]+"\". Use a different first name.");
+  var nameChanged=nm!==old;
+  if(pw||pw2){if(pw.length<8)return bad("Password must be at least 8 characters.");if(pw!==pw2)return bad("The two passwords do not match.");}
+  if(!nameChanged&&!pw)return bad("Nothing to change.");
+  if(btn)btn.disabled=true;
+  var A=window.CRM_AUTH,live=!!(A&&A.on&&A.on());
+  if(pw){
+    if(live){var rp;try{rp=await A.setPassword(pw);}catch(x){rp={error:x};}
+      if(rp&&rp.error)return bad("Could not change password: "+(rp.error.message||"request failed"));}
+    else u.password=pw;
+    u.pwAt=new Date().toISOString();u.pwBy="Changed by user";
+  }
+  if(nameChanged){
+    if(live){var rn;try{rn=await A.setName(nm);}catch(x){rn={error:x};}
+      if(rn&&(rn.error||!rn.data||!rn.data.length))return bad((pw?"Password changed, but the name could not be changed: ":"Could not change name: ")+((rn&&rn.error&&rn.error.message)||"not allowed for your login. Ask Admin to rename you."));}
+    var of=hierarchyFirst(old),nf=hierarchyFirst(nm);
+    var oi=owners.indexOf(old);if(oi>-1)owners[oi]=nm;
+    (MASTER?fullLeads():leads).forEach(function(l){if(l.owner===old)l.owner=nm;});
+    segments.forEach(function(sg){sg.f.forEach(function(f){if(f.field==="owner"&&f.vals)f.vals=f.vals.map(function(v){return v===old?nm:v;});});});
+    u.name=nm;window.CRM_USER=nm;
+    if(of&&nf&&of!==nf){try{var H=hierLoad();if(H[of]&&!H[nf]){H[nf]=H[of];delete H[of];}Object.keys(H).forEach(function(k){var c=H[k];if(c&&typeof c==="object"&&!Array.isArray(c)){["see","follow"].forEach(function(f){if(Array.isArray(c[f]))c[f]=c[f].map(function(x){return x===of?nf:x;});});}});hierSave();}catch(_){}} /* access settings are kept under the first name, so they move with it */
+    try{saveLeads();}catch(_){}
+  }
+  syncOwners();saveUsers();applyChrome();closeAll();
+  if(state.route==="hierarchy"||state.route==="users")render();
+  toast(pw&&nameChanged?"Name and password changed":(pw?"Password changed":"Name changed"));
+}
+document.addEventListener("click",function(e){
+  var t=e.target;if(!t||!t.closest)return;
+  if(t.closest("#avatar")){e.stopPropagation();openProfile();return;}
+  if(t.closest("#pfSave")){saveProfile();}
+},true);
+
 function permCur(){var id=state.permRole;if(!state.perm[id])state.perm[id]=defPerm(id);if(!state.permDraft[id])state.permDraft[id]=JSON.parse(JSON.stringify(state.perm[id]));return state.permDraft[id];}
 function roleById(id){return roles.filter(function(r){return r.id===id;})[0];}
 function teamById(id){return teams.filter(function(x){return x.id===id;})[0];}
@@ -7530,6 +7585,11 @@ function start(){
   sb.auth.getSession().then(function(r){if(window.CRM_RECOVERY||recoveryUrl())return;if(r.data.session)enter(r.data.session.user).catch(function(x){fail(x.message);});else{window.CRM_RESTORING=false;showLogin();}}).catch(function(){window.CRM_RESTORING=false;showLogin();});
 }
 doLogin=function(){return loginErr('Sign in with your email and password.');};
+window.CRM_AUTH={ /* used by the My profile window: the signed-in user changes own password / name */
+  on:function(){return !!sb&&!!meId;},
+  setPassword:function(pw){return sb.auth.updateUser({password:pw});},
+  setName:function(nm){return sb.from('profiles').update({name:nm}).eq('id',meId).select('id');}
+};
 start();
 })();
 
