@@ -2844,14 +2844,14 @@ function leadGroups(l){
 function cxGet(l,k){var c=ldx(l).cx;return c&&c[k]!=null?c[k]:"";}
 function cxField(l,a){
   var id="ld_cx_"+a.key, v=cxGet(l,a.key), dis=a.editable===false?" disabled":"";
-  var lab='<label for="'+id+'">'+esc(a.label)+(a.mandatory?'<span class="req">*</span>':"")+'</label>';
+  var lab='<label for="'+id+'">'+esc(a.label)+(mandCfg("Audience").indexOf("cx_"+a.key)>-1?'<span class="req">*</span>':"")+'</label>';
   var inp=a.type==="Boolean"
     ?'<select id="'+id+'" data-cx="'+a.key+'"'+dis+'><option value="">Not set</option><option'+(v==="Yes"?" selected":"")+'>Yes</option><option'+(v==="No"?" selected":"")+'>No</option></select>'
     :'<input id="'+id+'" data-cx="'+a.key+'" type="'+(a.type==="Number"?"number":a.type==="Date"?"date":"text")+'" value="'+esc(v)+'"'+dis+'>';
   return '<div class="field">'+lab+inp+'</div>';
 }
 function cxRow(l,a){
-  return ["cx_"+a.key,esc(a.label)+(a.mandatory?'<span class="req">*</span>':""),cxGet(l,a.key),cxGet(l,a.key),a.editable===false?null:"cx"+a.type];
+  return ["cx_"+a.key,esc(a.label),cxGet(l,a.key),cxGet(l,a.key),a.editable===false?null:"cx"+a.type];
 }
 function ldx(l){
   if(l.x)return l.x;
@@ -2964,13 +2964,14 @@ function mandCtxOf(l){
 var MAND_CATS=[["Audience","Audience"],["Login","Login"],["Disbursed","Disbursement"],["pdd","PDD"]];
 var MAND_EXTRA=[["idv","IDV Value"],["pf","Processing Fees"],["insExp","Insurance Expiry"]];
 var MAND_BASE=["amount","bankExec","lender","dealer","year","vehicle","caseBooked"];
-var MAND_DEFAULT={Audience:MAND_BASE.slice(),Login:MAND_BASE.slice(),Disbursed:MAND_BASE.concat(["ls","idv","pf"]),pdd:MAND_BASE.concat(["ls"])};
+var MAND_DEFAULT={Audience:[],Login:[],Disbursed:[],pdd:[]}; /* nothing is mandatory until Admin ticks it in Access Control > Mandatory attributes */
 var MAND_DSB_ONLY=["ls","pf"]; /* these two fields only exist on Disbursement / PDD pages */
-function mandStore(){var h=hierLoad();if(!h.__mand||typeof h.__mand!=="object")h.__mand={};return h.__mand;}
+function mandMigrate(h){if(!h.__mandV2){h.__mand={};h.__mandSt={};h.__mandV2=1;try{hierSave();}catch(e){}}}
+function mandStore(){var h=hierLoad();mandMigrate(h);if(!h.__mand||typeof h.__mand!=="object")h.__mand={};return h.__mand;}
 function mandCfg(cat){var st=mandStore();return Array.isArray(st[cat])?st[cat]:(MAND_DEFAULT[cat]||[]).slice();}
 function mandPoolAll(){var cx=[];try{cx=(attrs||[]).filter(function(a){return a.visible!==false;}).map(function(a){return ["cx_"+a.key,a.label];});}catch(e){}return MAND_FIELDS.concat(MAND_EXTRA,cx);}
 /* Status-wise rules: for each attribute Admin can pick the statuses it is mandatory for. No status picked = mandatory for every status of that category. Saved in hier.__mandSt[category][attribute]. */
-function mandStStore(){var h=hierLoad();if(!h.__mandSt||typeof h.__mandSt!=="object")h.__mandSt={};return h.__mandSt;}
+function mandStStore(){var h=hierLoad();mandMigrate(h);if(!h.__mandSt||typeof h.__mandSt!=="object")h.__mandSt={};return h.__mandSt;}
 function mandStatuses(cat){
   if(cat==="Audience")return AUD_ST.slice();
   if(cat==="Login")return ST_ALLOWED.Login.slice();
@@ -3033,7 +3034,7 @@ function dsbRowParts(l){
     pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
-    net:'<tr><td class="k">Net Disbursement From Bank'+req+'</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
+    net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
     netClient:'<tr><td class="k">Net Disbursement To Client</td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div><small class="note">From PDD Details: Net Disbursement \u2212 RTO charges \u2212 Challan charges \u2212 Other charges</small></td></tr>'
   };
 }
@@ -3340,7 +3341,7 @@ function ldRow(r){
   else val='<span>'+esc(r[3])+(r[3]===""||r[3]==null?"&nbsp;":"")+'</span>';
   return '<tr><td class="k">'+r[1]+'</td><td><div class="rv">'+val+'</div></td></tr>';
 }
-function ldArea(k,label,val){return '<tr><td class="k">'+label+'<span class="req">*</span></td><td><textarea data-ldarea="'+k+'" aria-label="'+label+'"'+(k==="rto"?' readonly':'')+'>'+esc(val)+'</textarea></td></tr>';}
+function ldArea(k,label,val){return '<tr><td class="k">'+label+'</td><td><textarea data-ldarea="'+k+'" aria-label="'+label+'"'+(k==="rto"?' readonly':'')+'>'+esc(val)+'</textarea></td></tr>';}
 function ldTable(rows){return '<table class="ld-tbl"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>'+rows+'</tbody></table>';}
 function ldStub(t,s){return '<div class="stub"><h2>'+t+'</h2>'+s+'</div>';}
 function ldSave(l,k,val,q){
@@ -3348,7 +3349,7 @@ function ldSave(l,k,val,q){
   val=String(val).trim();
   if(k.indexOf("cx_")===0){
     var ck=k.slice(3), ca=attrByKey(ck);
-    if(ca&&ca.mandatory&&!val){toast(ca.label+" is required");return false;}
+    if(!val&&mandKeys(l,true).some(function(f){return f[0]==="cx_"+ck;})){toast((ca?ca.label:ck)+" is required");return false;}
     var cxo=ldx(l).cx=ldx(l).cx||{}; state.ldEdit=null;
     if(val!==String(cxo[ck]||"")){cxo[ck]=val;l.hist.unshift({ts:stamp(),text:(ca?ca.label:ck)+" updated",type:"system"});toast("Saved");}
     rl();return;
@@ -3370,8 +3371,8 @@ function ldSave(l,k,val,q){
     var dxl={idv:"IDV Value",insExp:"Insurance Expiry",pf:"Processing Fees",disbDate:"Disbursement Date"};
     if(!val&&(k==="idv"||k==="insExp")&&l.stage!=="Disbursed"){l.px=l.px||{};state.ldEdit=null;if(String(l.px[k]||"")!==""){l.px[k]="";l.hist.unshift({ts:stamp(),text:dxl[k]+" cleared",type:"system"});toast("Saved");}rl();return;}
     if(!val&&k==="disbDate"){var dcl=dsbDateVal(l);state.ldEdit=null;if(dcl){dsbSetDate(l,"");l.hist.unshift({ts:stamp(),text:"Disbursement Date cleared",type:"system"});toast("Saved");}rl();return;}
-    if(!val){toast(dxl[k]+" is required");return false;}
-    if((k==="idv"||k==="pf")&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast(dxl[k]+" must be a valid amount");return false;}
+    if(!val&&mandKeys(l,true).some(function(f){return f[0]===k;})){toast(dxl[k]+" is required");return false;}
+    if(val&&(k==="idv"||k==="pf")&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast(dxl[k]+" must be a valid amount");return false;}
     var dx=ldx(l);l.px=l.px||{};state.ldEdit=null;
     var oldv=k==="idv"?l.px.idv:k==="insExp"?l.px.insExp:k==="pf"?(dx.nd||{}).pf:dsbDateVal(l);
     if(String(oldv==null?"":oldv)!==val){
@@ -3883,7 +3884,7 @@ function saveDetails(){
   if(!nm){toast("Enter a name");document.getElementById("ld_name").focus();return;}
   var changed=[];
   var cxIn=[].slice.call(document.querySelectorAll("[data-cx]")).filter(function(e){return !e.disabled;});
-  for(var ci=0;ci<cxIn.length;ci++){var ca2=attrByKey(cxIn[ci].getAttribute("data-cx"));if(ca2&&ca2.mandatory&&!cxIn[ci].value.trim()){toast(ca2.label+" is required");cxIn[ci].focus();return;}}
+  for(var ci=0;ci<cxIn.length;ci++){var ca2=attrByKey(cxIn[ci].getAttribute("data-cx"));if(ca2&&!cxIn[ci].value.trim()&&mandKeys(l,true).some(function(f){return f[0]==="cx_"+ca2.key;})){toast(ca2.label+" is required");cxIn[ci].focus();return;}}
   DETAIL.forEach(function(f){
     var el=document.getElementById("ld_"+f[0]); if(!el)return;
     var val=f[0]==="amount"?(+el.value||0):(f[0]==="name"?nm:el.value.trim());
@@ -4868,14 +4869,14 @@ function drawAttr(){
    trow("Is Visible:","atVis",d.vis)+
    '<div class="at-two"><label>Hide attribute for role:</label><div class="at-box">'+chips(d.roles,roles,"atrx")+
      '<select id="atAddRole" aria-label="Select user role to hide"><option value="">'+(rLeft.length?"Select User Role For Hide":"All roles added")+'</option>'+rLeft.map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+'</option>';}).join("")+'</select>'+ainfo("Users with these roles will not see this attribute.")+'</div></div>'+
-   trow("Is mandatory:","atMan",d.man)+(d.type==="Date"?trow("Allow Back Date:","atBack",d.back):"")+trow("Is Editable:","atEd",d.editable)+
+   (d.type==="Date"?trow("Allow Back Date:","atBack",d.back):"")+trow("Is Editable:","atEd",d.editable)+
    '<div class="actions"><button class="btn" id="saveAttr">'+(d.edit?"Update":"Save")+'</button></div></div>';
 }
 function saveAttr(){
   attrKeep(); var d=state.atDraft, lb=d.label.trim(), edit=state.attrEdit;
   if(!d.dyn.length){toast("Pick at least one dynamic category");return;}
   if(!lb){document.getElementById("atLabel").focus();toast("Enter a label");return;}
-  var extra={dynCats:d.dyn.slice(),hideRoles:d.roles.slice(),visible:d.vis,mandatory:d.man,backDate:d.type==="Date"?d.back:false,editable:d.editable};
+  var extra={dynCats:d.dyn.slice(),hideRoles:d.roles.slice(),visible:d.vis,mandatory:false,backDate:d.type==="Date"?d.back:false,editable:d.editable};
   if(edit){var a=attrs.filter(function(x){return x.id===edit;})[0];a.label=lb;a.cat=d.cat;a.type=d.type;Object.keys(extra).forEach(function(k){a[k]=extra[k];});}
   else{
     var key=toKey(lb);
@@ -6349,7 +6350,7 @@ function mandOpen(cat){
   cat=cat||state.mandCat||"Audience";state.mandCat=cat;
   var m=document.getElementById("modal"),cfg=mandCfg(cat),pool=mandPoolAll(),custom=pool.filter(function(f){return f[0].indexOf("cx_")===0;}),std=pool.filter(function(f){return f[0].indexOf("cx_")!==0;});
   function row(f){
-    var k=f[0],isCx=k.indexOf("cx_")===0,ca=isCx?attrByKey(k.slice(3)):null,always=!!(ca&&ca.mandatory),na=MAND_DSB_ONLY.indexOf(k)>-1&&cat!=="Disbursed"&&cat!=="pdd";
+    var k=f[0],isCx=k.indexOf("cx_")===0,ca=isCx?attrByKey(k.slice(3)):null,always=false,na=MAND_DSB_ONLY.indexOf(k)>-1&&cat!=="Disbursed"&&cat!=="pdd";
     var on=always||(!na&&cfg.indexOf(k)>-1);
     var sel=mandStSel(cat,k),stDis=(always||na||!on),stTxt=!sel.length?'All status':(sel.length===1?sel[0]:sel.length+' statuses');
     var stCell='<td class="mnd-stc"><button type="button" class="btn mnd-stbtn" data-mnd="stm" data-k="'+esc(k)+'"'+(stDis?' disabled':'')+' aria-label="'+esc(f[1])+' status">'+esc(stTxt)+' &#9662;</button></td>';
@@ -7107,7 +7108,9 @@ document.addEventListener("click",function(e){
     if(rpRc.block){toast("This mobile number already exists, and this category blocks repeat leads.");return;}
     if(rpRc.owner)rpOw=rpRc.owner;
     var aCx={}, aIn=[].slice.call(document.querySelectorAll("#modal [data-cx]")), ai;
-    for(ai=0;ai<aIn.length;ai++){var aa=attrByKey(aIn[ai].getAttribute("data-cx")),av=aIn[ai].value.trim();if(aa&&(aa.mandatory||mandCfg("Audience").indexOf("cx_"+aa.key)>-1)&&!av){toast(aa.label+" is required");aIn[ai].focus();return;}if(av)aCx[aa.key]=av;}
+    for(ai=0;ai<aIn.length;ai++){var aa=attrByKey(aIn[ai].getAttribute("data-cx")),av=aIn[ai].value.trim();if(aa&&mandCfg("Audience").indexOf("cx_"+aa.key)>-1&&!av){toast(aa.label+" is required");aIn[ai].focus();return;}if(av)aCx[aa.key]=av;}
+    var aStd=[["amount","aAmt","Loan Amount"],["bankExec","aBankExec","Bank Executive"],["lender","aLender","Lender"],["dealer","aDealer","Dealer Name"],["year","aYear","Year of Manufacturing"],["vehicle","aVeh","Vehicle Name"],["caseBooked","aCase","Case booked in"]],aStV=document.getElementById("aStatus").value;
+    for(ai=0;ai<aStd.length;ai++){if(mandCfg("Audience").indexOf(aStd[ai][0])<0)continue;var aSs=mandStSel("Audience",aStd[ai][0]);if(aSs.length&&aSs.indexOf(aStV)<0)continue;var aEl=document.getElementById(aStd[ai][1]);if(aEl&&mandEmpty(aStd[ai][0],aEl.value)){toast(aStd[ai][2]+" is required");aEl.focus();return;}}
     var yrV=document.getElementById("aYear").value.trim();
     if(yrV&&yearChoices().indexOf(yrV)<0){toast("Select a year from "+yearChoices()[0]+" to "+yearChoices()[yearChoices().length-1]);document.getElementById("aYear").focus();return;}
     var vehEl=document.getElementById("aVeh"),vehMake=vehEl.dataset.make||vehMakeFor(vehEl.value);
