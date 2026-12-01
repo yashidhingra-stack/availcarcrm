@@ -2151,7 +2151,12 @@ function openAddLead(){
    '<div class="row"><div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email"></div></div>'+
    '<div class="row"><div class="field"><label for="aReg">Vehicle number</label><input id="aReg"></div><div class="field"><label for="aBankExec">Bank executive</label><input id="aBankExec"></div></div>'+
    (pageKey()==="Audience"?'':'<div class="row">'+sel("aPrev","Previous lead owner",[""].concat(owners))+sel("aMgr","Reporting manager",[""].concat(owners))+'</div>')+
-   (function(){var al=attrsForPage(pageKey());return al.length?'<div class="sec-label" style="margin-top:6px">Additional details</div><div class="row" style="flex-wrap:wrap">'+al.map(function(a){return cxField({x:{cx:{}}},a).replace('id="ld_cx_','id="aCx_');}).join("")+'</div>':"";})()+
+   (function(){
+    /* Additional details must not repeat a field this form already has (Bank executive, Dealer, Lender, Vehicle number...), nor list the same attribute twice */
+    var HAVE={};["name","mobile","phone","leadowner","owner","product","leadstatus","status","loanamount","amount","vehicle","vehiclemodel","vehiclemake","year","yearofmanufacturing","lender","dealer","dealername","casebookedin","carbookedin","email","emailaddress","vehiclenumber","bankexecutive","bankexec","previousleadowner","reportingmanager"].forEach(function(k){HAVE[k]=1;});
+    var seenA={};
+    var al=attrsForPage(pageKey()).filter(function(a){var k1=normKey(a.label||""),k2=normKey(a.key||"");if(HAVE[k1]||HAVE[k2])return false;if(seenA[k1])return false;seenA[k1]=1;return true;});
+    return al.length?'<div class="sec-label" style="margin-top:6px">Additional details</div><div class="row" style="flex-wrap:wrap">'+al.map(function(a){return cxField({x:{cx:{}}},a).replace('id="ld_cx_','id="aCx_');}).join("")+'</div>':"";})()+
    '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="saveLead">Add new lead</button></div>';
   m.classList.add("show");showOverlay(true);
   initAddLeadCombos();
@@ -3587,11 +3592,11 @@ function moveCats(){
   cats.forEach(function(c){
     if(c.key==="Disbursed"&&!canDo("Leads","Move to Disbursement"))return;
     if(c.key==="pdd"&&!canDo("Leads","Move to PDD"))return;
-    if(!hierPageOk(c.key))return;
+    if(!c.built&&!hierPageOk(c.key))return; /* the normal flow steps (Login > Disbursement > PDD ...) are always offered as the next step, even if that page is hidden from the user's menu */
     if(c.built){if(map[c.key])out.push({key:c.key,name:c.name,stage:c.key==="pdd"?"Disbursed":c.key,built:true});else out.push({key:c.key,name:c.name,stage:null,built:false});} /* Channel List and Data are listed too, like the reference */
     else out.push({key:c.key,name:c.name,stage:null,built:false});
   });
-  if(hierPageOk("Close"))out.push({key:"Close",name:"Closed",stage:"Disbursed",built:true}); /* Closed: offered only to files that are in PDD Status */
+  out.push({key:"Close",name:"Closed",stage:"Disbursed",built:true}); /* Closed: offered only to files that are in PDD Status */
   return out;
 }
 function moveStatuses(key){
@@ -6641,7 +6646,7 @@ function render(){
   if(r==="dashboard")renderDashboard();
   else if(r==="channelwise")renderChannelList();
   else if(r==="chlist")renderChannelDirectory();
-  else if(r==="dataup")renderDataUp();
+  else if(r==="dataup"){renderDataUp();try{duRefresh().then(function(){if(state.route==="dataup"&&!state.du.sel&&!document.querySelector("#modal.show"))renderDataUp();});}catch(_d){}}
   else if(r.indexOf("lead/")===0)renderLead();
   else if(r.indexOf("leads/")===0)renderLeads();
   else if(r==="data/report")renderLeadsReport();
@@ -6923,6 +6928,7 @@ document.addEventListener("click",function(e){
   if(t.id==="restore"){state.widgets=state.widgets.concat(state.removed);state.removed=[];renderDashboard();return;}
   if(t.id==="saveLead"){
     var nm=document.getElementById("aName").value.trim();if(!nm){document.getElementById("aName").focus();toast("Enter the lead's name");return;}
+    if(window._addLeadBusy)return;window._addLeadBusy=true;setTimeout(function(){window._addLeadBusy=false;},1500); /* a double click must not add the lead twice */
     var rpPh=document.getElementById("aPhone").value.trim(), rpOw=document.getElementById("aOwner").value, rpRc=repeatRule(rpPh);
     if(rpRc.block){toast("This mobile number already exists, and this category blocks repeat leads.");return;}
     if(rpRc.owner)rpOw=rpRc.owner;
@@ -7238,6 +7244,21 @@ async function loadMaster(){
     }
   }catch(e){console.warn('Staff/dealer details load failed:',e);}
 }
+/* Calling Data: pull the latest assigned files from the shared database, so a user who is already signed in sees new assignments without logging in again */
+var duRefBusy=false;
+async function duRefresh(){
+  if(!sb||!state.meUser||duRefBusy)return;duRefBusy=true;
+  try{
+    var M=MASTER_KINDS.dataup,r=await sb.from('master_records').select('value').eq('kind','dataup').maybeSingle();
+    if(r.error||!r.data||!M.has(r.data.value))return;
+    var cur=JSON.stringify(M.get()),incoming=JSON.stringify({rows:r.data.value.rows});
+    if(cur===incoming)return;
+    if(masterLast.dataup!==undefined&&cur!==masterLast.dataup)return; /* this browser has unsaved changes; do not overwrite them */
+    M.set(r.data.value);M.save();masterLast.dataup=JSON.stringify(M.get());
+    try{renderNav();}catch(_n){}
+  }catch(e){console.warn('Calling Data refresh failed',e);}
+  finally{duRefBusy=false;}
+}
 async function loadHier(){var r=await sb.from('settings').select('value').eq('key','hier').maybeSingle();if(r.data&&r.data.value)CRM_APPLY_HIER(r.data.value);}
 function toLead(row){var l=Object.assign({},row.data);l.seedId=row.seed_id;l.id=(+l.id>0)?+l.id:row.id;return l;}
 function h(s){var a=0xdeadbeef,b=0x41c6ce57;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36);}
@@ -7392,7 +7413,7 @@ async function enter(user){
   if(!u)return fail('Your login ('+p.data.name+') is not linked to a CRM user. Ask Admin.');
   if(!u.active)return fail('This user is deactivated. Ask an admin to activate it.');
   if(!roleById(u.roleId))return fail('No role is assigned to this user.');
-  await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(poll,60000);return true;
+  await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(function(){poll();duRefresh();},60000);return true;
 }
 document.addEventListener('click',async function(e){
   var t=e.target;if(!t||t.id!=='euSetPw'||!sb)return;
