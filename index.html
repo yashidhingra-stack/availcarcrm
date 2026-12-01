@@ -3590,8 +3590,7 @@ function renderDisbLead(l){
 function moveCats(){
   var out=[],map={"Audience":"Audience","Login":"Login Business","Hold":"Hold","Disbursed":"Login Disbursement","Rejected":"Reject Business","pdd":"PDD Status"};
   cats.forEach(function(c){
-    if(c.key==="Disbursed"&&!canDo("Leads","Move to Disbursement"))return;
-    if(c.key==="pdd"&&!canDo("Leads","Move to PDD"))return;
+    /* Disbursement / PDD are part of the normal step-by-step flow, so every user who can open a file can move it to the next step (the old "Move to Disbursement / Move to PDD" permission no longer hides them from the Move dialog) */
     if(!c.built&&!hierPageOk(c.key))return; /* the normal flow steps (Login > Disbursement > PDD ...) are always offered as the next step, even if that page is hidden from the user's menu */
     if(c.built){if(map[c.key])out.push({key:c.key,name:c.name,stage:c.key==="pdd"?"Disbursed":c.key,built:true});else out.push({key:c.key,name:c.name,stage:null,built:false});} /* Channel List and Data are listed too, like the reference */
     else out.push({key:c.key,name:c.name,stage:null,built:false});
