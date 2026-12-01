@@ -345,6 +345,16 @@ td select{border:1px solid var(--line);background:var(--surface);border-radius:8
 .modal.mnd .mnd-body thead th:last-child,.modal.mnd .mnd-body td:last-child{width:120px;text-align:center}
 .modal.mnd .mnd-body input[type=checkbox]{width:18px;height:18px}
 .modal.mnd .actions{margin-top:12px;flex:none}
+.modal.mnd .mnd-body thead th:nth-last-child(2),.modal.mnd .mnd-body td:nth-last-child(2){width:120px;text-align:center}
+.modal.mnd .mnd-body thead th:last-child,.modal.mnd .mnd-body td.mnd-stc{width:190px;text-align:left}
+.mnd-stbtn{width:100%;min-width:150px;display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mnd-stbtn[disabled]{opacity:.45;cursor:not-allowed}
+.mnd-stmenu{position:absolute;z-index:80;width:230px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 6px;max-height:320px;overflow-y:auto}
+.mnd-sthead{display:flex;justify-content:space-between;padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:13px;font-weight:600}
+.mnd-sthead a{color:inherit;text-decoration:none}
+.mnd-stopt{display:flex;align-items:center;gap:8px;padding:7px 8px;font-size:14px;cursor:pointer;border-radius:6px}
+.mnd-stopt:hover{background:rgba(128,128,128,.12)}
+.mnd-stopt .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .at-body{padding:18px 14px 16px}
 .at-two{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;align-items:center;margin-bottom:16px}
 .at-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 8px;min-height:36px;position:relative}
@@ -2959,10 +2969,22 @@ var MAND_DSB_ONLY=["ls","pf"]; /* these two fields only exist on Disbursement / 
 function mandStore(){var h=hierLoad();if(!h.__mand||typeof h.__mand!=="object")h.__mand={};return h.__mand;}
 function mandCfg(cat){var st=mandStore();return Array.isArray(st[cat])?st[cat]:(MAND_DEFAULT[cat]||[]).slice();}
 function mandPoolAll(){var cx=[];try{cx=(attrs||[]).filter(function(a){return a.visible!==false;}).map(function(a){return ["cx_"+a.key,a.label];});}catch(e){}return MAND_FIELDS.concat(MAND_EXTRA,cx);}
+/* Status-wise rules: for each attribute Admin can pick the statuses it is mandatory for. No status picked = mandatory for every status of that category. Saved in hier.__mandSt[category][attribute]. */
+function mandStStore(){var h=hierLoad();if(!h.__mandSt||typeof h.__mandSt!=="object")h.__mandSt={};return h.__mandSt;}
+function mandStatuses(cat){
+  if(cat==="Audience")return AUD_ST.slice();
+  if(cat==="Login")return ST_ALLOWED.Login.slice();
+  if(cat==="Disbursed")return ST_ALLOWED.Disbursed.slice();
+  if(cat==="pdd")return PDD_ST.slice();
+  return [];
+}
+function mandStSel(cat,k){var st=mandStStore();return (st[cat]&&Array.isArray(st[cat][k]))?st[cat][k]:[];}
+function mandFileStatus(l,c){return c==="pdd"?pddSt(l):l.status;}
+function mandStOk(l,c,k){var sel=mandStSel(c,k);return !sel.length||sel.indexOf(mandFileStatus(l,c))>-1;}
 function mandKeys(l,listMode){
   var c=mandCtxOf(l); if(!c)return [];
   var dsbCtx=(c==="Disbursed"||c==="pdd"), dsbVis=listMode||state.leadCtx==="Disbursed"||state.leadCtx==="pdd", cfg=mandCfg(c);
-  return mandPoolAll().filter(function(f){return cfg.indexOf(f[0])>-1&&(MAND_DSB_ONLY.indexOf(f[0])<0||(dsbCtx&&dsbVis));});
+  return mandPoolAll().filter(function(f){return cfg.indexOf(f[0])>-1&&mandStOk(l,c,f[0])&&(MAND_DSB_ONLY.indexOf(f[0])<0||(dsbCtx&&dsbVis));});
 }
 function mandVal(l,k){
   var x=ldx(l);
@@ -6329,11 +6351,13 @@ function mandOpen(cat){
   function row(f){
     var k=f[0],isCx=k.indexOf("cx_")===0,ca=isCx?attrByKey(k.slice(3)):null,always=!!(ca&&ca.mandatory),na=MAND_DSB_ONLY.indexOf(k)>-1&&cat!=="Disbursed"&&cat!=="pdd";
     var on=always||(!na&&cfg.indexOf(k)>-1);
-    return '<tr><td>'+esc(f[1])+(always?' <small class="note">(always mandatory, set in Attributes)</small>':'')+(na?' <small class="note">(only on Disbursement and PDD pages)</small>':'')+'</td><td style="text-align:center"><input type="checkbox" data-mnd="tick" data-k="'+esc(k)+'"'+(on?' checked':'')+((always||na)?' disabled':'')+' aria-label="'+esc(f[1])+' mandatory"></td></tr>';
+    var sel=mandStSel(cat,k),stDis=(always||na||!on),stTxt=!sel.length?'All status':(sel.length===1?sel[0]:sel.length+' statuses');
+    var stCell='<td class="mnd-stc"><button type="button" class="btn mnd-stbtn" data-mnd="stm" data-k="'+esc(k)+'"'+(stDis?' disabled':'')+' aria-label="'+esc(f[1])+' status">'+esc(stTxt)+' &#9662;</button></td>';
+    return '<tr><td>'+esc(f[1])+(always?' <small class="note">(always mandatory, set in Attributes)</small>':'')+(na?' <small class="note">(only on Disbursement and PDD pages)</small>':'')+'</td><td style="text-align:center"><input type="checkbox" data-mnd="tick" data-k="'+esc(k)+'"'+(on?' checked':'')+((always||na)?' disabled':'')+' aria-label="'+esc(f[1])+' mandatory"></td>'+stCell+'</tr>';
   }
-  var h='<h2>Mandatory attributes</h2><p class="note" style="margin-top:-8px">Tick the attributes that must be filled for a file in each category. A file cannot move forward from that category until they are filled. Changes save instantly.</p>';
+  var h='<h2>Mandatory attributes</h2><p class="note" style="margin-top:-8px">Tick the attributes that must be filled for a file in each category, and use the Status drop-down to make an attribute mandatory only for chosen statuses (none chosen = every status). A file cannot move forward from that category until they are filled. Changes save instantly.</p>';
   h+='<div class="hwrap" style="margin-bottom:10px">'+MAND_CATS.map(function(c){return '<button class="btn'+(c[0]===cat?' primary':'')+'" data-mnd="cat" data-c="'+c[0]+'">'+esc(c[1])+' ('+mandCfg(c[0]).filter(function(k){return !(MAND_DSB_ONLY.indexOf(k)>-1&&c[0]!=="Disbursed"&&c[0]!=="pdd");}).length+')</button>';}).join("")+'</div>';
-  h+='<div class="mnd-body"><table class="hier"><thead><tr><th>Attribute</th><th>Mandatory</th></tr></thead><tbody>'+std.map(row).join("")+(custom.length?'<tr><td colspan="2" style="font-weight:700;padding-top:10px">Custom attributes</td></tr>'+custom.map(row).join(""):'')+'</tbody></table></div>';
+  h+='<div class="mnd-body"><table class="hier"><thead><tr><th>Attribute</th><th>Mandatory</th><th>Status</th></tr></thead><tbody>'+std.map(row).join("")+(custom.length?'<tr><td colspan="3" style="font-weight:700;padding-top:10px">Custom attributes</td></tr>'+custom.map(row).join(""):'')+'</tbody></table></div>';
   h+='<div class="hsel" style="font-size:12px;margin-top:8px"><a href="#" data-mnd="all" data-v="1">Select all</a> &middot; <a href="#" data-mnd="all" data-v="0">Clear all</a> &middot; <a href="#" data-mnd="reset">Reset '+esc((MAND_CATS.filter(function(c){return c[0]===cat;})[0]||[])[1])+' to default</a></div>';
   h+='<div class="actions"><button class="btn primary" data-close>Done</button></div>';
   m.className="modal mnd";m.innerHTML=h;m.classList.add("show");showOverlay(true);
@@ -6344,10 +6368,49 @@ function mandOpen(cat){
     var b=e.target&&e.target.closest?e.target.closest("[data-mnd]"):null;if(!b||b.tagName==="INPUT")return;
     e.preventDefault();var a=b.getAttribute("data-mnd"),cat=state.mandCat||"Audience";
     if(a==="open"){mandOpen(state.mandCat);return;}
+    if(a==="stm"){if(!hierIsAdmin(userById(state.meUser)))return;mandStMenu(b);return;}
+    if(a==="sttick"||a==="stall"||a==="strst"){return;}
     if(!hierIsAdmin(userById(state.meUser)))return;
     if(a==="cat"){mandOpen(b.getAttribute("data-c"));return;}
     if(a==="all"){var on=b.getAttribute("data-v")==="1",dsb=(cat==="Disbursed"||cat==="pdd");applyList(cat,function(cur){cur.length=0;if(on)mandPoolAll().forEach(function(f){if(dsb||MAND_DSB_ONLY.indexOf(f[0])<0)cur.push(f[0]);});});mandOpen(cat);return;}
-    if(a==="reset"){var st=mandStore();delete st[cat];hierSave();toast("Reset to default");mandOpen(cat);}
+    if(a==="reset"){var st=mandStore();delete st[cat];var ss=mandStStore();delete ss[cat];hierSave();toast("Reset to default");mandOpen(cat);}
+  });
+  function closeStMenu(){var o=document.getElementById("mndStMenu");if(o)o.parentNode.removeChild(o);}
+  window.mandStMenu=function(btn){
+    var open=document.getElementById("mndStMenu"),k=btn.getAttribute("data-k"),cat=state.mandCat||"Audience";
+    if(open){var same=open.getAttribute("data-k")===k;closeStMenu();if(same)return;}
+    var m=document.getElementById("modal"),sel=mandStSel(cat,k),menu=document.createElement("div");
+    menu.id="mndStMenu";menu.className="mnd-stmenu";menu.setAttribute("data-k",k);
+    var h='<div class="mnd-sthead"><span>Select all</span><a href="#" data-mst="all">Select all</a><a href="#" data-mst="reset">Reset</a></div>';
+    h=h.replace('<span>Select all</span><a href="#" data-mst="all">Select all</a>','<a href="#" data-mst="all">Select all</a>');
+    h+=mandStatuses(cat).map(function(sn){return '<label class="mnd-stopt"><input type="checkbox" data-mst="tick" data-s="'+esc(sn)+'"'+(sel.indexOf(sn)>-1?' checked':'')+'><span class="dot" style="background:'+(SC[sn]||"#8aa09c")+'"></span>'+esc(sn)+'</label>';}).join("");
+    menu.innerHTML=h;m.appendChild(menu);
+    var mr=m.getBoundingClientRect(),br=btn.getBoundingClientRect(),w=230,left=br.right-mr.left-w+m.scrollLeft,top=br.bottom-mr.top+4;
+    if(left<8)left=8;menu.style.left=left+"px";menu.style.top=top+"px";
+    var mh=menu.offsetHeight;if(top+mh>m.clientHeight-8){menu.style.top=Math.max(8,br.top-mr.top-mh-4)+"px";}
+  };
+  function saveSt(cat,k,arr){var st=mandStStore();if(!st[cat]||typeof st[cat]!=="object")st[cat]={};if(arr.length)st[cat][k]=arr;else delete st[cat][k];hierSave();toast("Mandatory attributes saved");}
+  function refreshStBtn(cat,k){var arr=mandStSel(cat,k),bs=document.querySelectorAll('[data-mnd="stm"]');for(var i=0;i<bs.length;i++)if(bs[i].getAttribute("data-k")===k)bs[i].innerHTML=esc(!arr.length?"All status":(arr.length===1?arr[0]:arr.length+" statuses"))+" &#9662;";}
+  document.addEventListener("click",function(e){
+    var t=e.target,menu=document.getElementById("mndStMenu");if(!menu)return;
+    var a=t&&t.closest?t.closest("[data-mst]"):null;
+    if(a&&menu.contains(a)&&a.tagName==="A"){
+      e.preventDefault();var cat=state.mandCat||"Audience",k=menu.getAttribute("data-k"),op=a.getAttribute("data-mst");
+      saveSt(cat,k,op==="all"?mandStatuses(cat):[]);
+      var cbs=menu.querySelectorAll('input[data-mst="tick"]');for(var i=0;i<cbs.length;i++)cbs[i].checked=(op==="all");
+      refreshStBtn(cat,k);return;
+    }
+    if(!menu.contains(t)&&!(t.closest&&t.closest('[data-mnd="stm"]')))closeStMenu();
+  });
+  document.addEventListener("change",function(e){
+    var t=e.target;if(t&&t.getAttribute&&t.getAttribute("data-mst")==="tick"){
+      if(!hierIsAdmin(userById(state.meUser))){t.checked=!t.checked;return;}
+      var menu=document.getElementById("mndStMenu");if(!menu)return;
+      var cat=state.mandCat||"Audience",k=menu.getAttribute("data-k"),arr=[],cbs=menu.querySelectorAll('input[data-mst="tick"]');
+      for(var i=0;i<cbs.length;i++)if(cbs[i].checked)arr.push(cbs[i].getAttribute("data-s"));
+      if(arr.length===cbs.length)arr=[]; /* every status picked = all statuses */
+      saveSt(cat,k,arr);refreshStBtn(cat,k);return;
+    }
   });
   document.addEventListener("change",function(e){
     var t=e.target;if(!t||!t.getAttribute||t.getAttribute("data-mnd")!=="tick")return;
