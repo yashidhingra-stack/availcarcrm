@@ -336,6 +336,15 @@ td select{border:1px solid var(--line);background:var(--surface);border-radius:8
 .striped tbody tr:nth-child(even){background:var(--bg)}
 .field .req{color:var(--bad);margin-left:1px}
 .modal.at{padding:0;width:min(500px,94vw)}
+.modal.mnd{width:calc(100% - 24px);max-width:1200px;height:calc(100% - 24px);overflow:hidden}
+.modal.mnd.show{display:flex;flex-direction:column}
+.modal.mnd .mnd-body{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.modal.mnd .mnd-body table{width:100%;font-size:14px}
+.modal.mnd .mnd-body thead th{position:sticky;top:0;background:var(--surface);z-index:1;padding:10px;text-align:left}
+.modal.mnd .mnd-body td{padding:10px;border-top:1px solid var(--line)}
+.modal.mnd .mnd-body thead th:last-child,.modal.mnd .mnd-body td:last-child{width:120px;text-align:center}
+.modal.mnd .mnd-body input[type=checkbox]{width:18px;height:18px}
+.modal.mnd .actions{margin-top:12px;flex:none}
 .at-body{padding:18px 14px 16px}
 .at-two{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;align-items:center;margin-bottom:16px}
 .at-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:4px 8px;min-height:36px;position:relative}
@@ -2037,7 +2046,7 @@ function openDrawer(id){
    '<div class="actions"><button class="btn" data-lmove="'+l.id+'">Move category</button><button class="btn" data-close>Cancel</button><button class="btn primary" data-save="'+l.id+'">Save changes</button></div>';
   d.classList.add("show");showOverlay(true);
 }
-function closeAll(){document.getElementById("drawer").classList.remove("show");document.getElementById("modal").classList.remove("show","wide","eu","at");showOverlay(false);}
+function closeAll(){document.getElementById("drawer").classList.remove("show");document.getElementById("modal").classList.remove("show","wide","eu","at","mnd");showOverlay(false);}
 function showOverlay(on){document.getElementById("overlay").classList.toggle("show",on);}
 
 /* ---------- Add new lead: searchable Vehicle and Year dropdowns ---------- */
@@ -2941,15 +2950,27 @@ function mandCtxOf(l){
   if(inPddNow(l))return isApprovedRto(l)?"":"pdd";
   return (l.stage==="Audience"||l.stage==="Login"||l.stage==="Disbursed")?l.stage:"";
 }
+/* Category-wise mandatory attributes: Admin chooses (Access Control > Mandatory attributes) which attributes must be filled in Audience, Login, Disbursement and PDD. Saved in the shared settings (hier.__mand). Until Admin changes a category, the earlier built-in rules apply. */
+var MAND_CATS=[["Audience","Audience"],["Login","Login"],["Disbursed","Disbursement"],["pdd","PDD"]];
+var MAND_EXTRA=[["idv","IDV Value"],["pf","Processing Fees"],["insExp","Insurance Expiry"]];
+var MAND_BASE=["amount","bankExec","lender","dealer","year","vehicle","caseBooked"];
+var MAND_DEFAULT={Audience:MAND_BASE.slice(),Login:MAND_BASE.slice(),Disbursed:MAND_BASE.concat(["ls","idv","pf"]),pdd:MAND_BASE.concat(["ls"])};
+var MAND_DSB_ONLY=["ls","pf"]; /* these two fields only exist on Disbursement / PDD pages */
+function mandStore(){var h=hierLoad();if(!h.__mand||typeof h.__mand!=="object")h.__mand={};return h.__mand;}
+function mandCfg(cat){var st=mandStore();return Array.isArray(st[cat])?st[cat]:(MAND_DEFAULT[cat]||[]).slice();}
+function mandPoolAll(){var cx=[];try{cx=(attrs||[]).filter(function(a){return a.visible!==false;}).map(function(a){return ["cx_"+a.key,a.label];});}catch(e){}return MAND_FIELDS.concat(MAND_EXTRA,cx);}
 function mandKeys(l,listMode){
   var c=mandCtxOf(l); if(!c)return [];
-  var dsbCtx=(c==="Disbursed"||c==="pdd"), dsbVis=listMode||state.leadCtx==="Disbursed"||state.leadCtx==="pdd";
-  return MAND_FIELDS.filter(function(f){return f[0]!=="ls"||(dsbCtx&&dsbVis);});
+  var dsbCtx=(c==="Disbursed"||c==="pdd"), dsbVis=listMode||state.leadCtx==="Disbursed"||state.leadCtx==="pdd", cfg=mandCfg(c);
+  return mandPoolAll().filter(function(f){return cfg.indexOf(f[0])>-1&&(MAND_DSB_ONLY.indexOf(f[0])<0||(dsbCtx&&dsbVis));});
 }
 function mandVal(l,k){
   var x=ldx(l);
   if(k==="amount")return l.amount;if(k==="bankExec")return x.bankExec;if(k==="caseBooked")return x.caseBooked;
-  if(k==="ls")return (x.nd||{}).ls;return l[k];
+  if(k==="ls")return (x.nd||{}).ls;if(k==="pf")return (x.nd||{}).pf;
+  if(k==="idv")return (l.px||{}).idv;if(k==="insExp")return (l.px||{}).insExp;
+  if(k.indexOf("cx_")===0)return cxGet(l,k.slice(3));
+  return l[k];
 }
 function mandEmpty(k,v){return k==="amount"?!(parseFloat(v)>0):(v===undefined||v===null||String(v).trim()==="");}
 function mandMissing(l,listMode){return mandKeys(l,listMode).filter(function(f){return mandEmpty(f[0],mandVal(l,f[0]));}).map(function(f){return f[1];});}
@@ -2978,18 +2999,16 @@ function dsbNetBaseHtml(l){var n=dsbNetBase(l);return n===null?"—":'<span'+(n<
 function dsbSyncNet(l){if(l.stage!=="Disbursed")return;var n=dsbNetVal(l);if(n!==null)ldx(l).net=String(n);}
 function dsbNetHtml(l){var n=dsbNetVal(l);return n===null?"—":'<span'+(n<0?' style="color:var(--bad)"':'')+'>'+esc(money(n))+'</span>';}
 function dsbMissing(l){
-  var px=l.px||{},m=[];
-  if(!dsbHas(px.idv))m.push("IDV Value");
-  if(!dsbHas((ldx(l).nd||{}).pf))m.push("Processing Fees");
+  var m=[];mandKeys(l,true).forEach(function(f){if((f[0]==="idv"||f[0]==="pf"||f[0]==="insExp")&&mandEmpty(f[0],mandVal(l,f[0])))m.push(f[1]);});
   return m;
 }
 function dsbRowParts(l){
   var x=ldx(l),px=l.px||{},nd=x.nd||{},req='<span class="req">*</span>';
   var idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp),pf=dsbHas(nd.pf)?nd.pf:"",ls=dsbHas(nd.ls)?nd.ls:"";
   return {
-    idv:ldRow(["idv","IDV Value"+req,idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv),"num"]),
-    ins:ldRow(["insExp","Insurance Expiry"+req,ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
-    pf:ldRow(["pf","Processing Fees"+req,pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
+    idv:ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv),"num"]),
+    ins:ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
+    pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     net:'<tr><td class="k">Net Disbursement From Bank'+req+'</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
@@ -6216,7 +6235,7 @@ function renderHierarchy(){
   if(!hierIsAdmin(me)){document.getElementById("view").innerHTML='<div class="stub"><h2>Admin only</h2>Only an Admin can open or change Access Control.</div>';return;}
   var list=users.filter(function(u){return u.active&&!hierIsAdmin(u);});
   var sel=userById(state.acUser);if(!sel||hierIsAdmin(sel)||!sel.active)sel=list[0]||null;if(sel)state.acUser=sel.id;
-  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button></div></div>';
+  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button><button class="btn" id="acMand" data-mnd="open">Mandatory attributes</button></div></div>';
   if(!sel){document.getElementById("view").innerHTML=h+'<div class="stub"><h2>No users yet</h2>Add a user first.</div>';return;}
   var k=hierarchyFirst(sel.name),c=hierGet(k),P=hierPeople(),mn=Array.isArray(c.menus)?c.menus:null,hs=Array.isArray(c.hideSub)?c.hideSub:[],la=Array.isArray(c.lockAttrs)?c.lockAttrs:[];
   h+='<div class="tb" style="gap:10px;flex-wrap:wrap"><label><b>User</b> <select data-ac="user">'+list.map(function(u){var r=roleById(u.roleId);return '<option value="'+u.id+'"'+(u.id===sel.id?' selected':'')+'>'+esc(u.name)+' ('+esc(r?r.name:"")+')</option>';}).join("")+'</select></label><label><b>Role</b> <select data-ac="role">'+roles.map(function(x){return '<option value="'+x.id+'"'+(x.id===sel.roleId?' selected':'')+'>'+esc(x.name)+'</option>';}).join("")+'</select></label><label><b>Quick preset</b> <select data-ac="preset"><option value="">Choose...</option><option value="full">Full access</option><option value="edit">Add and edit only</option><option value="view">View only</option></select></label></div>';
@@ -6299,6 +6318,43 @@ function renderHierarchy(){
     if(b.id==="acRoles"){state.utab="perm";state.route="users";render();return;}
     if(ac==="addsee"){var u2=userById(state.acUser);if(!u2)return;var c2=hierGet(hierarchyFirst(u2.name));var pp=b.getAttribute("data-p");if(c2.see.indexOf(pp)<0)c2.see.push(pp);done("Owner allowed");return;}
     if(ac==="menuall"){var u=userById(state.acUser);if(!u)return;var c=hierGet(hierarchyFirst(u.name));c.menus=b.getAttribute("data-v")==="1"?HMENUS.map(function(x){return x[0];}):[];if(b.getAttribute("data-v")==="1")c.hideSub=[];done("Menu access saved");}
+  });
+})();
+
+/* ---------- Mandatory attributes (Admin): category-wise Audience / Login / Disbursement / PDD ---------- */
+function mandOpen(cat){
+  if(!hierIsAdmin(userById(state.meUser))){toast("Only Admin can change mandatory attributes");return;}
+  cat=cat||state.mandCat||"Audience";state.mandCat=cat;
+  var m=document.getElementById("modal"),cfg=mandCfg(cat),pool=mandPoolAll(),custom=pool.filter(function(f){return f[0].indexOf("cx_")===0;}),std=pool.filter(function(f){return f[0].indexOf("cx_")!==0;});
+  function row(f){
+    var k=f[0],isCx=k.indexOf("cx_")===0,ca=isCx?attrByKey(k.slice(3)):null,always=!!(ca&&ca.mandatory),na=MAND_DSB_ONLY.indexOf(k)>-1&&cat!=="Disbursed"&&cat!=="pdd";
+    var on=always||(!na&&cfg.indexOf(k)>-1);
+    return '<tr><td>'+esc(f[1])+(always?' <small class="note">(always mandatory, set in Attributes)</small>':'')+(na?' <small class="note">(only on Disbursement and PDD pages)</small>':'')+'</td><td style="text-align:center"><input type="checkbox" data-mnd="tick" data-k="'+esc(k)+'"'+(on?' checked':'')+((always||na)?' disabled':'')+' aria-label="'+esc(f[1])+' mandatory"></td></tr>';
+  }
+  var h='<h2>Mandatory attributes</h2><p class="note" style="margin-top:-8px">Tick the attributes that must be filled for a file in each category. A file cannot move forward from that category until they are filled. Changes save instantly.</p>';
+  h+='<div class="hwrap" style="margin-bottom:10px">'+MAND_CATS.map(function(c){return '<button class="btn'+(c[0]===cat?' primary':'')+'" data-mnd="cat" data-c="'+c[0]+'">'+esc(c[1])+' ('+mandCfg(c[0]).filter(function(k){return !(MAND_DSB_ONLY.indexOf(k)>-1&&c[0]!=="Disbursed"&&c[0]!=="pdd");}).length+')</button>';}).join("")+'</div>';
+  h+='<div class="mnd-body"><table class="hier"><thead><tr><th>Attribute</th><th>Mandatory</th></tr></thead><tbody>'+std.map(row).join("")+(custom.length?'<tr><td colspan="2" style="font-weight:700;padding-top:10px">Custom attributes</td></tr>'+custom.map(row).join(""):'')+'</tbody></table></div>';
+  h+='<div class="hsel" style="font-size:12px;margin-top:8px"><a href="#" data-mnd="all" data-v="1">Select all</a> &middot; <a href="#" data-mnd="all" data-v="0">Clear all</a> &middot; <a href="#" data-mnd="reset">Reset '+esc((MAND_CATS.filter(function(c){return c[0]===cat;})[0]||[])[1])+' to default</a></div>';
+  h+='<div class="actions"><button class="btn primary" data-close>Done</button></div>';
+  m.className="modal mnd";m.innerHTML=h;m.classList.add("show");showOverlay(true);
+}
+(function(){
+  function applyList(cat,fn){var st=mandStore(),cur=mandCfg(cat).slice();fn(cur);st[cat]=cur;hierSave();toast("Mandatory attributes saved");}
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("[data-mnd]"):null;if(!b||b.tagName==="INPUT")return;
+    e.preventDefault();var a=b.getAttribute("data-mnd"),cat=state.mandCat||"Audience";
+    if(a==="open"){mandOpen(state.mandCat);return;}
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    if(a==="cat"){mandOpen(b.getAttribute("data-c"));return;}
+    if(a==="all"){var on=b.getAttribute("data-v")==="1",dsb=(cat==="Disbursed"||cat==="pdd");applyList(cat,function(cur){cur.length=0;if(on)mandPoolAll().forEach(function(f){if(dsb||MAND_DSB_ONLY.indexOf(f[0])<0)cur.push(f[0]);});});mandOpen(cat);return;}
+    if(a==="reset"){var st=mandStore();delete st[cat];hierSave();toast("Reset to default");mandOpen(cat);}
+  });
+  document.addEventListener("change",function(e){
+    var t=e.target;if(!t||!t.getAttribute||t.getAttribute("data-mnd")!=="tick")return;
+    if(!hierIsAdmin(userById(state.meUser))){t.checked=!t.checked;return;}
+    var cat=state.mandCat||"Audience",k=t.getAttribute("data-k"),v=t.checked;
+    applyList(cat,function(cur){var i=cur.indexOf(k);if(v&&i<0)cur.push(k);if(!v&&i>-1)cur.splice(i,1);});
+    mandOpen(cat);
   });
 })();
 window.addEventListener("storage",function(e){
@@ -6988,7 +7044,7 @@ document.addEventListener("click",function(e){
     if(rpRc.block){toast("This mobile number already exists, and this category blocks repeat leads.");return;}
     if(rpRc.owner)rpOw=rpRc.owner;
     var aCx={}, aIn=[].slice.call(document.querySelectorAll("#modal [data-cx]")), ai;
-    for(ai=0;ai<aIn.length;ai++){var aa=attrByKey(aIn[ai].getAttribute("data-cx")),av=aIn[ai].value.trim();if(aa&&aa.mandatory&&!av){toast(aa.label+" is required");aIn[ai].focus();return;}if(av)aCx[aa.key]=av;}
+    for(ai=0;ai<aIn.length;ai++){var aa=attrByKey(aIn[ai].getAttribute("data-cx")),av=aIn[ai].value.trim();if(aa&&(aa.mandatory||mandCfg("Audience").indexOf("cx_"+aa.key)>-1)&&!av){toast(aa.label+" is required");aIn[ai].focus();return;}if(av)aCx[aa.key]=av;}
     var yrV=document.getElementById("aYear").value.trim();
     if(yrV&&yearChoices().indexOf(yrV)<0){toast("Select a year from "+yearChoices()[0]+" to "+yearChoices()[yearChoices().length-1]);document.getElementById("aYear").focus();return;}
     var vehEl=document.getElementById("aVeh"),vehMake=vehEl.dataset.make||vehMakeFor(vehEl.value);
