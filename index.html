@@ -1136,7 +1136,8 @@ var H0=280, charts={};
 /* ---------- nav ---------- */
 var NAV=[
  {id:"dashboard",label:"Dashboard",icon:"grid"},
- {id:"leads",label:"Leads",icon:"users",kids:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold"],["leads/Disbursed","Login disbursement"],["leads/Rejected","Reject business"],["leads/pdd","Open files"],["leads/data","Data"]]},
+ {id:"leads",label:"Leads",icon:"users",kids:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold"],["leads/Disbursed","Login disbursement"],["leads/Rejected","Reject business"],["leads/data","Data"]]},
+ {id:"pdd-status",label:"PDD Status",icon:"folder",kids:[["leads/pdd","Open files"],["leads/Close","Closed files"]]},
  {id:"major",label:"Major Reports",icon:"chart",kids:[]},
  {id:"dealer-details",label:"Dealer Details",icon:"db",perm:"Major Reports"},
  {id:"data",label:"Data",icon:"db",merged:true,kids:[["data/report","Leads report"],["data/analysis","Analysis"],["data/download","Download data"]]},
@@ -1153,7 +1154,7 @@ var blurbs={teamwise:"Team-wise business, completed and pending amounts.",leadow
 function navRoute(){return state.route.indexOf("lead/")===0?(state.listRoute||"leads/Login"):state.route.indexOf("segments/")===0?"segments":state.route;}
 function renderNav(){
   var h="", cur=navRoute(), cu=userById(state.meUser), hrMenu=!!hrUserKey(cu);
-  var LEADS_MAIN=["Audience","Login","Disbursed","pdd","Close","Hold"];
+  var LEADS_MAIN=["Audience","Login","Disbursed","Hold"];
   var hrLabels={Audience:"Audience",Login:"Login Business",Hold:"Hold/Reject",Disbursed:"Disbursement Business",Rejected:"Reject",pdd:"Open files",Close:"Closed files"};
   var leadKids=[].concat(LEADS_MAIN.map(function(k){return ["leads/"+k,hrMenu?hrLabels[k]:(k==="Close"?"Closed files":(k==="pdd"?"Open files":catName(k)))];}));
   if(hrMenu){var _hi=leadKids.map(function(x){return x[0];}).indexOf("leads/Hold");leadKids.splice(_hi+1,0,["dataup","Calling Data"]);} /* Calling Data: shown under Hold/Reject, each user sees only files assigned to them */ /* "Download Data" menu item removed */
@@ -1161,6 +1162,7 @@ function renderNav(){
   var MENU=[
     {id:"dashboard",label:"Dashboard",icon:"grid",route:"dashboard"},
     {id:"leads",label:"Leads",icon:"users",kids:leadKids},
+    {id:"pdd-status",label:"PDD Status",icon:"folder",kids:[["leads/pdd","Open files"],["leads/Close","Closed files"]]},
     {id:"forms",label:"Forms",icon:"doc",route:"integration/forms"},
     {id:"office",label:"Office Use Only",icon:"db",kids:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["hierarchy","Access Control"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]]},
     {id:"reports",label:"Reports",icon:"chart",kids:[{group:"Major Reports",id:"rep-major",kids:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]]}]},
@@ -7749,11 +7751,12 @@ document.addEventListener("click",function(e){
 setInterval(function(){try{refreshNotif();}catch(x){}},30000);
 try{refreshNotif();}catch(x){}
 /* Hierarchy v2: per-user "Can edit" and "Menus shown", all changeable by Admin only */
-var HMENUS=[["dashboard","Dashboard"],["leads","Leads"],["forms","Forms"],["office","Office Use Only"],["reports","Reports"],["waba","WABA"],["payments","Payments"],["settings/category","Category"],["invoice","Invoice & Quotations"]];
+var HMENUS=[["dashboard","Dashboard"],["leads","Leads"],["pdd-status","PDD Status"],["forms","Forms"],["office","Office Use Only"],["reports","Reports"],["waba","WABA"],["payments","Payments"],["settings/category","Category"],["invoice","Invoice & Quotations"]];
 function hierMenuOfRoute(r){
   r=String(r||"");var h=r.split("/")[0];
   if(r==="dashboard")return "dashboard";
   if(r==="leads/data")return "reports";
+  if(r==="leads/pdd"||r==="leads/Close")return "pdd-status";
   if(h==="leads"||h==="lead")return "leads";
   if(r==="integration/forms")return "forms";
   if(r==="integration/custom"||r==="dealer-details"||r==="channelwise"||r==="users"||r==="hierarchy"||r==="major/staff"||r==="major/dealers"||r==="chlist")return "office";
@@ -7767,6 +7770,7 @@ function hierMenuOfRoute(r){
 }
 var HSUBS={
   leads:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold/Reject"],["leads/Disbursed","Disbursement"],["leads/pdd","Open files"],["leads/Close","Closed files"]],
+  "pdd-status":[["leads/pdd","Open files"],["leads/Close","Closed files"]],
   office:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]],
   reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
   payments:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
