@@ -6147,12 +6147,24 @@ function downloadMasterTemplate(kind){var staff=kind==="staff", cols=staff?(mast
 /* ---------- Dealer Details spreadsheet upload, column filters and Excel export ---------- */
 var DEALER_DETAILS_KEY="avail_crm_dealer_details_v1", dealerDetailsRows=[], dealerDetailsFilters={};
 try{dealerDetailsRows=JSON.parse(localStorage.getItem(DEALER_DETAILS_KEY)||"[]");if(!Array.isArray(dealerDetailsRows))dealerDetailsRows=[];}catch(_e){dealerDetailsRows=[];}
+/* ---------- Add Dealer: new dealers are stored as a row in Dealer Details and feed every dealer dropdown ---------- */
+function ddKey(k){return String(k).trim().toLowerCase().replace(/[^a-z0-9]+/g,"");}
+function ddFindCol(row,names){var ks=Object.keys(row||{});for(var i=0;i<names.length;i++){for(var j=0;j<ks.length;j++){if(ddKey(ks[j])===names[i])return ks[j];}}return "";}
+function ddDisplayName(r){
+  var fc=ddFindCol(r,["firmname","firm","companyname","businessname"]),nc=ddFindCol(r,["dealername","name","contactname","contactperson"]);
+  var f=fc?String(r[fc]==null?"":r[fc]).trim():"",n=nc?String(r[nc]==null?"":r[nc]).trim():"";
+  return f&&n?f+" - "+n:(n||f);
+}
+function mergeDealersFromDetails(){
+  try{(dealerDetailsRows||[]).forEach(function(r){var d=ddDisplayName(r);if(d&&dealers.indexOf(d)<0)dealers.push(d);});}catch(_e){}
+}
+mergeDealersFromDetails();
 function saveDealerDetails(){try{localStorage.setItem(DEALER_DETAILS_KEY,JSON.stringify(dealerDetailsRows));}catch(e){toast("Storage is full; the Dealer Details sheet could not be saved");return false;}try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster();}catch(_p){}return true;}
 function dealerDetailColumns(){var cols=[];dealerDetailsRows.forEach(function(r){Object.keys(r).forEach(function(k){if(cols.indexOf(k)<0)cols.push(k);});});return cols;}
 function dealerDetailFilterColumns(){return dealerDetailColumns().filter(function(c){var key=String(c).trim().toLowerCase().replace(/[^a-z0-9]+/g,"");return ["mobilenumber","mobile","mobileno","dealeraddress","address","segment","dealercode","dealerid","city","hub"].indexOf(key)<0;});}
 function dealerDetailFiltered(){var cols=dealerDetailFilterColumns();return dealerDetailsRows.filter(function(r){return cols.every(function(c){var f=dealerDetailsFilters[c];return !f||String(r[c]===undefined?"":r[c])===f;});});}
 function renderDealerDetails(){
- var cols=dealerDetailColumns(), filterCols=dealerDetailFilterColumns(), rows=dealerDetailFiltered(), h='<div class="page-head"><div><h1>Dealer Details</h1><p>Upload your Excel sheet, filter records by any column, and download the matching rows in Excel.</p></div><div class="tb"><span class="total">'+dealerDetailsRows.length+' records</span><button class="btn" id="dealerDetailsClearFilters">Clear filters</button><button class="btn" id="dealerDetailsExportAll">Download all Excel</button><button class="btn primary" id="dealerDetailsUpload">Upload Excel</button><input type="file" id="dealerDetailsFile" accept=".xlsx,.xls,.csv" hidden></div></div>';
+ var cols=dealerDetailColumns(), filterCols=dealerDetailFilterColumns(), rows=dealerDetailFiltered(), h='<div class="page-head"><div><h1>Dealer Details</h1><p>Upload your Excel sheet, filter records by any column, and download the matching rows in Excel.</p></div><div class="tb"><span class="total">'+dealerDetailsRows.length+' records</span><button class="btn" id="dealerDetailsClearFilters">Clear filters</button><button class="btn" id="dealerDetailsExportAll">Download all Excel</button><button class="btn primary" id="dealerAddNew">+ Add Dealer</button><button class="btn primary" id="dealerDetailsUpload">Upload Excel</button><input type="file" id="dealerDetailsFile" accept=".xlsx,.xls,.csv" hidden></div></div>';
  if(!dealerDetailsRows.length){h+='<div class="stub"><h2>No Dealer Details uploaded</h2>Upload an Excel or CSV file. The first row should contain your column names. After upload, filters will be available for the other columns; Dealer Code, Dealer Address, City, Hub, Mobile Number and Segment remain visible in the data without filters.</div>';}
  else{
   h+='<div class="repbar" style="flex-wrap:wrap;align-items:end">'+filterCols.map(function(c){var vals=[];dealerDetailsRows.forEach(function(r){var v=String(r[c]===undefined?"":r[c]);if(v!==""&&vals.indexOf(v)<0)vals.push(v);});vals.sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});});return '<label style="display:grid;gap:5px;min-width:160px"><span>'+esc(c)+'</span><select class="dealer-detail-filter" data-dd-filter="'+esc(c)+'"><option value="">All '+esc(c)+'</option>'+vals.map(function(v){return '<option value="'+esc(v)+'"'+(dealerDetailsFilters[c]===v?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';}).join('')+'<button class="btn primary" id="dealerDetailsExportFiltered">Download filtered Excel ('+rows.length+')</button></div>';
@@ -6161,6 +6173,44 @@ function renderDealerDetails(){
  document.getElementById("view").innerHTML=h;
 }
 function importDealerDetailsFile(file){if(!file)return;if(!window.XLSX){toast("Excel reader unavailable. Please try again with internet enabled.");return;}var reader=new FileReader();reader.onload=function(ev){try{var wb=XLSX.read(ev.target.result,{type:"array",cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],data=XLSX.utils.sheet_to_json(ws,{defval:""});if(!data.length){toast("No data rows found. Check the first sheet and column headings.");return;}dealerDetailsRows=data.map(function(r){var o={};Object.keys(r).forEach(function(k){var v=r[k];o[String(k).trim()]=v instanceof Date?ymd(v):v;});return o;});dealerDetailsFilters={};if(saveDealerDetails()){renderDealerDetails();toast(data.length+" Dealer Details records uploaded");try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);}catch(_n){}}}catch(err){toast("Could not read this Excel file. Please check its format.");}};reader.readAsArrayBuffer(file);}
+function openAddDealer(){
+  var m=document.getElementById("modal");
+  function f(id,label,ph,req){return '<div class="field"><label for="'+id+'">'+label+(req?' *':'')+'</label><input id="'+id+'" type="text" placeholder="'+ph+'" autocomplete="off"></div>';}
+  m.innerHTML='<h2>Add new dealer</h2><div class="fgrid" style="grid-template-columns:1fr">'+
+    f("ad_firm","Dealer / Firm name","e.g. Royal Car Center",true)+f("ad_person","Contact person","e.g. Jasbir Singh",false)+
+    f("ad_phone","Mobile number","10-digit mobile",false)+f("ad_city","City","e.g. Jalandhar",false)+f("ad_addr","Address","Shop / street address",false)+f("ad_code","Dealer code","optional",false)+
+    '</div><p class="note" id="ad_pre" style="margin:10px 0 0"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="ad_cancel">Cancel</button><button class="btn primary" id="ad_save">Save dealer</button></div>';
+  m.classList.add("show");showOverlay(true);
+  function pre(){var a=document.getElementById("ad_firm").value.trim(),b=document.getElementById("ad_person").value.trim(),n=a&&b?a+" - "+b:(b||a);document.getElementById("ad_pre").textContent=n?'Will appear in the Dealer drop-down as: '+n:'';}
+  ["ad_firm","ad_person"].forEach(function(i){document.getElementById(i).addEventListener("input",pre);});
+  document.getElementById("ad_cancel").onclick=closeAll;
+  document.getElementById("ad_save").onclick=saveNewDealer;
+  setTimeout(function(){var e=document.getElementById("ad_firm");if(e)e.focus();},30);
+}
+function saveNewDealer(){
+  var g=function(i){return String(document.getElementById(i).value||"").trim();};
+  var firm=g("ad_firm"),person=g("ad_person"),phone=g("ad_phone").replace(/\D/g,""),city=g("ad_city"),addr=g("ad_addr"),code=g("ad_code");
+  if(!firm){toast("Please enter the dealer / firm name");document.getElementById("ad_firm").focus();return;}
+  if(g("ad_phone")&&phone.length<10){toast("Mobile number should have at least 10 digits");return;}
+  var display=person?firm+" - "+person:firm;
+  var exists=dealerFilterOptions().some(function(x){return String(x).trim().toLowerCase()===display.toLowerCase();});
+  if(exists){toast("This dealer already exists in the drop-down");return;}
+  var cols=dealerDetailColumns(),row={};
+  if(!cols.length)cols=["Dealer Code","Firm Name","Dealer Name","Mobile Number","City","Address"];
+  cols.forEach(function(c){row[c]="";});
+  function put(names,val,fallbackNames){var c=ddFindCol(row,names);if(!c&&fallbackNames)c=ddFindCol(row,fallbackNames);if(c&&val!=="")row[c]=val;return !!c;}
+  var hasFirm=!!ddFindCol(row,["firmname","firm","companyname","businessname"]);
+  if(hasFirm){put(["firmname","firm","companyname","businessname"],firm);put(["dealername","name","contactname","contactperson"],person);}
+  else{put(["dealername","name","contactname","contactperson"],display);}
+  put(["mobilenumber","mobile","mobileno","phonenumber","phone","contactnumber"],phone);
+  put(["city","town"],city);put(["dealeraddress","address"],addr);put(["dealercode","dealerid","code"],code);
+  dealerDetailsRows.unshift(row);
+  if(dealers.indexOf(display)<0)dealers.push(display);
+  if(!saveDealerDetails()){dealerDetailsRows.shift();return;}
+  try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);}catch(_n){}
+  closeAll();dealerDetailsFilters={};renderDealerDetails();
+  toast('Dealer "'+display+'" added. It is now in the Dealer drop-down.');
+}
 function exportDealerDetails(filtered){if(!window.XLSX){toast("Excel download unavailable. Please enable internet and try again.");return;}var rows=filtered?dealerDetailFiltered():dealerDetailsRows;if(!rows.length){toast("No records to download");return;}var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Dealer Details");XLSX.writeFile(wb,filtered?"Dealer_Details_Filtered.xlsx":"Dealer_Details_All.xlsx");toast(rows.length+" records exported to Excel");}
 
 
@@ -7348,7 +7398,7 @@ bkOpen(function(){
 /* Embedded one-time Audience/Login/PDD seed imports removed. Upload category-wise from Admin. */
 dedupeLeads();if(purgeAllCopies())saveLeads();
 
-document.addEventListener("click",function(e){var t=e.target;if(!t)return;if(t.id==="dealerDetailsUpload"){var f=document.getElementById("dealerDetailsFile");if(f)f.click();}else if(t.id==="dealerDetailsExportAll")exportDealerDetails(false);else if(t.id==="dealerDetailsExportFiltered")exportDealerDetails(true);else if(t.id==="dealerDetailsClearFilters"){dealerDetailsFilters={};renderDealerDetails();}});
+document.addEventListener("click",function(e){var t=e.target;if(!t)return;if(t.id==="dealerDetailsUpload"){var f=document.getElementById("dealerDetailsFile");if(f)f.click();}else if(t.id==="dealerAddNew")openAddDealer();else if(t.id==="dealerDetailsExportAll")exportDealerDetails(false);else if(t.id==="dealerDetailsExportFiltered")exportDealerDetails(true);else if(t.id==="dealerDetailsClearFilters"){dealerDetailsFilters={};renderDealerDetails();}});
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.id==="dealerDetailsFile"){importDealerDetailsFile(t.files&&t.files[0]);t.value="";}else if(t&&t.classList&&t.classList.contains("dealer-detail-filter")){dealerDetailsFilters[t.getAttribute("data-dd-filter")]=t.value;renderDealerDetails();}});
 
 document.addEventListener("change",function(e){var t=e.target;if(t.id==="channelPeriod"){state.channelPeriod=t.value;renderChannelBusinessReport();}else if(t.id==="channelDealer"){state.channelDealer=t.value;renderChannelBusinessReport();}else if(t.id==="channelFrom"||t.id==="channelTo"){state.channelPeriod="custom";state.channelFrom=document.getElementById("channelFrom").value;state.channelTo=document.getElementById("channelTo").value;renderChannelBusinessReport();}});
@@ -7379,7 +7429,7 @@ var MASTER_KINDS={
     get:function(){return {details:dealerDetailsRows||[],master:masterData.dealers||[]};},
     has:function(v){return !!(v&&(Array.isArray(v.details)||Array.isArray(v.master)));},
     local:function(){return (dealerDetailsRows||[]).length>0||(masterData.dealers||[]).length>0;},
-    set:function(v){dealerDetailsRows=Array.isArray(v.details)?v.details:[];masterData.dealers=Array.isArray(v.master)?v.master:[];},
+    set:function(v){dealerDetailsRows=Array.isArray(v.details)?v.details:[];masterData.dealers=Array.isArray(v.master)?v.master:[];try{mergeDealersFromDetails();}catch(_m){}},
     save:function(){try{localStorage.setItem(DEALER_DETAILS_KEY,JSON.stringify(dealerDetailsRows));localStorage.setItem(MASTER_KEY,JSON.stringify(masterData));}catch(_e){}}
   },
   payments:{
