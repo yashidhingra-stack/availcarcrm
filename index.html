@@ -2099,7 +2099,10 @@ var VEH_SRC={
 "MINI":"Cooper,Cooper Convertible,Cooper Countryman,Cooper SE,Clubman,Countryman",
 "Porsche":"718 Boxster,718 Cayman,911,Cayenne,Macan,Panamera,Taycan",
 "BYD":"Atto 3,eMAX 7,Sealion 7,Seal",
-"Ashok Leyland":"Dost,Bada Dost,Partner,Mitr,Stile"
+"Ashok Leyland":"Dost,Bada Dost,Partner,Mitr,Stile",
+"Truck":"Truck",
+"Tipper":"Tipper",
+"JCB":"JCB"
 };
 var VEH_LIST=(function(){var out=[];Object.keys(VEH_SRC).forEach(function(mk){VEH_SRC[mk].split(",").forEach(function(md){md=md.trim();if(md)out.push({v:md,k:mk,s:(md+" "+mk).toLowerCase()});});});return out;})();
 function vehMakeFor(model){var t=String(model||"").trim().toLowerCase();if(!t)return "";var hit=VEH_LIST.filter(function(x){return x.v.toLowerCase()===t;});return hit.length===1?hit[0].k:"";}
@@ -2150,6 +2153,11 @@ function leadDealerOptions(){ /* same dealer list as Add new lead */
   (Array.isArray(channelMaster)?channelMaster:[]).forEach(function(d){var firm=String(d.firmName||"").trim(),name=String(d.name||"").trim();add(firm&&name?firm+" - "+name:(name||firm||d.dealerId||""));});
   return out.sort(function(a,b){return a.localeCompare(b);});
 }
+function dealerUserIdMap(){ /* dealer display name -> User ID, for labels in the Dealer drop-down */
+  var map={};
+  try{(dealerDetailsRows||[]).forEach(function(r){var c=ddFindCol(r,["userid"]);var id=c?String(r[c]==null?"":r[c]).trim():"";var n=ddDisplayName(r);if(n&&id)map[n.toLowerCase()]=id;});}catch(_e){}
+  return map;
+}
 function openAddLead(){
   var m=document.getElementById("modal");
   function sel(id,label,list){return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'"><option value="" selected></option>'+list.filter(function(o){return o!=="";}).map(function(o){return "<option>"+esc(o)+"</option>";}).join("")+'</select></div>';}
@@ -2168,7 +2176,7 @@ function openAddLead(){
    (function(){var d0=statusDefault(pageKey());return '<div class="row"><div class="field"><label for="aStatus">Lead status</label><select id="aStatus"><option value="" selected></option>'+STATUS.filter(function(x){return x[0]!==RTO_ST&&((pageKey()!=="Audience"&&pageKey()!=="Login")||x[1]===pageKey())&&audOk(x);}).map(function(x){return '<option>'+esc(x[0])+'</option>';}).join("")+'</select></div></div>';})()+
    '<div class="row"><div class="field"><label for="aAmt">Loan amount (₹)</label><input id="aAmt" type="number" min="0" step="10000" placeholder=""></div><div class="field"><label for="aVeh">Vehicle</label><div class="cbx"><input id="aVeh" class="cbx-in" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Search or select vehicle"><button type="button" class="cbx-btn" tabindex="-1" aria-label="Show vehicle list">&#9662;</button><div class="cbx-list" hidden role="listbox"></div></div></div></div>'+
    '<div class="row"><div class="field"><label for="aYear">Year</label><div class="cbx"><input id="aYear" class="cbx-in" autocomplete="off" inputmode="numeric" maxlength="4" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Search or select year"><button type="button" class="cbx-btn" tabindex="-1" aria-label="Show year list">&#9662;</button><div class="cbx-list" hidden role="listbox"></div></div></div></div>'+
-   '<div class="row">'+sel("aLender","Lender",lenderOptions())+sel("aDealer","Dealer",allLeadDealerOptions())+'</div>'+
+   '<div class="row">'+sel("aLender","Lender",lenderOptions())+(function(){var um=dealerUserIdMap();return '<div class="field"><label for="aDealer">Dealer</label><select id="aDealer"><option value="" selected></option>'+allLeadDealerOptions().map(function(o){var id=um[String(o).toLowerCase()];return '<option value="'+esc(o)+'">'+esc(o)+(id?' (User ID: '+esc(id)+')':'')+'</option>';}).join("")+'</select></div>';})()+'</div>'+
    sel("aCase","Case booked in",["Solution","Kuwy","Aardee","Cardekho","TML"])+
    '<div class="row"><div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email"></div></div>'+
    '<div class="row"><div class="field"><label for="aReg">Vehicle number</label><input id="aReg"></div><div class="field"><label for="aBankExec">Bank executive</label><input id="aBankExec"></div></div>'+
@@ -6178,7 +6186,7 @@ function openAddDealer(){
   function f(id,label,ph,req){return '<div class="field"><label for="'+id+'">'+label+(req?' *':'')+'</label><input id="'+id+'" type="text" placeholder="'+ph+'" autocomplete="off"></div>';}
   m.innerHTML='<h2>Add new dealer</h2><div class="fgrid" style="grid-template-columns:1fr">'+
     f("ad_firm","Dealer / Firm name","e.g. Royal Car Center",true)+f("ad_person","Contact person","e.g. Jasbir Singh",false)+
-    f("ad_phone","Mobile number","10-digit mobile",false)+f("ad_city","City","e.g. Jalandhar",false)+f("ad_addr","Address","Shop / street address",false)+f("ad_code","Dealer code","optional",false)+
+    f("ad_phone","Mobile number","10-digit mobile",false)+f("ad_city","City","e.g. Jalandhar",false)+f("ad_addr","Address","Shop / street address",false)+f("ad_code","Dealer code","optional",false)+f("ad_uid","User ID","optional",false)+
     '</div><p class="note" id="ad_pre" style="margin:10px 0 0"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="ad_cancel">Cancel</button><button class="btn primary" id="ad_save">Save dealer</button></div>';
   m.classList.add("show");showOverlay(true);
   function pre(){var a=document.getElementById("ad_firm").value.trim(),b=document.getElementById("ad_person").value.trim(),n=a&&b?a+" - "+b:(b||a);document.getElementById("ad_pre").textContent=n?'Will appear in the Dealer drop-down as: '+n:'';}
@@ -6189,7 +6197,7 @@ function openAddDealer(){
 }
 function saveNewDealer(){
   var g=function(i){return String(document.getElementById(i).value||"").trim();};
-  var firm=g("ad_firm"),person=g("ad_person"),phone=g("ad_phone").replace(/\D/g,""),city=g("ad_city"),addr=g("ad_addr"),code=g("ad_code");
+  var firm=g("ad_firm"),person=g("ad_person"),phone=g("ad_phone").replace(/\D/g,""),city=g("ad_city"),addr=g("ad_addr"),code=g("ad_code"),uid=g("ad_uid");
   if(!firm){toast("Please enter the dealer / firm name");document.getElementById("ad_firm").focus();return;}
   if(g("ad_phone")&&phone.length<10){toast("Mobile number should have at least 10 digits");return;}
   var display=person?firm+" - "+person:firm;
@@ -6204,6 +6212,7 @@ function saveNewDealer(){
   else{put(["dealername","name","contactname","contactperson"],display);}
   put(["mobilenumber","mobile","mobileno","phonenumber","phone","contactnumber"],phone);
   put(["city","town"],city);put(["dealeraddress","address"],addr);put(["dealercode","dealerid","code"],code);
+  if(uid){if(!put(["userid"],uid))row["User ID"]=uid;}
   dealerDetailsRows.unshift(row);
   if(dealers.indexOf(display)<0)dealers.push(display);
   if(!saveDealerDetails()){dealerDetailsRows.shift();return;}
