@@ -242,7 +242,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .note{color:var(--muted);font-size:12.5px;margin:6px 0 10px}
 .tcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
 .tscroll{overflow-x:auto}
-.firmbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.firmbar select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);min-width:200px}.pddbar{align-items:flex-end}.pddbar input[type=date]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}.pddbar .field{display:flex;flex-direction:column;gap:4px}.firmbar label{font-size:13px;color:var(--muted)}.firmbar input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);min-width:220px}
+.pdd-pop .pop-top{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}.pdd-pop .pop-top button,#pop-pdddays .pop-top button{border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:3px 6px}.pddbar{width:100%;margin:0;gap:8px}.repbar:has(+ .pddbar){margin-bottom:8px}.pdd-owner-kpis .amount-kpi b{font-size:13px;font-weight:500;color:var(--muted)}.pdd-owner-kpis .amount-kpi span{font-size:11px;color:var(--muted)}.pdd-owner-kpis .kpi:not(.amount-kpi) b{font-size:24px;font-weight:700}.pdd-owner-kpis .kpi:not(.amount-kpi) span{font-size:12px}.firmbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.firmbar select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);min-width:200px}.pddbar{align-items:flex-end}.pddbar input[type=date]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}.pddbar .field{display:flex;flex-direction:column;gap:4px}.pdd-lbl{font-size:13px;color:var(--muted)}.pddbar .pdd-days{min-width:190px;justify-content:space-between}.pddbar select{min-width:170px}#pop-pdddays{min-width:210px}.repbar:has(.pdd-acts){justify-content:flex-start}.pdd-acts{margin:0!important;display:inline-flex;gap:6px;align-items:center}.pdd-acts .btn{padding:5px 10px;font-size:13px;white-space:nowrap}.pdd-pop{min-width:220px}.pdd-pop .pop-list{max-height:280px;overflow:auto}.pdd-pop input[type=checkbox]{width:16px;height:16px;min-width:0;flex:none;margin:0;padding:0}.pdd-pop .chk{display:flex;align-items:center;justify-content:flex-start;gap:10px}#pop-pdddays input[type=checkbox]{width:16px;height:16px;min-width:0;flex:none;margin:0;padding:0}#pop-pdddays .chk{display:flex;align-items:center;justify-content:flex-start;gap:10px}.firmbar label{font-size:13px;color:var(--muted)}.firmbar input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);min-width:220px}
 #tbl .tscroll{overflow:auto;max-height:calc(100vh - 290px);min-height:260px;-webkit-overflow-scrolling:touch}
 #tbl .tscroll::-webkit-scrollbar,#tbl .hbar::-webkit-scrollbar{height:14px;width:14px}
 #tbl .tscroll::-webkit-scrollbar-track,#tbl .hbar::-webkit-scrollbar-track{background:var(--bg)}
@@ -1041,7 +1041,7 @@ var saveT=null;
 var SYNC_SKIP=false;
 function saveLeads(){if(!PERSIST)return true;if(SYNC_SKIP)return true;var ok=true;try{localStorage.setItem(LEADS_KEY,JSON.stringify(fullLeads()));}catch(e){ok=false;}try{if(window.CRM_SYNC)window.CRM_SYNC.pushLeads(fullLeads());}catch(e){}return ok;}
 /* keep every saved lead in exactly one stage: stage always follows its status, so nothing stays behind in Login after a move (fixes old data saved in users' browsers) */
-(function(){var ch=0;leads.forEach(function(l){if(l.cat)return;var sg=statusStage[l.status];if(sg&&l.stage!==sg){l.stage=sg;ch++;}});if(ch)saveLeads();})();
+(function(){var ch=0;leads.forEach(function(l){if(l.cat)return;var sg=statusStage[l.status];if(sg&&l.stage!==sg&&!(l.stage==="Disbursed"&&l.dsbKeep===l.status)&&!(l.stage==="Login"&&l.loginKeep===l.status)){l.stage=sg;ch++;}});if(ch)saveLeads();})();
 function saveLeadsSoon(){if(!PERSIST)return;clearTimeout(saveT);saveT=setTimeout(saveLeads,800);}
 /* ---- shared database (crm-sync.js): receive files and Hierarchy settings saved by other users ---- */
 function crmRerender(){
@@ -1162,6 +1162,7 @@ function renderNav(){
   var MENU=[
     {id:"dashboard",label:"Dashboard",icon:"grid",route:"dashboard"},
     {id:"leads",label:"Leads",icon:"users",kids:leadKids},
+    {id:"rto-type",label:"RTO Type",icon:"folder",pddOnly:true,kids:[["leads/Disbursed","All disbursement files"]]}, /* PDD Manager login only: every disbursement file, before PDD Status */
     {id:"pdd-status",label:"PDD Status",icon:"folder",kids:[["leads/pdd","Open files"],["leads/Close","Closed files"]]},
     {id:"forms",label:"Forms",icon:"doc",route:"integration/forms"},
     {id:"office",label:"Office Use Only",icon:"db",kids:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["hierarchy","Access Control"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]]},
@@ -1175,6 +1176,7 @@ function renderNav(){
   function flat(kids){var o=[];kids.forEach(function(k){if(k.group)o=o.concat(k.kids);else o.push(k);});return o;}
   function btn(k){return '<button data-route="'+k[0]+'" class="'+(cur===k[0]?"active":"")+'">'+k[1]+'</button>';}
   MENU.forEach(function(n){
+    if(n.pddOnly&&!pddOnlyUser(cu))return;if(pddOnlyUser(cu)&&n.id!=="rto-type"&&n.id!=="pdd-status")return; /* PDD Manager (Arvind): RTO Type and PDD Status only */
     if(!hierIsAdmin(cu)&&!hierMenuOk(n.id,cu))return; /* menu hidden for this user on the Hierarchy page */
     if(n.kids){
       var vis=[];
@@ -1276,7 +1278,7 @@ function drawCharts(){
 }
 
 /* ---------- leads ---------- */
-function resetList(){state.permDraft={};state.sort=pageKey()==="data"?{k:"ts",d:1}:{k:"ts",d:-1};state.q="";state.repQ="";state.sel=[];state.f={product:"",lender:"",dealer:"",owner:"",source:"",team:"",year:"",month:"",min:"",max:""};state.page=1;}
+function resetList(){state.permDraft={};state.sort=pageKey()==="data"?{k:"ts",d:1}:{k:"ts",d:-1};state.q="";state.repQ="";state.sel=[];state.pddDays={};state.pddOwners={};state.f={product:"",lender:"",dealer:"",owner:"",source:"",team:"",year:"",month:"",min:"",max:""};state.page=1;}
 function pageKey(){return state.route.split("/")[1];}
 var RTO_ST="File Approved in RTO"; /* kept out of every normal status list */
 var PDD_ST=["Open","Fee Done/Applied","Verification Stage","Approval Stage","File Approved In RTO","Hold","Approved"];
@@ -1310,7 +1312,7 @@ function statusOptions(key){
   if(key==="Close")return [];
   if(key==="pdd")return pddOpenList();
   if(key==="Login")return ["Login","Login Pending","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"].filter(function(x){return hierStatusOk(x);}); /* Login Business status filter: only these six */
-  if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disburse"].filter(function(x){return hierStatusOk(x);}); /* Disbursement Business status filter: only these three */
+  if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disburse","Approved But Not Disbursed","Partially Hold"].filter(function(x){return hierStatusOk(x);}); /* Disbursement Business status filter */
   var st=pageStages(key);
   if(key==="Hold")st=["Hold","Rejected"]; /* Hold/Reject is one common page */
   return STATUS.filter(function(x){return x[0]!==RTO_ST&&st.indexOf(x[1])>-1&&audOk(x)&&hierStatusOk(x[0]);}).map(function(x){return x[0];});}
@@ -1344,15 +1346,17 @@ function leadRows(key,noSel){
     if(st.indexOf(l.stage)<0)return false;
     if(key==="Hold"&&l.stage==="Rejected"&&!_hrOk0)return false; /* Reject files stay visible only to Admin, Rajinder and Kiran, as before */
     if(key.indexOf("cat")===0){if(l.cat!==key)return false;}else if(l.cat&&key!=="data"&&key!=="channel")return false;
-    if(l.date<lr.from||l.date>lr.to)return false;
+    if(pddDaysMode(key)){if(!pddDaysOk(l))return false;var po=pddOwnersPicked();if(po.length&&po.indexOf(l.owner)<0)return false;if(f.caseBooked&&String(ldx(l).caseBooked||"").trim()!==f.caseBooked)return false;}
+    else if(l.date<lr.from||l.date>lr.to)return false;
     if(key==="pdd"&&l.status!=="Disburse"&&l.status!==RTO_ST)return false;
     if(key==="pdd"&&!inPddNow(l))return false; 
     if(key==="pdd"&&isApprovedRto(l))return false; /* approved by RTO: shifted to Close */
     if(key==="Close"&&!inCloseNow(l))return false;
     if(key==="Close"&&l.pddImp&&pddAdminHidden())return false;
     if(key==="pdd"&&l.pddImp&&pddAdminHidden())return false;
-    if(key==="Disbursed"&&inPddNow(l))return false; /* only files moved to PDD leave Disbursement Business */
-    if(key!=="pdd"&&key!=="Close"&&key!=="data"&&l.status===RTO_ST&&!(key==="Disbursed"&&!inPddNow(l)))return false;
+    var rtoAll=key==="Disbursed"&&pddOnlyUser(userById(state.meUser)); /* RTO Type menu (PDD Manager login): every disbursement file, including files already in PDD or closed */
+    if(!rtoAll&&key==="Disbursed"&&inPddNow(l))return false; /* only files moved to PDD leave Disbursement Business */
+    if(!rtoAll&&key!=="pdd"&&key!=="Close"&&key!=="data"&&l.status===RTO_ST&&!(key==="Disbursed"&&!inPddNow(l)))return false;
     if(!noSel&&state.sel.length&&state.sel.indexOf((key==="pdd"||key==="Close")?pddSt(l):l.status)<0)return false;
     if(f.product&&l.product!==f.product)return false;
     if(f.lender&&l.lender!==f.lender)return false;
@@ -1376,7 +1380,8 @@ function leadRows(key,noSel){
     return true;
   });
   var s=state.sort;
-  rows.sort(function(a,b){var x=a[s.k],y=b[s.k];return (x>y?1:x<y?-1:0)*s.d;});
+  var byDisb=s.k==="ts"&&pddDaysMode(key);
+  rows.sort(function(a,b){var x=byDisb?pddDisbDate(a):a[s.k],y=byDisb?pddDisbDate(b):b[s.k];return (x>y?1:x<y?-1:0)*s.d;});
   return rows;
 }
 var PH={};
@@ -1385,6 +1390,7 @@ function cell(l,k,i){
   if(k.indexOf("a_")===0)return esc(cxGet(l,k.slice(2)));
   if(k==="sno")return (i+1)+(PH[l.phone]>1?' <span class="rep" role="img" aria-label="Repeat lead" title="Repeat lead: this mobile number appears more than once">R</span>':"");
   if(k==="month")return l.stage==="Disbursed"?MON[+l.date.slice(5,7)-1]+" "+l.date.slice(0,4):"";
+  if(k==="ts"&&pddDaysMode(pageKey()))return dmy(pddDisbDate(l));
   if(k==="ts")return dmy(l.ts.slice(0,10))+"<br>"+l.ts.slice(11);
   if(k==="phone")return esc(l.phone)+(/^\d{10}$/.test(l.phone)?' <a class="wa" href="https://wa.me/91'+l.phone+'" target="_blank" rel="noopener" aria-label="Message on WhatsApp">'+ic("chat")+'</a>':"");
   if(k==="make")return esc(l.make||MAKE[l.vehicle]||"");
@@ -1768,16 +1774,76 @@ document.addEventListener("change",function(e){
   else if(t.id==="trInactive"){state.trInactive=t.checked;renderChannelTracker();}
 });
 
+/* ---- PDD Manager login: PDD Status is filtered by days since disbursement (no calendar), plus Lender and Case booked in ---- */
+var PDD_DAYS=[["d0","0-30 days",0,30],["d31","31-60 days",31,60],["d61","61-90 days",61,90],["d91","91-120 days",91,120],["d121","121-150 days",121,150],["d151","151-180 days",151,180],["d181","Above 180 days",181,1e9]];
+function pddDaysMode(key){var u=userById(state.meUser);return (key==="pdd"||key==="Close")&&(pddOnlyUser(u)||hierIsAdmin(u));} /* Admin and PDD Manager share the same PDD Status filters and days-based view */
+function pddDisbDate(l){return dsbIso(dsbDateVal(l))||String(l.date||"").slice(0,10);}
+function pddDaysOld(l){var m=pddDisbDate(l).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?Math.max(0,Math.round((TODAY-new Date(+m[1],m[2]-1,+m[3]))/864e5)):null;}
+function pddDaysPicked(){return PDD_DAYS.filter(function(r){return !!(state.pddDays||{})[r[0]];});}
+function pddDaysOk(l){var p=pddDaysPicked();if(!p.length)return true;var n=pddDaysOld(l);return n!==null&&p.some(function(r){return n>=r[2]&&n<=r[3];});}
+function pddDaysLabel(){var p=pddDaysPicked();return !p.length?"All days":p.length===1?p[0][1]:p.length+" ranges selected";}
+function pddDaysText(){var p=pddDaysPicked();return p.length?p.map(function(r){return r[1];}).join(", ")+" since disbursement":"All files";}
+function pddSelectHtml(k,label,list){return '<div class="field"><label for="f_'+k+'">'+label+'</label><select id="f_'+k+'" data-f="'+k+'"><option value="">All</option>'+list.map(function(o){return '<option value="'+esc(o)+'"'+(state.f[k]===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select></div>';}
+function pddLenderList(){var m={};lenderOptions().forEach(function(x){m[x]=1;});leads.forEach(function(l){if(inPddNow(l)&&l.lender)m[l.lender]=1;});return Object.keys(m).sort(function(a,b){return a.localeCompare(b);});}
+function pddOwnersPicked(){return Object.keys(state.pddOwners||{}).filter(function(k){return state.pddOwners[k];});}
+function pddPickLabel(a){return !a.length?"All":a.length===1?a[0]:a.length+" selected";}
+function pddCheckDrop(id,label,attr,list,picked){
+  return '<div class="field"><span class="pdd-lbl">'+label+'</span><div class="pw"><button class="btn pdd-days" data-pop="'+id+'" aria-haspopup="true" aria-expanded="false" aria-label="'+label+'"><span id="'+id+'Lbl">'+esc(pddPickLabel(picked))+'</span> '+ic("caret")+'</button><div class="pop pdd-pop" id="pop-'+id+'" hidden><div class="pop-top"><button type="button" data-pddpickall="'+id+'">All</button><button type="button" data-pddpicknone="'+id+'">None</button></div><div class="pop-list">'+
+    list.map(function(o){return '<label class="chk"><input type="checkbox" '+attr+'="'+esc(o)+'"'+(picked.indexOf(o)>-1?" checked":"")+'>'+esc(o)+'</label>';}).join("")+'</div></div></div></div>';
+}
+function pddSyncDrops(){
+  var a=document.getElementById("pddownerLbl"),b=document.getElementById("pddstatusLbl");
+  if(a)a.textContent=pddPickLabel(pddOwnersPicked());
+  if(b)b.textContent=pddPickLabel(state.sel);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pstatus]"),function(c){c.checked=state.sel.indexOf(c.getAttribute("data-pstatus"))>-1;});
+}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.getAttribute)return;var o=t.getAttribute("data-powner"),st=t.getAttribute("data-pstatus");
+  if(o!==null){state.pddOwners=state.pddOwners||{};state.pddOwners[o]=t.checked;}
+  else if(st!==null){state.sel=state.sel.filter(function(x){return x!==st;});if(t.checked)state.sel.push(st);Array.prototype.forEach.call(document.querySelectorAll("[data-status]"),function(c){c.checked=state.sel.indexOf(c.getAttribute("data-status"))>-1;});}
+  else return;
+  state.page=1;renderTable();});
+function pddMgrBar(key,owners){
+  return '<div class="firmbar pddbar"><div class="field"><span class="pdd-lbl">Days limit</span><div class="pw"><button class="btn pdd-days" data-pop="pdddays" aria-haspopup="true" aria-expanded="false"><span id="pddDaysLbl">'+pddDaysLabel()+'</span> '+ic("caret")+'</button><div class="pop" id="pop-pdddays" hidden><div class="pop-top"><button type="button" data-pddpickall="days">All</button><button type="button" data-pddpicknone="days">None</button></div><div class="pop-list">'+
+    PDD_DAYS.map(function(r){return '<label class="chk"><input type="checkbox" data-pdays="'+r[0]+'"'+((state.pddDays||{})[r[0]]?" checked":"")+'>'+r[1]+'</label>';}).join("")+'</div></div></div></div>'+
+    pddSelectHtml("lender","Lender",pddLenderList())+pddSelectHtml("rtoPerson","RTO person",rtoPersonList())+pddSelectHtml("caseBooked","Case booked in",firmList())+pddCheckDrop("pddowner","Lead owner","data-powner",owners,pddOwnersPicked())+
+    pddCheckDrop("pddstatus","Lead status","data-pstatus",key==="pdd"?pddOpenList():[PDD_ST[4]],state.sel)+
+    '</div>';
+}
+function pddActs(){return '<span class="pdd-acts"><button class="btn" data-pddclear>Clear</button><button class="btn primary" data-pddxlsx title="Download the filtered PDD files as Excel">'+ic("download")+' Download Excel</button></span>';}
+function downloadPddFilteredExcel(){
+  if(!window.XLSX){toast("Excel download unavailable. Please enable internet and try again.");return;}
+  var key=pageKey(),rows=leadRows(key),wb=XLSX.utils.book_new();
+  var rq=key==="pdd"?(state.repQ||"").trim().toLowerCase():"";
+  if(rq)rows=rows.filter(function(l){return [l.name,l.phone,l.reg,l.vehicle,l.owner,l.dealer,l.lender,ldx(l).caseBooked,l.id].some(function(v){return String(v==null?"":v).toLowerCase().indexOf(rq)>-1;});});
+  var sum=null;
+  if(key==="pdd"||key==="Close"){var d=document.createElement("div");d.innerHTML=rtoSumHtml(key);sum=d.querySelector("table");}
+  if(!rows.length&&!sum){toast("No files to download for the selected filters");return;}
+  var head=["S.No.","Customer Name","Mobile","Lead Owner","Dealer","Lender","Case Booked In","RTO Person","Vehicle","Vehicle Number","Loan Amount","Lead Status","PDD Type","PDD Stage","Disbursement Date","Days Since Disbursement","RTO Charges","Challan Charges","Other Charges","Latest Remarks"];
+  var data=rows.map(function(l,i){var n=pddDaysOld(l);return [i+1,l.name||"",l.phone||"",l.owner||"",l.dealer||"",l.lender||"",ldx(l).caseBooked||"",rtoPersonOf(l),l.vehicle||"",l.reg||"",Number(l.amount)||0,l.status||"",pddTp(l),pddSt(l),pddDisbDate(l),n===null?"":n,lpPddAmount(l,"RTO charges")||0,lpPddAmount(l,"Challan charges")||0,lpPddAmount(l,"Other charges")||0,leadRemarkText(l)||""];});
+  var ws=XLSX.utils.aoa_to_sheet([head].concat(data));
+  ws["!cols"]=head.map(function(h){return {wch:Math.max(14,h.length+2)};});
+  XLSX.utils.book_append_sheet(wb,ws,key==="Close"?"Closed files":"Open files");
+  if(sum){
+    var aoa=Array.prototype.map.call(sum.rows,function(tr){return Array.prototype.map.call(tr.cells,function(c){return c.textContent;});});
+    var ws2=XLSX.utils.aoa_to_sheet(aoa);ws2["!cols"]=aoa[0].map(function(){return {wch:22};});
+    XLSX.utils.book_append_sheet(wb,ws2,"RTO person summary");
+  }
+  window.CRM_ALLOW_DL=true; /* PDD Manager may download this list */
+  try{XLSX.writeFile(wb,(key==="Close"?"PDD_Closed_files_":"PDD_Open_files_")+ymd(TODAY)+".xlsx");}finally{window.CRM_ALLOW_DL=false;}
+  toast("Excel download started");
+}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.dataset||!t.dataset.pdays)return;state.pddDays=state.pddDays||{};state.pddDays[t.dataset.pdays]=t.checked;var b=document.getElementById("pddDaysLbl");if(b)b.textContent=pddDaysLabel();state.page=1;renderTable();});
 function renderLeads(){
   var key=pageKey(), v=document.getElementById("view");
   if(key==="channel"){ renderChannelDirectory(); return; }
   var title=key==="Close"?"Closed":key==="Hold"?"Hold/Reject":(catName(key)||stageName[key]||"Leads");
-  var opts=statusOptions(key), caret=ic("caret");
+  var opts=key==="Close"&&pddDaysMode(key)?[PDD_ST[4]]:statusOptions(key), caret=ic("caret");
   var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><h1>'+title+'</h1></div><div class="tb">';
   h+='<div class="pw"><button class="btn dark" data-pop="status" aria-haspopup="true" aria-expanded="false"><span id="selLabel"></span> '+caret+'</button><div class="pop" id="pop-status" hidden><div class="pop-top"><button data-sel="all">Select all</button><button data-sel="reset">Reset all</button></div><div class="pop-list">'+
     opts.map(function(s){return '<label class="chk"><input type="checkbox" data-status="'+s+'"'+(state.sel.indexOf(s)>-1?" checked":"")+'>'+dotted(s)+s+'</label>';}).join("")+'</div></div></div>';
   h+='<div class="searchbox pw"'+(key==="Login"||key==="Disbursed"||key==="pdd"?' hidden style="display:none"':'')+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
     [["name","Name"],["phone","Mobile"],["veh","Vehicle and number"],["lender","Lender"],["dealer","Dealer"]].map(function(x){return '<label class="chk"><input type="checkbox" data-sf="'+x[0]+'"'+(state.sf[x[0]]?" checked":"")+'>'+x[1]+'</label>';}).join("")+'</div></div>';
+  if(key==="Close"&&pddDaysMode(key))h+=pddActs();
   if((key==="Audience"||key==="Login")&&canDo("Leads","Add lead"))h+='<button class="btn primary" data-addlead>'+ic("plusS")+' Add new lead</button>';
   h+='<div class="pw"><button class="btn" data-pop="add" aria-haspopup="true" aria-expanded="false">'+ic("plusS")+' Add '+caret+'</button><div class="pop r" id="pop-add" hidden>'+(canDo("Leads","Import leads")?'<button class="menu-item" '+(key==="pdd"?'data-importpdd':'data-importcsv')+'>Import Excel</button>':"")+'<button class="menu-item" data-fpdl>Export Excel</button></div></div><input type="file" id="csvIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="pddIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="wbIn" accept=".xlsx,.xls" hidden>';
   if(key==="data"&&hierIsAdmin(userById(state.meUser))&&canDo("Leads","Import leads"))
@@ -1788,7 +1854,7 @@ function renderLeads(){
   if((key==="Hold"||key==="Rejected")&&(!!hrUserKey(hrCurrentUser)||hierIsAdmin(hrCurrentUser))&&canDo("Leads","Import leads"))
     h+='<button class="btn primary" id="hrUploadBtn">'+(key==="Rejected"?"Upload Reject Excel":"Upload Hold Excel")+'</button>'+(key==="Hold"?'<button class="btn primary" id="hrUploadBtnRej">Upload Reject Excel</button>':'')+'<input type="file" id="hrUploadFile" accept=".csv,.xlsx,.xls,text/csv" hidden>';
   var NOCAL={Audience:1,Login:1,Disbursed:1};
-  if(!NOCAL[key]){
+  if(!NOCAL[key]&&!pddDaysMode(key)){
   h+='<div class="pw"><button class="btn sq" data-pop="range" aria-label="Choose date range" aria-haspopup="true" aria-expanded="false">'+ic("cal")+'</button><div class="pop r wide" id="pop-range" hidden>'+
     '<div class="field"><label for="pdBasis">Year type</label><select id="pdBasis"><option value="fy"'+(state.fyBasis==="fy"?" selected":"")+'>Financial year (Apr to Mar)</option><option value="cy"'+(state.fyBasis==="cy"?" selected":"")+'>Calendar year (Jan to Dec)</option></select></div>'+
     '<div class="field"><label for="pdQ">Quarterly</label><select id="pdQ">'+periodOptions("Q",key)+'</select></div>'+
@@ -1809,8 +1875,8 @@ selectField("product","Product",products)+selectField("lender","Lender",lenderOp
     '<div class="field"><label for="f_max">Loan amount to (₹)</label><input type="number" id="f_max" data-f="max" min="0" step="50000" value="'+esc(state.f.max)+'"></div>'))+
     '<div class="field"><button class="btn" data-clearf>Clear filters</button></div></div></section>';
   h+=(NOFILTER[key]?'':'<p class="note" id="note"></p>');
-  if(key==="pdd")h+='<div class="firmbar pddbar"><div class="field"><label for="pdFrom">From</label><input type="date" id="pdFrom" value="'+getRange("pdd").from+'"></div><div class="field"><label for="pdTo">To</label><input type="date" id="pdTo" value="'+getRange("pdd").to+'"></div><button class="btn" data-pddall title="Show files of all dates">All dates</button><div class="field"><label for="f_owner">Lead owner</label><select id="f_owner" data-f="owner"><option value="">All</option>'+owners.map(function(o){return '<option'+(state.f.owner===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select></div><div class="field"><label for="f_rtoPerson">RTO person</label><select id="f_rtoPerson" data-f="rtoPerson"><option value="">All</option>'+rtoPersonList().map(function(o){return '<option'+(state.f.rtoPerson===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select></div><div class="field"><label for="pddStatusSel">Lead status</label><select id="pddStatusSel"><option value="">All</option><option value="multi" hidden>Multiple selected</option>'+pddOpenList().map(function(o){return '<option'+(state.sel.length===1&&state.sel[0]===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select></div><button class="btn" data-pddclear>Clear</button></div>';
-  if(key==="pdd")h+='<div id="rtoSum"></div>';
+  if(pddDaysMode(key)&&key==="Close")h+=pddMgrBar(key,owners);
+  if(key==="pdd"||key==="Close")h+='<div id="rtoSum"></div>';
   h+='<div id="tbl" style="margin-top:12px"></div>';
   v.innerHTML=h;
   renderTable();
@@ -1850,8 +1916,8 @@ async function saveCsv(name,csv,fid){
   }catch(e){toast("Could not create the Excel file");}
 }
 var CALC={
- Disbursed:{slug:"login-disbursement",total:"Total disbursement business",cards:["Disbursement Pending","Advance Disbursement","Disburse"],cols:["Disbursement Pending","Advance Disbursement","Disburse"],empty:"No disbursement business files in this period."},
- Login:{slug:"login-business",total:"Total login business",cards:["Login Pending","Login","Approval Pending","Approved"],cols:["Login Pending","Login","Approval Pending","Approved"],empty:"No login business files in this period."},
+ Disbursed:{slug:"login-disbursement",total:"Total disbursement business",cards:["Disbursement Pending","Advance Disbursement","Disburse","Approved But Not Disbursed","Partially Hold"],cols:["Disbursement Pending","Advance Disbursement","Disburse","Approved But Not Disbursed","Partially Hold"],empty:"No disbursement business files in this period."},
+ Login:{slug:"login-business",total:"Total login business",cards:["Login Pending","Login","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"],cols:["Login Pending","Login","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"],empty:"No login business files in this period."},
  Hold:{slug:"hold",total:"Total hold",cards:["Finally Hold","Partially Hold","Approved But Hold","Postponed"],cols:["Finally Hold","Partially Hold","Approved But Hold","Postponed"],empty:"No hold files in this period."},
  pdd:{slug:"pdd",total:"Total PDD business",field:"pddSt",cards:pddOpenList(),cols:pddOpenList(),empty:"No PDD files in this period."}};
 function calcOn(key){return !!CALC[key]&&(key!=="Login"||canLoginCalc());}
@@ -1900,23 +1966,25 @@ function renderReportCard(key){
   if(rq){rows=rows.filter(function(l){return [l.name,l.phone,l.reg,l.vehicle,l.owner,l.dealer,l.lender,ldx(l).caseBooked,l.id].some(function(v){return String(v==null?"":v).toLowerCase().indexOf(rq)>-1;});});}
   var found=rq?rows.slice().sort(function(a,b){return a.ts<b.ts?1:-1;}):[];
   rows.forEach(function(l){
-    var nm=(by==="owner"?l.owner:by==="lender"?l.lender:by==="firm"?ldx(l).caseBooked:l.dealer)||"Not set", o=map[nm]||(map[nm]={name:nm,n:0,total:0,s:{}});
+    var nm=(by==="owner"?l.owner:by==="lender"?l.lender:by==="firm"?ldx(l).caseBooked:l.dealer)||"Not set", o=map[nm]||(map[nm]={name:nm,n:0,total:0,s:{},counts:{}});
     o.n++;o.total+=l.amount;
-    var cv=calcValue(l,cfg);if(cfg.cols.indexOf(cv)>-1)o.s[cv]=(o.s[cv]||0)+l.amount;
+    var cv=calcValue(l,cfg);if(cfg.cols.indexOf(cv)>-1){o.s[cv]=(o.s[cv]||0)+l.amount;o.counts[cv]=(o.counts[cv]||0)+1;}
   });
   var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return b.total-a.total;});
-  var tot={n:0,total:0,s:{}};
-  list.forEach(function(o){tot.n+=o.n;tot.total+=o.total;cfg.cols.forEach(function(c){tot.s[c]=(tot.s[c]||0)+(o.s[c]||0);});});
-  var rg=getRange(key), lbl=state.rlabel[key]||(fmtDate(rg.from)+" to "+fmtDate(rg.to)), first=by==="owner"?"Lead owner":by==="lender"?"Lender":by==="firm"?"Case booked in":"Dealer";
-  var csv="\ufeff"+[[first,"Files","Total amount"].concat(cfg.cols.map(function(c){return c+" amount";}))].concat(list.map(function(o){return [o.name,o.n,o.total].concat(cfg.cols.map(function(c){return o.s[c]||0;}));})).concat([["Total",tot.n,tot.total].concat(cfg.cols.map(function(c){return tot.s[c]||0;}))]).map(function(r){return r.map(q).join(",");}).join("\r\n");
+  var tot={n:0,total:0,s:{},counts:{}};
+  list.forEach(function(o){tot.n+=o.n;tot.total+=o.total;cfg.cols.forEach(function(c){tot.s[c]=(tot.s[c]||0)+(o.s[c]||0);tot.counts[c]=(tot.counts[c]||0)+(o.counts[c]||0);});});
+  var rg=getRange(key), lbl=pddDaysMode(key)?pddDaysText():state.rlabel[key]||(fmtDate(rg.from)+" to "+fmtDate(rg.to)), first=by==="owner"?"Lead owner":by==="lender"?"Lender":by==="firm"?"Case booked in":"Dealer";
+  var csv="\ufeff"+[[first,"Files","Total amount"].concat(cfg.cols.reduce(function(a,c){a.push(c+" files",c+" amount");return a;},[]))].concat(list.map(function(o){return [o.name,o.n,o.total].concat(cfg.cols.reduce(function(a,c){a.push(o.counts[c]||0,o.s[c]||0);return a;},[]));})).concat([["Total",tot.n,tot.total].concat(cfg.cols.reduce(function(a,c){a.push(tot.counts[c]||0,tot.s[c]||0);return a;},[]))]).map(function(r){return r.map(q).join(",");}).join("\r\n");
   state.repCsv=csv; state.repName=cfg.slug+"-by-"+by+"-"+rg.from+"-to-"+rg.to+".xlsx";
+  if(pddDaysMode(key))by=state.repTab="owner";
   box.innerHTML='<h3 class="card-title">Report: '+esc(lbl)+' <small>'+tot.n+' file'+(tot.n===1?"":"s")+', '+money(tot.total)+'</small></h3>'+
-   '<div class="repbar"><div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button></div><input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">'+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+
-   (list.length?'<div class="repscroll"><table class="center striped" style="min-width:'+(420+cfg.cols.length*140)+'px"><thead><tr><th class="l">'+first+'</th><th>Files</th><th>Total amount</th>'+cfg.cols.map(function(c){return '<th>'+c+' amount</th>';}).join("")+'</tr></thead><tbody>'+
-     list.map(function(o){var firstCell=nameLink(by,o.name,"disb");return '<tr><td class="l">'+firstCell+'</td><td>'+o.n+'</td><td>'+money(o.total)+'</td>'+cfg.cols.map(function(c){return '<td>'+money(o.s[c]||0)+'</td>';}).join("")+'</tr>';}).join("")+
-     '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+tot.n+'</b></td><td><b>'+money(tot.total)+'</b></td>'+cfg.cols.map(function(c){return '<td><b>'+money(tot.s[c]||0)+'</b></td>';}).join("")+'</tr></tfoot></table></div>':'<p class="dlnote">'+cfg.empty+'</p>')+
+   '<div class="repbar"><div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button></div><input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">'+(key==="pdd"&&pddDaysMode(key)?'<button class="btn" data-pddamounts>'+(state.pddAmounts?"Hide amounts":"Show amounts")+'</button>':"")+(key==="pdd"&&pddDaysMode(key)?pddActs():"")+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+(key==="pdd"&&pddDaysMode(key)?pddMgrBar(key,owners):"")+
+   (list.length?'<div class="repscroll"><table class="center striped" style="min-width:'+(pddDaysMode(key)&&!state.pddAmounts?360:(420+cfg.cols.length*230))+'px"><thead><tr><th class="l">'+first+'</th><th>Files</th>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<th>Total amount</th>'+cfg.cols.map(function(c){return '<th>'+c+' files</th><th>'+c+' amount</th>';}).join(""))+'</tr></thead><tbody>'+
+     list.map(function(o){var firstCell=nameLink(by,o.name,"disb");return '<tr><td class="l">'+firstCell+'</td><td><b>'+o.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<td>'+money(o.total)+'</td>'+cfg.cols.map(function(c){return '<td><b>'+((o.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td>'+money(o.s[c]||0)+'</td>';}).join(""))+'</tr>';}).join("")+
+     '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+tot.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<td><b>'+money(tot.total)+'</b></td>'+cfg.cols.map(function(c){return '<td><b>'+((tot.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td><b>'+money(tot.s[c]||0)+'</b></td>';}).join(""))+'</tr></tfoot></table></div>':'<p class="dlnote">'+cfg.empty+'</p>')+
    (rq?(found.length?'<h4 class="card-title" style="margin-top:14px">Matching leads <small>'+found.length+(found.length>100?' (showing first 100)':'')+'</small></h4><div class="repscroll" style="max-height:340px"><table class="center striped" style="min-width:1060px"><thead><tr><th class="l">Name</th><th>Mobile</th><th>Vehicle number</th><th>Vehicle</th><th>Lead owner</th><th>Dealer</th><th>Lender</th><th>Case booked in</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+found.slice(0,100).map(function(l){return '<tr><td class="l"><button class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.phone||"")+'</td><td>'+esc(l.reg||"—")+'</td><td>'+esc(l.vehicle||"—")+'</td><td>'+esc(l.owner||"Not set")+'</td><td>'+esc(l.dealer||"Not set")+'</td><td>'+esc(l.lender||"Not set")+'</td><td>'+esc(ldx(l).caseBooked||"Not set")+'</td><td>'+esc(calcOn("pdd")&&key==="pdd"?pddSt(l):l.status)+'</td><td>'+money(l.amount)+'</td></tr>';}).join("")+'</tbody></table></div>':'<p class="dlnote">No leads match "'+esc(state.repQ)+'".</p>'):"")+
    '<textarea class="csvbox" id="repFallback" rows="6" readonly hidden aria-label="Report Excel data"></textarea>';
+  if(pddDaysMode(key)){[box.querySelector("h3.card-title"),box.querySelector(".repbar .seg")].forEach(function(n){if(n)n.parentNode.removeChild(n);});}
 }
 function renderSummary(key){
   if(key==="Audience"){var ab=document.getElementById("audbar");if(ab){
@@ -1965,10 +2033,10 @@ function renderPerson(){
   var rows=(p.st?all.filter(function(l){return l.status===p.st;}):all).slice().sort(function(a,b){return a.ts<b.ts?1:-1;});
   var shown=rows.slice(0,p.limit);
   var others=["owner","dealer","lender"].filter(function(k){return k!==p.kind;});
-  function kpi(v,l){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>';}
+  function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
   var pcfg=CALC[p.key]||CALC.Disbursed;
   var h='<h2>'+esc(p.name)+' <small style="font-weight:400;color:var(--muted)">'+PKIND[p.kind]+'</small></h2>'+
-   '<div class="kpis">'+kpi(all.length,"Files")+kpi(money(sum(all)),"Total amount")+pcfg.cols.map(function(c){return kpi(money(sum(all.filter(function(l){return l.status===c;}))),c);}).join("")+'</div>'+
+   '<div class="kpis pdd-owner-kpis">'+kpi(all.length,"Files")+kpi(money(sum(all)),"Total amount",true)+pcfg.cols.map(function(c){return kpi(money(sum(all.filter(function(l){return calcValue(l,pcfg)===c;}))),c,true);}).join("")+'</div>'+
    '<div class="tb" style="margin-bottom:10px"><select id="pStat" aria-label="Filter by status"><option value="">All statuses ('+all.length+')</option>'+
    STATUS.filter(function(x){return counts[x[0]];}).map(function(x){return '<option value="'+esc(x[0])+'"'+(p.st===x[0]?" selected":"")+'>'+esc(x[0])+' ('+counts[x[0]]+')</option>';}).join("")+'</select></div>';
   if(!rows.length)h+='<p class="dlnote">No files found.</p>';
@@ -2009,16 +2077,16 @@ function renderTable(){try{fpSync();}catch(_e){}
   var box=document.getElementById("tbl"); if(!box)return;
   PH=phoneCounts();
   var key=pageKey(); renderSummary(key);
-  var rsb=document.getElementById("rtoSum");if(rsb)rsb.innerHTML=key==="pdd"?rtoSumHtml():"";
+  var rsb=document.getElementById("rtoSum");if(rsb)rsb.innerHTML=key==="pdd"||key==="Close"?rtoSumHtml(key):"";
   var rows=leadRows(key), size=(key==="pdd"&&!state.sizeSet)?1e6:state.size, pages=Math.max(1,Math.ceil(rows.length/size));
   if(state.page>pages)state.page=pages; if(state.page<1)state.page=1;
   var start=(state.page-1)*size, shown=rows.slice(start,start+size);
   var cs=colState(key), vis=pageCols(key).filter(function(c){return cs[c[0]];});
   var nf=Object.keys(state.f).filter(function(k){return state.f[k]!=="";}).length;
-  var pss=document.getElementById("pddStatusSel");if(pss)pss.value=state.sel.length===1?state.sel[0]:(state.sel.length>1?"multi":"");
+  pddSyncDrops();var pss=document.getElementById("pddStatusSel");if(pss)pss.value=state.sel.length===1?state.sel[0]:(state.sel.length>1?"multi":"");
   document.getElementById("selLabel").textContent=state.sel.length?state.sel.length+" selected":"Select status";
   var fbl=document.getElementById("fpLabel");if(fbl)fbl.textContent=nf?"Filter ("+nf+")":"Filter";
-  var nte=document.getElementById("note"),rg=getRange(key);if(nte)nte.textContent="** Showing "+(state.rlabel[key]?state.rlabel[key]+", ":"")+"records from "+fmtDate(rg.from)+" to "+fmtDate(rg.to)+(key==="Audience"&&!state.lrangeBy[key]?". All records are shown by default; use the Filter dates to narrow this.":". The last 30 days are shown by default"+(({Login:1,Disbursed:1})[key]?".":"; use the calendar to change this."));
+  var nte=document.getElementById("note"),rg=getRange(key);if(nte)nte.textContent=pddDaysMode(key)?"** Showing: "+pddDaysText()+". Days are counted from the disbursement date to today.":"** Showing "+(state.rlabel[key]?state.rlabel[key]+", ":"")+"records from "+fmtDate(rg.from)+" to "+fmtDate(rg.to)+(key==="Audience"&&!state.lrangeBy[key]?". All records are shown by default; use the Filter dates to narrow this.":". The last 30 days are shown by default"+(({Login:1,Disbursed:1})[key]?".":"; use the calendar to change this."));
   var sortable={ts:1,name:1,status:1,owner:1};
   var dsOn=(key==="Disbursed"&&canDo("Leads","Move to PDD")) /* checkbox per file + one-click Move selected to PDD */,dsElig=dsOn?rows.filter(function(l){return pddEligible(l);}):[];state.dsel=state.dsel||{};
   var dsAllOn=dsElig.length>0&&dsElig.every(function(l){return state.dsel[l.id];}),dsN=Object.keys(state.dsel).filter(function(k){return state.dsel[k];}).length;
@@ -3049,7 +3117,7 @@ function dsbRowParts(l){
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.pf+P.ls+P.net+P.disb+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
+function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.net+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
   return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"]);
@@ -3211,19 +3279,35 @@ var RTO_PERSONS=["Varun","Lovely","Ravi","Arvind","Sanjay Chawla","Harish","Hone
 function rtoPersonOf(l){return String((l.px&&l.px.rtoPerson)||(l.x&&l.x.rtoWork)||"").trim();}
 function rtoPersonList(){var seen={},out=[];RTO_PERSONS.forEach(function(p){if(p!=="Other"){seen[p.toLowerCase()]=1;out.push(p);}});
   leads.forEach(function(l){var p=rtoPersonOf(l);if(p&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);}});return out;}
-function rtoSumHtml(){
-  var lr=getRange("pdd"),f=state.f,by={};
-  leads.forEach(function(l){
-    if(l.cat||!inPddNow(l))return; if(l.date<lr.from||l.date>lr.to)return; if(f.owner&&l.owner!==f.owner)return;
-    var p=rtoPersonOf(l); if(!p)return; if(f.rtoPerson&&p!==f.rtoPerson)return;
-    var o=by[p]||(by[p]={n:0,done:0,rto:0,tot:0}); o.n++; if(isApprovedRto(l))o.done++;
+function rtoSumHtml(key){ /* separate summary for Open files ("pdd") and Closed files ("Close"), built from the files that page lists (status ticks ignored) */
+  key=key||pageKey(); var by={},closed=key==="Close",what=closed?"Closed":"Open",title="RTO person summary - "+what+" files";
+  leadRows(key,true).forEach(function(l){
+    var p=rtoPersonOf(l); if(!p)return;
+    var o=by[p]||(by[p]={n:0,rto:0,tot:0,l:[]}); o.n++; o.l.push(l);
     var a=lpPddAmount(l,"RTO charges")||0,b=lpPddAmount(l,"Challan charges")||0,c=lpPddAmount(l,"Other charges")||0; o.rto+=a; o.tot+=a+b+c;});
   var names=Object.keys(by).sort(function(a,b){return by[b].n-by[a].n;});
-  if(!names.length)return '<p class="note" style="margin:10px 0">No files with an RTO person in this period. Choose an RTO person in PDD Details of a file to see the count and amount here.</p>';
-  var T={n:0,done:0,rto:0,tot:0};
-  var rows=names.map(function(p){var o=by[p];T.n+=o.n;T.done+=o.done;T.rto+=o.rto;T.tot+=o.tot;return '<tr><td>'+esc(p)+'</td><td>'+o.n+'</td><td>'+o.done+'</td><td>'+(o.n-o.done)+'</td><td>'+esc(money(o.rto))+'</td><td>'+esc(money(o.tot))+'</td></tr>';}).join("");
-  return '<section class="nd-card" aria-label="RTO person summary" style="margin:10px 0"><h3 class="nd-h">RTO person summary</h3><div class="tscroll"><table class="pm-tbl"><thead><tr><th>RTO person</th><th>Files</th><th>Done (approved in RTO)</th><th>Pending</th><th>RTO charges</th><th>Total charges paid</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th>'+T.n+'</th><th>'+T.done+'</th><th>'+(T.n-T.done)+'</th><th>'+esc(money(T.rto))+'</th><th>'+esc(money(T.tot))+'</th></tr></tfoot></table></div><p class="note">Uses the date range and lead owner chosen above. Charges come from PDD Details.</p></section>';
+  if(!names.length)return '<p class="note" style="margin:10px 0">No '+what.toLowerCase()+' files with an RTO person for these filters. Choose an RTO person in PDD Details of a file to see the count and amount here.</p>';
+  var T={n:0,rto:0,tot:0};
+  var rows=names.map(function(p){var o=by[p];T.n+=o.n;T.rto+=o.rto;T.tot+=o.tot;return '<tr><td>'+rtoLink(p,"all",p)+'</td><td>'+rtoLink(p,"all",o.n)+'</td><td>'+esc(money(o.rto))+'</td><td>'+esc(money(o.tot))+'</td></tr>';}).join("");
+  return '<section class="nd-card" aria-label="'+title+'" style="margin:10px 0"><h3 class="nd-h">'+title+'</h3><div class="tscroll"><table class="pm-tbl"><thead><tr><th>RTO person</th><th>'+what+' files</th><th>RTO charges</th><th>Total charges paid</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th>'+rtoLink("","all",T.n)+'</th><th>'+esc(money(T.rto))+'</th><th>'+esc(money(T.tot))+'</th></tr></tfoot></table></div>'+rtoFilesHtml(by,names)+'</section>';
 }
+function rtoLink(p,k,text){
+  if(text===0)return "0";
+  return '<button type="button" class="name-link" data-rtopick="'+esc(p)+'" data-rtokind="'+k+'">'+esc(String(text))+'</button>';
+}
+function rtoFilesHtml(by,names){
+  var sel=state.rtoOpen;if(!sel||(sel.p&&!by[sel.p]))return "";
+  var list=[];(sel.p?[sel.p]:names).forEach(function(p){list=list.concat(by[p].l);});
+  var title=(sel.p||"All RTO persons")+(pageKey()==="Close"?", closed":", open");
+  return '<div style="display:flex;align-items:center;gap:10px;margin:14px 0 6px"><h4 class="nd-sub" style="margin:0">'+esc(title)+': '+list.length+' file'+(list.length===1?"":"s")+'</h4><button type="button" class="btn" data-rtoclose style="padding:4px 10px;font-size:13px">Close list</button></div>'+
+    '<div class="tscroll" style="max-height:340px;overflow:auto"><table class="pm-tbl"><thead><tr><th>Name</th><th>Mobile</th><th>Vehicle number</th><th>RTO person</th><th>Lender</th><th>Lead owner</th><th>PDD stage</th><th>Loan amount</th></tr></thead><tbody>'+
+    list.map(function(l){return '<tr><td><button type="button" class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.phone||"")+'</td><td>'+esc(l.reg||"—")+'</td><td>'+esc(rtoPersonOf(l))+'</td><td>'+esc(l.lender||"—")+'</td><td>'+esc(l.owner||"—")+'</td><td>'+esc(pddSt(l))+'</td><td>'+esc(money(l.amount))+'</td></tr>';}).join("")+'</tbody></table></div>';
+}
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest?e.target.closest("[data-rtopick],[data-rtoclose]"):null;if(!t)return;
+  state.rtoOpen=t.hasAttribute("data-rtoclose")?null:{p:t.getAttribute("data-rtopick"),k:t.getAttribute("data-rtokind")};
+  var b=document.getElementById("rtoSum");if(b)b.innerHTML=rtoSumHtml();
+});
 function pddCtrlHtml(l,noShare){ /* PDD type, PDD stage, Upload document, Share to Closure (moved here from Lead Details) */
   var curT=pddTp(l), curS=pddSt(l)===PDD_ST[4]?"Open":pddSt(l);
   var dr=state.pddDraft;if(dr&&dr.l===l){curT=dr.t||curT;curS=dr.s||curS;}
@@ -3258,7 +3342,7 @@ function pddDetHtml(l){
     '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true):''))+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
 }
 /* ---------- PDD Details, view only (users who sign in with their user ID, Disbursement Business) ---------- */
-function pddViewOnly(l){var cu=userById(state.meUser);return state.leadCtx==="Disbursed"&&!!cu&&!hierIsAdmin(cu);}
+function pddViewOnly(l){var cu=userById(state.meUser);return (state.leadCtx==="Disbursed"||state.leadCtx==="pdd"||state.leadCtx==="Close")&&!!cu&&!hierIsAdmin(cu)&&!pddOnlyUser(cu);} /* PDD Details can be edited only by the PDD Manager (Arvind) and Admin; everyone else sees it view only */
 function pddReadHtml(l){
   var x=ldx(l),nd=x.nd||{};
   function mm(v){return v===null||v===undefined?"\u2014":esc(money(v));}
@@ -3277,8 +3361,8 @@ function pddReadHtml(l){
       tileH("RTO charges",mm(r))+tileH("Challan charges",mm(c))+tileH("Other charges",mm(o))+tileH("Total charges",mm(r+c+o),"pd-total")+'</div>'+
     '<h4 class="pd-h"><i class="pd-dot d"></i>Remarks</h4>'+
     (ls.length?'<ol class="pd-rem">'+ls.map(function(z,i){return '<li'+(i===0?' class="new"':'')+'>'+esc(z)+'</li>';}).join("")+'</ol>':'<p class="note">No remarks yet.</p>')+
-    ((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true)+'<div class="nd-foot"><button class="btn primary" id="pddCtrlSave">Save PDD type and stage</button></div>':'')+
-    '</section>';
+    (pddOnlyUser(userById(state.meUser))?pddCtrlHtml(l,true)+'<div class="nd-foot"><button class="btn primary" id="pddCtrlSave">Save PDD type and stage</button></div>':'')+
+    '</section>'; /* PDD Manager can update PDD type and stage here; other users retain view-only details */
 }
 function pddCtrlWire(l,v){
   var b=v.querySelector("#pddCtrlSave");if(!b)return;
@@ -3552,15 +3636,18 @@ function renderDisbLead(l){
           ldRow(["vehicle","Vehicle Model",l.vehicle||"",l.vehicle||"—","text"]),
           ldRow(["reg","Vehicle Number",l.reg||"",l.reg||"—","text"]),
           ldRow(["bankExec","Bank Executive",x.bankExec||"",x.bankExec||"—","text"]),
-          ldRow(["amount","Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
-          P.idv,P.ins,P.pf,P.ls,
-          '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
+          P.idv,
+          P.ins,
           P.disb,
+          ldRow(["amount","Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
+          P.ls,
+          P.pf,
+          '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),dsbAdminEd()]),
-          '<tr><td class="k">RTO Confirmation</td><td><div class="rv"><select data-dsb-rto-confirm aria-label="RTO Confirmation"><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></td></tr>',
-          '<tr data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><td class="k">RTO Pendency<span class="req">*</span></td><td><div class="rv"><input type="text" data-dsb-rto-pend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency" aria-label="RTO Pendency"></div></td></tr>',
           ldRow(["ch","Challan Charges",(lpPddAmount(l,"Challan charges")==null?"":String(lpPddAmount(l,"Challan charges"))),money(lpNum(lpPddAmount(l,"Challan charges"))),dsbAdminEd()]),
           ldRow(["oth","Other Charges",(lpPddAmount(l,"Other charges")==null?"":String(lpPddAmount(l,"Other charges"))),money(lpNum(lpPddAmount(l,"Other charges"))),dsbAdminEd()]),
+          '<tr><td class="k">RTO Confirmation</td><td><div class="rv"><select data-dsb-rto-confirm aria-label="RTO Confirmation"><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></td></tr>',
+          '<tr data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><td class="k">RTO Pendency<span class="req">*</span></td><td><div class="rv"><input type="text" data-dsb-rto-pend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency" aria-label="RTO Pendency"></div></td></tr>',
           '<tr><td class="k"><b>Net Disbursement to Client</b></td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div></td></tr>'
         ];
         var restRows=[ldRow(["dealer","Dealer Name",l.dealer,l.dealer||"—","dealer"]),ldRow(["entry","Entry Date",l.ts,dmy(l.ts),null])].concat(ex.map(function(r){return ldRow(r);})); /* Case booked in and Date of Birth are already in colL: no duplicate rows */
@@ -3655,7 +3742,8 @@ function moveStatuses(key){
   var c=moveCats().filter(function(x){return x.key===key;})[0]; if(!c)return [];
   if(key==="pdd")return ["Open"];
   if(key==="Close")return [PDD_ST[4]];
-  if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disbursed"];
+  if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disbursed","Approved But Not Disbursed","Partially Hold"];
+  if(key==="Login")return ["Login Pending","Login","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"];
   var ml=state.mvId?lead(state.mvId):null,fromPdd=!!ml&&inPddNow(ml); /* from PDD Status, Hold/Reject offers both Hold and Reject statuses */
   return STATUS.filter(function(x){return x[0]!==RTO_ST&&(!c.stage||x[1]===c.stage||(key==="Hold"&&fromPdd&&x[1]==="Rejected"))&&audOk(x);}).map(function(x){return x[0];}); /* moving a file is not limited by the user's view-access ticks (Hierarchy page): those only decide which files the user can open, so every status of the target category is offered */
 }
@@ -3735,7 +3823,9 @@ function submitMoveCat(){
   }
   var shown=ns; /* Disbursement Business: Disbursement Pending / Advance Disbursement / Disbursed all keep the lead in Disbursement Business */
   if(ck==="Disbursed"&&ns==="Disbursed"){ns="Disburse";}
-  delete l.pddMoved; delete l.pddImp; l.status=ns; l.stage=statusStage[ns];
+  delete l.pddMoved; delete l.pddImp; l.status=ns; l.stage=ck==="Disbursed"?"Disbursed":ck==="Login"?"Login":statusStage[ns];
+  if(ck==="Disbursed"&&statusStage[ns]!=="Disbursed")l.dsbKeep=ns;else delete l.dsbKeep; /* e.g. Partially Hold moved into Disbursement Business stays there */
+  if(ck==="Login"&&statusStage[ns]!=="Login")l.loginKeep=ns;else delete l.loginKeep; /* e.g. Approved But Not Disbursed / Partially Hold moved into Login Business stays there */
   l.pdd=l.stage==="Disbursed"?(l.pdd==="—"||!l.pdd?"Pending":l.pdd):"—";
   l.hist.unshift({ts:stamp(),text:"Lead moved to "+c.name+" ("+(old!==ns?"status "+old+" to "+ns:"status "+ns)+")",type:"status"});
   purgeEarlierCopies(l);saveLeads();
@@ -3968,7 +4058,7 @@ function daysBetween(a,b){
 function renderAnalysis(){
   var rows=aLeads(), dis=rows.filter(function(l){return l.stage==="Disbursed";}), rej=rows.filter(function(l){return l.stage==="Rejected";});
   var amt=dis.reduce(function(x,l){return x+l.amount;},0), conv=rows.length?Math.round(dis.length/rows.length*100):0;
-  function kpi(v,l){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>';}
+  function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
   function card(id,t){return '<article class="card"><div class="card-head"><h3>'+t+'</h3></div><div class="chart-box" id="'+id+'" style="height:270px"></div></article>';}
   document.getElementById("view").innerHTML='<div class="page-head"><div><h1>Analysis</h1><p>How leads move through your pipeline.</p></div>'+rangeBar(true)+'</div>'+
    '<div class="kpis">'+kpi(rows.length,"Leads")+kpi(dis.length,"Disbursed")+kpi(rej.length,"Rejected")+kpi(money(amt),"Disbursed amount")+kpi(conv+"%","Conversion to disbursement")+'</div>'+
@@ -4102,7 +4192,7 @@ function adoptUsers(j,replace){
   if(j&&Array.isArray(j.users)&&j.users.length){adoptUsers(j,true);
     users.forEach(function(u){if(owners.indexOf(u.name)<0&&u.roleId){var r=roles.filter(function(x){return x.id===u.roleId;})[0];if(r&&r.owner)owners.push(u.name);}});}}catch(e){}})();
 /* Built-in users: always present on every computer (role can be changed later in User Management) */
-(function(){[{name:"Rajinder",roleId:4}].forEach(function(sd){
+(function(){[{name:"Rajinder",roleId:4},{name:"Arvind",roleId:1}].forEach(function(sd){
   if(users.some(function(u){return uKey(u.name)===uKey(sd.name);})||usersGone.indexOf(uKey(sd.name))>-1)return;
   users.push({id:userNext++,name:sd.name,email:"",roleId:sd.roleId,active:true,verified:true});
   var r=roles.filter(function(x){return x.id===sd.roleId;})[0];if(r&&r.owner&&owners.indexOf(sd.name)<0)owners.push(sd.name);
@@ -4113,6 +4203,7 @@ function adoptUsers(j,replace){
   users.forEach(function(u){
     var k=(String(u.name||"")+" "+String(u.email||"")).toLowerCase();
     if(/\brajinder\b/.test(k)||/\bkiran(?:preet)?\b/.test(k))u.roleId=14;
+    if(/\barvind\b/.test(String(u.name||"").toLowerCase()))u.roleId=1; /* PDD Manager */
   });
   try{saveUsers();}catch(e){}
 })();
@@ -4214,7 +4305,18 @@ var DENY="You don't have permission to do that";
 var ANU_D=null;
 function isAnuUser(u){return !!u&&hierarchyFirst(u.name)==="anu";}
 function anuEnsure(u){return;} /* no hard-wired user: access follows Roles, Permission and Hierarchy set by Admin */
-function permNow(){return state.perm[state.meRole];} /* only the permissions Admin gave to the role */
+/* PDD Manager "Arvind": only PDD Status (open and closed files) and Payments. Meena and other PDD Manager role users are not affected. */
+function pddOnlyUser(u){return !!u&&/\barvind\b/i.test(String(u.name||""));}
+var PDD_ONLY_PERM=null;
+function pddOnlyPerm(){
+  if(PDD_ONLY_PERM)return PDD_ONLY_PERM;
+  var o={m:{},i:{},land:"Leads"};
+  MODULES.forEach(function(m){o.m[m]=false;(PERM[m]||[]).forEach(function(sec){sec[1].forEach(function(it){o.i[m+"::"+it]=false;});});});
+  o.m["Leads"]=true;o.m["PDD Status"]=true;o.land="Leads"; /* menu: RTO Type only; Payments is off */
+  o.i["Leads::PDD Status"]=true;o.i["Leads::Login Disbursement"]=true;o.i["Leads::View lead"]=true;
+  return PDD_ONLY_PERM=o;
+}
+function permNow(){var u=userById(state.meUser);if(pddOnlyUser(u))return pddOnlyPerm();return state.perm[state.meRole];} /* only the permissions Admin gave to the role */
 function canMod(m){var p=permNow();return !!(p&&p.m[m]);}
 function canDo(m,it){var p=permNow();return !!(p&&p.m[m]&&p.i[m+"::"+it]);}
 var LEAD_PAGE={Audience:"Audience",Login:"Login Business",Hold:"Hold",Disbursed:"Login Disbursement",Rejected:"Reject Business",pdd:"PDD Status",Close:"PDD Status"};
@@ -5302,7 +5404,7 @@ function dealerCalcHtml(){
     var locked=state.paidAmt[l.id]!==undefined,rate=useTry&&!locked?tryRate:(locked?dfPct(state.paidAmt[l.id],l.amount):fRate(l));
     var pay=locked?state.paidAmt[l.id]:Math.round(l.amount*rate/100),pa=Math.min(dfPaidAmt(l),pay);tot+=pay;
     return '<tr><td>'+(i+1)+'</td><td>'+esc(fmtDate(l.date))+'</td><td class="l"><button class="name-link" data-dfview="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.lender||"-")+'</td><td>'+money(l.amount)+'</td><td>'+rate+'%</td><td>'+money(pay)+'</td><td>'+money(pa)+'</td><td><b>'+money(Math.max(0,pay-pa))+'</b></td></tr>';}).join("");
-  function kpi(v,l){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>';}
+  function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
   var bal=Math.max(0,tot-s.paid);
   return pick+'<div class="dd-title" style="margin:14px 0 8px"><h2>'+esc(d)+'</h2><p class="dlnote">'+esc(state.pay.label)+'. Saved dealer rate '+s.rate+'%.'+(useTry?' Showing the calculation at '+tryRate+'% (not saved).':'')+'</p></div>'+
    '<div class="kpis">'+kpi(s.n,"Files")+kpi(money(s.loan),"Loan amount")+kpi(money(tot),"Total payout")+kpi(money(s.paid),"Paid out")+kpi(money(piTotal(d)),"Pay in received")+kpi(money(bal),"Balance to pay")+'</div>'+
@@ -5744,7 +5846,7 @@ function ddRateCell(l){
 }
 function dealerDetailHtml(d){
   var s=dealerSum(d),cs=s.cases.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}),dd=esc(d);
-  function kpi(v,l){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>';}
+  function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
   var head='<div class="dd-head"><button class="btn" data-ddback="1">'+ic("back")+' All dealers</button><div class="dd-title"><h2>'+dd+'</h2><p class="dlnote">'+esc(state.pay.label)+(dApp(d)?'. App ID '+esc(dApp(d)):'. No app ID set')+'. Dealer rate '+s.rate+'%. Click a rate to change it for that file.</p></div>'+
     '<div class="tb"><button class="btn" data-stcsv="'+dd+'">Download Excel</button><button class="btn" data-paemail="'+dd+'">'+ic("bell")+' Notify in app</button><button class="btn" data-pawaba="'+dd+'">&#10148; Send now on WhatsApp</button><button class="icon-btn" data-paset="'+dd+'" aria-label="Rate and app ID for '+dd+'" title="Rate and app ID">'+ic("cog")+'</button>'+'<button class="btn" data-papin="'+dd+'">'+ic("plus")+' Pay in</button>'+(s.bal>0?'<button class="btn primary" data-papay="'+dd+'">Pay out</button>':'')+'</div></div>';
   var kp='<div class="kpis">'+kpi(s.n,"Files")+kpi(money(s.loan),"Loan amount")+kpi(money(s.total),"Total payout")+kpi(money(s.paid),"Paid")+kpi(money(s.bal),"Balance")+kpi(money(piTotal(d)),"Pay in received")+'</div>';
@@ -5864,7 +5966,7 @@ function payFile(prefix){return prefix+"-"+state.pay.from+"-to-"+state.pay.to+".
 function openPayModal(html){var m=document.getElementById("modal");m.innerHTML=html;m.classList.add("show");showOverlay(true);return m;}
 function openStatement(dealer){
   var s=dealerSum(dealer), cs=s.cases.slice().sort(function(a,b){return a.date<b.date?1:-1;});
-  function kpi(v,l){return '<div class="kpi"><b>'+v+'</b><span>'+l+'</span></div>';}
+  function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
   var m=openPayModal('<h2>Payout statement: '+esc(dealer)+'</h2><p class="dlnote">'+esc(state.pay.label)+'. Payout rate '+s.rate+'%.</p><div class="kpis">'+kpi(s.n,"Files")+kpi(money(s.loan),"Loan amount")+kpi(money(s.total),"Total payout")+kpi(money(s.paid),"Paid")+kpi(money(s.bal),"Balance")+'</div>'+
    '<div class="repscroll"><table class="center striped" style="min-width:720px"><thead><tr><th>Disbursal date</th><th class="l">Customer</th><th>Vehicle</th><th>Lender</th><th>Loan amount</th><th>Payout</th><th>Status</th></tr></thead><tbody>'+
    cs.map(function(l){return '<tr><td>'+l.date+'</td><td class="l"><button class="name-link" data-dfview="'+l.id+'" title="Open payment details">'+esc(l.name)+'</button></td><td>'+esc((l.vehicle+" "+l.reg).trim())+'</td><td>'+esc(l.lender||"-")+'</td><td>'+money(l.amount)+'</td><td>'+money(casePayout(l))+'</td><td>'+(state.paidAmt[l.id]!==undefined?"Paid":"Pending")+'</td></tr>';}).join("")+'</tbody></table></div>'+
@@ -6245,7 +6347,8 @@ var HIER_DEFAULT={
   harjot:{all:false,see:["ashish","nisha","ravi","bittu","surjeet","pawan"]},
   ashish:{all:false,see:["bittu","surjeet","pawan"]},
   nisha:{all:false,see:["bittu","surjeet","pawan"]},
-  ravi:{all:false,see:["bittu","surjeet","pawan"]}};
+  ravi:{all:false,see:["bittu","surjeet","pawan"]},
+  arvind:{all:true,see:[]}}; /* PDD Manager sees every PDD / Payments file */
 function hierLoad(){
   if(hier)return hier;
   try{var j=localStorage.getItem(HIER_KEY);if(j)hier=JSON.parse(j);}catch(e){}
@@ -6272,7 +6375,7 @@ window.CRM_BLOCK_DL=function(){try{toast("You do not have download permission. A
 function isPartHold(l){return !l.cat&&["Finally Hold","Partially Hold","Approved But Hold","Postponed"].indexOf(l.status)>-1;} /* all Hold files (Finally, Partially, Approved But Hold, Postponed): visible to every user on the Hold page, whoever owns them */
 var HOLD_PEND=[]; /* every category can now be ticked or unticked per user */ /* Hold (incl. Partially Hold) and pending files: always open for every user */
 function hierCats(u){var c=u?hierGet(hierarchyFirst(u.name)).cats:null;if(!Array.isArray(c))return null;c=c.slice();HOLD_PEND.forEach(function(x){if(c.indexOf(x)<0)c.push(x);});return HCATS.every(function(x){return c.indexOf(x[0])>-1;})?null:c;}
-function hierCatsMe(){var u=userById(state.meUser);return (!u||hierIsAdmin(u))?null:hierCats(u);}
+function hierCatsMe(){var u=userById(state.meUser);return (!u||hierIsAdmin(u)||pddOnlyUser(u))?null:hierCats(u);}
 function hierPageOk(k){var cs=hierCatsMe(),need=HPAGE[k];if(!cs||!need)return true;return need.some(function(x){return cs.indexOf(x)>-1;});}
 function hierStatusOk(st){
   var cs=hierCatsMe();if(!cs)return true;var g=statusStage[st];
@@ -6312,7 +6415,7 @@ var AC_PRESETS={full:{canEdit:true,canAdd:true,canDelete:true,canDownload:true},
 function acGlobalOn(c,a){var f=c[AC_GLOBAL[a]];return a==="x"?f===true:f!==false;}
 function acPageOn(c,key,a){var p=c.acts&&c.acts[key];return !p||p[a]!==false;}
 function hierPageKey(){var r=navRoute(),key=null;Object.keys(HSUBS).forEach(function(m){HSUBS[m].forEach(function(s){if(s[0]===r)key=r;});});return key||hierMenuOfRoute(r)||r;}
-function hierCan(a,u){u=u||userById(state.meUser);if(!u||hierIsAdmin(u))return true;var c=hierGet(hierarchyFirst(u.name));return acGlobalOn(c,a)&&acPageOn(c,hierPageKey(),a);}
+function hierCan(a,u){u=u||userById(state.meUser);if(!u||hierIsAdmin(u))return true;if(pddOnlyUser(u))return a==="e"; /* PDD Manager: can always edit PDD Details; no add, delete or download; saved Access Control view-only settings do not lock him */var c=hierGet(hierarchyFirst(u.name));return acGlobalOn(c,a)&&acPageOn(c,hierPageKey(),a);}
 function acMenuRows(){var rows=[];HMENUS.forEach(function(m){var subs=HSUBS[m[0]]||[];rows.push({id:m[0],label:m[1],menu:true,subs:subs});subs.forEach(function(s){rows.push({id:s[0],label:s[1],sub:true,parent:m[0]});});});return rows;}
 function renderHierarchy(){
   var me=userById(state.meUser);
@@ -6938,13 +7041,17 @@ document.addEventListener("click",function(e){
   var t=el.closest("button,#overlay"); if(!t)return;
   var d=t.dataset;
   if(t.id==="overlay"||t.hasAttribute("data-close")){closeAll();return;}
+  if(t.hasAttribute("data-pddamounts")){state.pddAmounts=!state.pddAmounts;renderTable();return;}
+  if(d.pddpickall||d.pddpicknone){var pickId=d.pddpickall||d.pddpicknone,pickAll=!!d.pddpickall;if(pickId==="days"){state.pddDays={};if(pickAll)PDD_DAYS.forEach(function(r){state.pddDays[r[0]]=true;});}else if(pickId==="pddowner"){state.pddOwners={};if(pickAll)owners.forEach(function(n){state.pddOwners[n]=true;});}else if(pickId==="pddstatus"){state.sel=pickAll?(pageKey()==="pdd"?pddOpenList():[PDD_ST[4]]):[];}closePops();state.page=1;renderTable();return;}
   if(d.pop){var p=document.getElementById("pop-"+d.pop),was=!p.hidden;closePops();p.hidden=was;t.setAttribute("aria-expanded",String(!was));if(!was&&d.pop==="status"){}return;}
   if(d.fby){closePops();setPanel(true);var c=document.querySelector('[data-f="'+d.fby+'"]');if(c)c.focus();return;}
   if(t.hasAttribute("data-panel")){setPanel(document.getElementById("fpBody").hidden);return;}
   if(t.id==="dataDownloadBtn"){window.CRM_ALLOW_DL=true;try{downloadPageExcel();}finally{window.CRM_ALLOW_DL=false;}return;}
   if(t.hasAttribute("data-fpdl")){downloadPageExcel();return;}
+  if(t.hasAttribute("data-pddxlsx")){downloadPddFilteredExcel();return;}
   if(t.hasAttribute("data-fpall")){var fr0={from:ALLFROM,to:(ALLTO>ymd(TODAY)?ALLTO:ymd(TODAY))};setRange(pageKey(),fr0);clearPeriodLabel();state.page=1;renderTable();return;}
   if(t.hasAttribute("data-pddall")){delete state.lrangeBy.pdd;clearPeriodLabel();var ra=getRange("pdd"),pf=document.getElementById("pdFrom"),pt=document.getElementById("pdTo");if(pf)pf.value=ra.from;if(pt)pt.value=ra.to;var lf=document.getElementById("lrFrom"),lt=document.getElementById("lrTo");if(lf)lf.value=ra.from;if(lt)lt.value=ra.to;state.page=1;renderTable();return;}
+  if(t.hasAttribute("data-pddclear")&&pddDaysMode(pageKey())){state.pddDays={};state.pddOwners={};state.sel=[];state.repQ="";state.q="";state.rtoOpen=null;var q0=document.getElementById("q");if(q0)q0.value="";["owner","rtoPerson","lender","caseBooked"].forEach(function(k){state.f[k]="";var e2=document.getElementById("f_"+k);if(e2)e2.value="";});Array.prototype.forEach.call(document.querySelectorAll("[data-pdays],[data-powner],[data-pstatus],[data-status]"),function(c){c.checked=false;});var dl=document.getElementById("pddDaysLbl"),st0=document.getElementById("pddStatusSel");if(dl)dl.textContent=pddDaysLabel();if(st0)st0.value="";closePops();state.page=1;renderTable();return;}
   if(t.hasAttribute("data-pddclear")){state.f.owner="";state.f.rtoPerson="";state.sel=[];delete state.lrangeBy.pdd;clearPeriodLabel();var rr=getRange("pdd"),pf2=document.getElementById("pdFrom"),pt2=document.getElementById("pdTo");if(pf2)pf2.value=rr.from;if(pt2)pt2.value=rr.to;var po=document.getElementById("f_owner"),ps2=document.getElementById("pddStatusSel");if(po)po.value="";if(ps2)ps2.value="";var cbs2=document.querySelectorAll("[data-status]"),j2;for(j2=0;j2<cbs2.length;j2++)cbs2[j2].checked=false;state.page=1;renderTable();return;}
   if(t.hasAttribute("data-firmsearch")){var fi=document.getElementById("f_firm");state.f.firm=fi?fi.value.trim():"";state.page=1;renderTable();return;}
   if(t.hasAttribute("data-firmclear")){var fi2=document.getElementById("f_firm");if(fi2)fi2.value="";state.f.firm="";state.page=1;renderTable();return;}
@@ -7834,12 +7941,13 @@ var HSUBS={
   reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
   payments:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
 function hierSubOk(r,u){
-  if(!u||hierIsAdmin(u))return true;
+  if(!u||hierIsAdmin(u)||pddOnlyUser(u))return true; /* PDD Manager (Arvind): menus are fixed in code, saved Access Control menu lists do not hide them */
   var hs=hierGet(hierarchyFirst(u.name)).hideSub;
   return !Array.isArray(hs)||hs.indexOf(r)<0;
 }
 function hierMenuOk(id,u){
   if(!u||hierIsAdmin(u))return true;
+  if(pddOnlyUser(u))return ["leads","rto-type","pdd-status"].indexOf(id)>-1; /* RTO Type, PDD Status, Payments (Leads is hidden in the menu, only its disbursement list is reached through RTO Type) */
   var m=hierGet(hierarchyFirst(u.name)).menus;
   return !Array.isArray(m)||m.indexOf(id)>-1;
 }
@@ -7871,6 +7979,46 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
   document.addEventListener("click",guard,true);
   document.addEventListener("change",guard,true);
   var _ls2=ldSave;ldSave=function(l,k){var u=userById(state.meUser);if(u&&!hierIsAdmin(u)){var la=hierGet(hierarchyFirst(u.name)).lockAttrs;if(Array.isArray(la)&&la.indexOf(String(k).indexOf("cx_")===0?"cx_":k)>-1){toast("This field is locked for you. Ask Admin");return false;}}return _ls2.apply(this,arguments);};
+})();
+/* ---- PDD Manager (Arvind): the only things he can change are the PDD Status fills: PDD Details, PDD type/stage, RTO confirmation and remarks. Lead fields, move, delete and add are locked. ---- */
+(function(){
+  function me(){try{return pddOnlyUser(userById(state.meUser));}catch(e){return false;}}
+  var st=document.createElement("style");
+  st.textContent="body.pdd-only [data-ldbox],body.pdd-only [data-ldboxsave],body.pdd-only [data-ledit],body.pdd-only [data-ledit2],body.pdd-only [data-lmove],body.pdd-only [data-del],body.pdd-only [data-addlead]{display:none!important}";
+  document.head.appendChild(st);
+  var MSG="You can only edit PDD Status details";
+  var _ac=applyChrome;applyChrome=function(){var r=_ac.apply(this,arguments);document.body.classList.toggle("pdd-only",me());return r;};
+  var _ls=ldSave;ldSave=function(){if(me()){toast(MSG);return false;}return _ls.apply(this,arguments);};
+  /* a file opened by the PDD Manager lands on PDD Details (editable); Lead Details stays view only */
+  var _rn=render;render=function(){if(String(state.route||"").indexOf("lead/")!==0)state.pddOpened="";return _rn.apply(this,arguments);}; /* leaving a file resets it, so opening the same file again lands on PDD Details again */
+  var _rl2=renderLead;renderLead=function(){
+    {var id=String(state.route||"").indexOf("lead/")===0?String(state.route).slice(5):"";if(id&&state.pddOpened!==id){state.pddOpened=id;if(me()||state.leadCtx==="pdd"||state.leadCtx==="Close")state.ldTab="pdet";}else if(!id)state.pddOpened="";} /* clicking a file name opens PDD Details: editable for the PDD Manager / Admin, view only for everyone else (all PDD Status files, and every file for the PDD Manager) */
+    var r=_rl2.apply(this,arguments);
+    if(me()&&(state.ldTab==="details"||state.ldTab==="more")){var v=document.getElementById("view");if(v)v.querySelectorAll(".ld-box input,.ld-box select,.ld-box textarea").forEach(function(e){e.disabled=true;});}
+    if(!me()&&!hierIsAdmin(userById(state.meUser))){var v2=document.getElementById("view");if(v2)v2.querySelectorAll("[data-dsb-rto-confirm],[data-dsb-rto-pend]").forEach(function(e){e.disabled=true;});}
+    return r;};
+  var _sb=ldStatusBlock;ldStatusBlock=function(l){if(me()&&!inPddCtx(l))return "";if(!me()&&inPddCtx(l)&&!hierIsAdmin(userById(state.meUser)))return "";return _sb.apply(this,arguments);}; /* no lead status change from the RTO Type list */
+  var _qf=ldQuickFu;ldQuickFu=function(){if(me()){toast(MSG);return;}return _qf.apply(this,arguments);};
+  /* One demo file in PDD Status (Open files) so the PDD Manager login can be tested. Added once; delete it from the list when testing is over. */
+  var DEMO_KEY="avail_crm_demo_pdd_v1",DEMO_ID="demo_pdd_lead_1";
+  function seedDemoPddLead(){
+    try{
+      if(leads.some(function(l){return l.seedId===DEMO_ID;}))return;
+      if(localStorage.getItem(DEMO_KEY)==="1")return;
+      var td=ymd(TODAY),ex=new Date(TODAY);ex.setDate(ex.getDate()+120);
+      var l={id:nextId++,name:"Demo Customer (Test)",phone:"9000000001",owner:owners[0]||"",product:products[0]||"",amount:500000,status:"Disburse",stage:"Disbursed",
+        source:sources[0]||"Direct",date:td,ts:td+" 10:00:00",vehicle:"Swift",make:"Maruti",year:"2021",reg:"PB10DM0001",lender:lenders[0]||"",dealer:dealers[0]||"",
+        pdd:"Pending",note:"Demo lead for testing PDD Status",audId:"1790000009999",pddImp:true,pddMoved:true,pddType:"Open",pddSt:"Open",seedId:DEMO_ID};
+      ensure(l);var x=ldx(l);x.bankExec="Demo Bank Executive";x.nd=Object.assign({},x.nd||{},{pf:"5000",ls:"3000"});
+      l.px=Object.assign({},l.px||{},{idv:"450000",insExp:ymd(ex)});dsbSetDate(l,td);
+      l.hist.unshift({ts:stamp(),text:"Demo lead added for testing PDD Status",type:"system"});
+      leads.unshift(l);saveLeads();localStorage.setItem(DEMO_KEY,"1");
+    }catch(e){}
+  }
+  var _si=signIn;signIn=function(u){seedDemoPddLead();return _si.apply(this,arguments);};
+  document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest||!me())return;
+    if(t.closest("[data-ldbox],[data-ldboxsave],[data-ledit],[data-ledit2],[data-lmove],[data-del],[data-addlead],[data-ldquickfu]")){e.preventDefault();e.stopPropagation();toast(MSG);}
+  },true);
 })();
 })();
 </script>
