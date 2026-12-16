@@ -1319,7 +1319,7 @@ function statusOptions(key){
 function dotted(st){return '<span class="dot" style="background:'+(SC[st]||"#8aa09c")+'"></span>';}
 var COLDEF={sno:"S.No.",ts:"Entry Date",name:"Name",phone:"Mobile",product:"Product",amount:"Loan Amount",vehicle:"Vehicle Model",make:"Vehicle Make",reg:"Vehicle Number",lender:"Lender",dealer:"Dealer Name",owner:"Lead Owner",status:"Lead Status",audId:"Audience Id",caseBooked:"Case booked in",pddSt:"PDD Stage",pddType:"PDD Type",idv:"IDV Value",pf:"Processing Fees",disbDate:"Disbursement Date",net:"Net Disbursement From Bank",rtoPerson:"RTO Person",rtoSet:"RTO Set Status",pendReason:"Reason for Pending",insExp:"Insurance Expiry",month:"Month of Disbursement",pdd:"PDD Status",year:"Year",bankExec:"Bank Executive",remark:"Latest remark"};
 var HR=["sno","ts","name","phone","product","amount","vehicle","reg","lender","dealer","status","owner","caseBooked","idv","insExp","audId"];
-var ALLTIME={Disbursed:1,Audience:1,Login:1,Hold:1,Rejected:1,pdd:1,Close:1,data:1}, NOFILTER={Disbursed:1,Login:1,Hold:1,Rejected:1,pdd:1,Close:1,data:1};
+var ALLTIME={Audience:1,Login:1,Hold:1,Rejected:1,pdd:1,Close:1,data:1}, NOFILTER={Login:1,Hold:1,Rejected:1,pdd:1,Close:1,data:1};
 state.lrangeBy={};state.rlabel={};state.fyBasis="fy";state.repTab="owner";
 function getRange(key){return state.lrangeBy[key]||(ALLTIME[key]?{from:ALLFROM,to:(ALLTO>ymd(TODAY)?ALLTO:ymd(TODAY))}:state.lrange);}
 function setRange(key,r){state.lrangeBy[key]=r;}
@@ -1327,8 +1327,6 @@ var HIDDEN={Disbursed:["ts"],pdd:["pdd"],Close:["pdd"],data:["ts","status","owne
 var PAGELABEL={pdd:{ts:"Disbursed Date"},Close:{ts:"Disbursed Date"}};
 var PAGECOLS={pdd:["sno","ts","name","phone","product","amount","vehicle","reg","lender","dealer","owner","pdd","pddType","pddSt","remark","rtoPerson","rtoSet","pendReason","insExp","idv","pf","disbDate","net","caseBooked","audId"],Close:["sno","ts","name","phone","product","amount","vehicle","reg","lender","dealer","owner","pdd","pddType","pddSt","remark","rtoPerson","rtoSet","pendReason","insExp","idv","pf","disbDate","net","caseBooked","audId"],data:["sno","month","name","phone","product","amount","lender","make","vehicle","reg","dealer","ts","status","owner","caseBooked","idv","insExp","audId"],Hold:HR,Rejected:HR,Disbursed:["sno","ts","name","phone","product","amount","vehicle","reg","lender","dealer","status","owner","caseBooked","idv","insExp","audId"],Audience:["sno","ts","name","phone","product","amount","make","vehicle","year","reg","lender","dealer","status","owner","caseBooked","bankExec","insExp","idv","audId"],def:["sno","ts","name","phone","product","amount","make","vehicle","year","reg","lender","dealer","status","owner","caseBooked","bankExec","insExp","idv","audId"]};
 var ATTR_DUP={bank_executive:"bankExec",car_booked_in:"caseBooked",dealer:"dealer",lender:"lender",vehicle_make:"make",vehicle_model:"vehicle",vehicle_number:"reg",pdd_status:"pdd",insurance_expiry_date:"insExp",processing_fee:"pf",manufacturing_year:"year",lead_owner:"owner",lead_status:"status",audience_id:"audId",name:"name",mobile:"phone",entry_date:"ts",product:"product",loan_amount:"amount"}; /* custom attributes that are the same field as a built-in column: shown once only */
-PAGELABEL.Disbursed={amount:"Total Loan Amount"};
-PAGECOLS.Disbursed=PAGECOLS.def.filter(function(x){return x!=="disbDate";});PAGECOLS.Disbursed.splice(PAGECOLS.Disbursed.indexOf("lender")+1||PAGECOLS.Disbursed.length,0,"disbDate");
 function pageCols(key){var lab=PAGELABEL[key]||{},base=(PAGECOLS[key]||PAGECOLS.def),seenL={};base.forEach(function(id){seenL[String(lab[id]||COLDEF[id]||"").toLowerCase()]=1;});return base.map(function(id){return [id,lab[id]||COLDEF[id]];}).concat(attrsForListPage(key).filter(function(a){var da=(key==="pdd"||key==="Close")?dsbDateAttr():null;if(da&&da.key===a.key)return false;var b=ATTR_DUP[a.key];if(b&&base.indexOf(b)>-1)return false;var l=String(a.label||"").toLowerCase();if(seenL[l])return false;seenL[l]=1;return true;}).map(function(a){return ["a_"+a.key,a.label];}));}
 function colState(key){
   var k=PAGECOLS[key]?key:"def"; state.colsBy=state.colsBy||{};
@@ -1778,7 +1776,7 @@ document.addEventListener("change",function(e){
 
 /* ---- PDD Manager login: PDD Status is filtered by days since disbursement (no calendar), plus Lender and Case booked in ---- */
 var PDD_DAYS=[["d0","0-30 days",0,30],["d31","31-60 days",31,60],["d61","61-90 days",61,90],["d91","91-120 days",91,120],["d121","121-150 days",121,150],["d151","151-180 days",151,180],["d181","Above 180 days",181,1e9]];
-function pddDaysMode(key){var u=userById(state.meUser);return key==="pdd"||(key==="Close"&&(pddOnlyUser(u)||hierIsAdmin(u)));} /* Admin and PDD Manager share the same PDD Status filters and days-based view */
+function pddDaysMode(key){var u=userById(state.meUser);return (key==="pdd"||key==="Close")&&(pddOnlyUser(u)||hierIsAdmin(u));} /* Admin and PDD Manager share the same PDD Status filters and days-based view */
 function pddDisbDate(l){return dsbIso(dsbDateVal(l))||String(l.date||"").slice(0,10);}
 function pddDaysOld(l){var m=pddDisbDate(l).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?Math.max(0,Math.round((TODAY-new Date(+m[1],m[2]-1,+m[3]))/864e5)):null;}
 function pddDaysPicked(){return PDD_DAYS.filter(function(r){return !!(state.pddDays||{})[r[0]];});}
@@ -2524,7 +2522,7 @@ function importPddRows(data,silent){
   }
   return {added:added,updated:updated,skipped:skipped};
 }
-function importPddFile(file){rowsFromFile(file,function(data){if(pddAdminHidden()){hierLoad().__pddHide=false;hierSave();} /* a fresh upload must be visible */importPddRows(data,false);});}
+function importPddFile(file){rowsFromFile(file,function(data){importPddRows(data,false);});}
 
 var pendingHRStage="";
 function importHoldRejectFile(file,targetKey){
@@ -3093,10 +3091,15 @@ function dsbNetVal(l){
   if(!dsbHas(nd.pf)||!(dsbNum(l.amount)>0))return null;
   return dsbNum(l.amount)-(dsbNum(nd.pf)+dsbNum(lpPddAmount(l,"RTO charges"))+dsbNum(lpPddAmount(l,"Challan charges"))+dsbNum(lpPddAmount(l,"Other charges"))+dsbNum(nd.ls));
 }
-function dsbNetBase(l){ /* Net Disbursement = Loan Amount - Processing Fees - Loan Suraksha */
-  var nd=ldx(l).nd||{};
-  if(!dsbHas(nd.pf)||!(dsbNum(l.amount)>0))return null;
-  return dsbNum(l.amount)-dsbNum(nd.pf)-dsbNum(nd.ls);
+function dsbLoanAmount(l){ /* Loan Amount = Total Loan Amount - Loan Suraksha */
+  var nd=ldx(l).nd||{},total=dsbNum(l.amount);
+  if(!(total>0))return null;
+  return total-dsbNum(nd.ls);
+}
+function dsbNetBase(l){ /* Net Disbursement From Bank = calculated Loan Amount - Processing Fees */
+  var nd=ldx(l).nd||{},loan=dsbLoanAmount(l);
+  if(!dsbHas(nd.pf)||loan===null)return null;
+  return loan-dsbNum(nd.pf);
 }
 function dsbNetBaseHtml(l){var n=dsbNetBase(l);return n===null?"—":'<span'+(n<0?' style="color:var(--bad)"':'')+'>'+esc(money(n))+'</span>';}
 function dsbSyncNet(l){if(l.stage!=="Disbursed")return;var n=dsbNetVal(l);if(n!==null)ldx(l).net=String(n);}
@@ -3114,6 +3117,8 @@ function dsbRowParts(l){
     pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
+    totalLoan:ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
+    loan:'<tr><td class="k">Loan Amount</td><td><div class="rv"><strong>'+((dsbLoanAmount(l)===null)?"—":esc(money(dsbLoanAmount(l))))+'</strong></div></td></tr>',
     net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
     netClient:'<tr><td class="k">Net Disbursement To Client</td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div><small class="note">From PDD Details: Net Disbursement \u2212 RTO charges \u2212 Challan charges \u2212 Other charges</small></td></tr>'
   };
@@ -3331,7 +3336,7 @@ function pddDetHtml(l){
   var px0=l.px||{},dsbD=dsbIso(dsbDateVal(l)),insD=dsbIso(px0.insExp);
   function ro(label,val){var s=val===undefined||val===null?"":String(val).trim();return '<div class="pv-ro-i"><span>'+label+'</span><b>'+(s?esc(s):"—")+'</b></div>';}
   var dsbBox='<h4 class="nd-sub">Disbursement details <small class="pv-tag">Filled in Disbursement Business</small></h4><div class="pv-ro">'+
-    ro("Total Loan Amount",lpNum(l.amount)>0?money(lpNum(l.amount)):"")+
+    ro("Loan Amount",lpNum(l.amount)>0?money(lpNum(l.amount)):"")+
     ro("Processing Fees",dsbHas(nd.pf)?money(dsbNum(nd.pf)):"")+
     ro("Loan Suraksha",dsbHas(nd.ls)?money(dsbNum(nd.ls)):"")+
     ro("RTO charges",money(lpNum(lpPddAmount(l,"RTO charges"))))+
@@ -3448,6 +3453,12 @@ function ldSave(l,k,val,q){
     if(!val&&mandKeys(l,true).some(function(f){return f[0]==="cx_"+ck;})){toast((ca?ca.label:ck)+" is required");return false;}
     var cxo=ldx(l).cx=ldx(l).cx||{}; state.ldEdit=null;
     if(val!==String(cxo[ck]||"")){cxo[ck]=val;l.hist.unshift({ts:stamp(),text:(ca?ca.label:ck)+" updated",type:"system"});toast("Saved");}
+    rl();return;
+  }
+  if(k==="rcCharges"){
+    if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("RC Charges must be a valid amount");return false;}
+    var drc=ldx(l),orc=(drc.nd||{}).rcCharges;state.ldEdit=null;
+    if(String(orc==null?"":orc)!==val){drc.nd=Object.assign({},drc.nd||{},{rcCharges:val});l.hist.unshift({ts:stamp(),text:"RC Charges updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});toast("Saved");}
     rl();return;
   }
   if(k==="rto"||k==="ch"||k==="oth"){
@@ -3589,7 +3600,7 @@ function renderDisbLead(l){
      sme("Vehicle Model","vehicle",l.vehicle||"","text",esc(l.vehicle||"—"))+
      sme("Vehicle Number","reg",l.reg||"","text",esc(l.reg||"—"))+
      sme("Bank Executive","bankExec",x.bankExec||"","text",esc(x.bankExec||"—"))+
-     sme(l.stage==="Disbursed"&&!l.cat?"Total Loan Amount":"Loan Amount","amount",l.amount||"","num",l.amount?esc(money(l.amount)):"—")+dsbUp+
+     sme("Loan Amount","amount",l.amount||"","num",l.amount?esc(money(l.amount)):"—")+dsbUp+
      (dsbHide?"":sme("Lead Source","source",l.source,"source",esc(l.source)))+
      (dsbHide?"":sm("Latest Remarks",'<span class="ld-summary-text">'+esc(latestRemark)+'</span>','ld-summary-wide')+
      sm("Follow-up Notes",'<span class="ld-summary-text">'+esc(followupNote)+'</span>','ld-summary-wide')+
@@ -3624,7 +3635,7 @@ function renderDisbLead(l){
       ["bankexecutive","casebookedin","dob","dealername","entrydate","leadcount","leadfollowdate","leadlastfollowdate","vehicle","vehiclenumber","loanamount","netdisbursementtoclient","previousleadowner","product","rtochargestocustomer","reportingmanager","lender","pddstatus",
        "dealer","amount","leadowner","owner","yearofmanufacturing","yearofmanufacturi","year","vehiclemake","make","leadstage","stage","status","source","leadsource","name","mobile","mobilenumber","phone","email","audienceid","addedon","updatedon","repeatcount","bankexec","rtosetstatus","disbursedate","disbursementdate","disbursementamount","netdisbursement"].forEach(function(k){seen[k]=1;});
       var ex=[];
-      if(dsbV)["loansuraksha","processingfee","processingfees","insuranceexpirydate","insuranceexpiry","idv","idvvalue","insuranceidvvalue","netdisbursementamount","rtochargesc","rtocharges","rtocharge","challancharges","othercharges"].forEach(function(k){seen[k]=1;});
+      if(dsbV)["loansuraksha","processingfee","processingfees","insuranceexpirydate","insuranceexpiry","idv","idvvalue","insuranceidvvalue","netdisbursementamount","rtochargesc","rccharges"].forEach(function(k){seen[k]=1;});
       LG.forEach(function(G){G.attrs.forEach(function(a){var k=nk(a.label);if(seen[k]||seen["cx"+a.key])return;if(dsbV&&/^disburs(e|ed|ement|ment)?date/.test(k))return;seen[k]=1;seen["cx"+a.key]=1;ex.push(cxRow(l,a));});});
       var all=A.concat(ex), half=Math.ceil(all.length/2);
       var mL=all.slice(0,half).map(function(r){return ldRow(r);}), mR=all.slice(half).map(function(r){return ldRow(r);});
@@ -3641,11 +3652,12 @@ function renderDisbLead(l){
           P.idv,
           P.ins,
           P.disb,
-          '<tr><td class="k">Loan Amount</td><td><div class="rv"><input type="number" min="0" data-dsb-loan value="'+esc(x.dsbLoan||"")+'" placeholder="Enter loan amount" aria-label="Loan Amount"></div></td></tr>',
-          ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
+          P.totalLoan,
           P.ls,
+          P.loan,
           P.pf,
           '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
+          ldRow(["rcCharges","RC Charges",(ndx.nd||{}).rcCharges||"",dsbHas((ndx.nd||{}).rcCharges)?money(dsbNum((ndx.nd||{}).rcCharges)):"—","num"]),
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),dsbAdminEd()]),
           ldRow(["ch","Challan Charges",(lpPddAmount(l,"Challan charges")==null?"":String(lpPddAmount(l,"Challan charges"))),money(lpNum(lpPddAmount(l,"Challan charges"))),dsbAdminEd()]),
           ldRow(["oth","Other Charges",(lpPddAmount(l,"Other charges")==null?"":String(lpPddAmount(l,"Other charges"))),money(lpNum(lpPddAmount(l,"Other charges"))),dsbAdminEd()]),
@@ -3950,12 +3962,6 @@ document.addEventListener("change",function(e){
   if(t.matches("[data-pdconfirm],[data-dsb-rto-confirm]")){
     var sc=t.closest("section,table"),w=sc&&sc.querySelector("[data-pendwrap]");
     if(w){if(t.value==="Not Confirmed"){w.removeAttribute("hidden");var i=w.querySelector("input");if(i)setTimeout(function(){i.focus();},0);}else w.setAttribute("hidden","");}
-  }
-  if(t.matches("[data-dsb-loan]")){
-    var dl=curLead();if(!dl)return;
-    if(!hierCan("e")){t.value=ldx(dl).dsbLoan||"";toast(DENY);return;}
-    var nv=t.value.trim();if(nv!==""&&!(+nv>=0)){toast("Loan Amount must be a valid amount");return;}
-    ldx(dl).dsbLoan=nv;dl.hist.unshift({ts:stamp(),text:"Loan Amount updated"+(nv?" to "+money(+nv):""),type:"system"});saveLeads();toast("Saved");return;
   }
   if(t.matches("[data-dsb-rto-pend]")){
     var l=curLead();if(!l)return;var x=ldx(l);
@@ -6382,7 +6388,7 @@ function canDownloadLeadCategory(){return hierIsAdmin(userById(state.meUser));}
 window.CRM_IS_ADMIN=function(){try{return canDownloadLeadCategory();}catch(e){return false;}};
 window.CRM_BLOCK_DL=function(){try{toast("You do not have download permission. Ask Admin");}catch(e){}};
 function isPartHold(l){return !l.cat&&["Finally Hold","Partially Hold","Approved But Hold","Postponed"].indexOf(l.status)>-1;} /* all Hold files (Finally, Partially, Approved But Hold, Postponed): visible to every user on the Hold page, whoever owns them */
-var HOLD_PEND=["pdd"]; /* PDD Status is open to every user; each sees the files in their own scope */ /* every category can now be ticked or unticked per user */ /* Hold (incl. Partially Hold) and pending files: always open for every user */
+var HOLD_PEND=[]; /* every category can now be ticked or unticked per user */ /* Hold (incl. Partially Hold) and pending files: always open for every user */
 function hierCats(u){var c=u?hierGet(hierarchyFirst(u.name)).cats:null;if(!Array.isArray(c))return null;c=c.slice();HOLD_PEND.forEach(function(x){if(c.indexOf(x)<0)c.push(x);});return HCATS.every(function(x){return c.indexOf(x[0])>-1;})?null:c;}
 function hierCatsMe(){var u=userById(state.meUser);return (!u||hierIsAdmin(u)||pddOnlyUser(u))?null:hierCats(u);}
 function hierPageOk(k){var cs=hierCatsMe(),need=HPAGE[k];if(!cs||!need)return true;return need.some(function(x){return cs.indexOf(x)>-1;});}
