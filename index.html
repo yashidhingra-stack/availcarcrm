@@ -3275,11 +3275,11 @@ function payWire(l,v){
 function remarkLinesDesc(l){
   return String(leadRemarkText(l)||"").replace(/<br\s*\/?\s*>/gi,"\n").split(/\n+/).filter(function(z){return z.trim();}).reverse(); /* newest first */
 }
-function pddRemarksHtml(l){
+function pddRemarksHtml(l,hidePrevious){
   var ls=remarkLinesDesc(l);
   return '<h4 class="nd-sub">Remarks</h4>'+
     '<div class="nd-f nd-rem" style="margin-top:0"><textarea id="pd_rem" data-pdrem rows="3" placeholder="Add a remark" aria-label="Add a remark"></textarea></div>'+
-    '<div class="nd-f nd-rem"><span class="pv-l">Previous remarks</span>'+(ls.length?'<div class="pd-remscroll"><ol class="timeline pd-remlist">'+ls.map(function(z,i){return '<li class="note"><p'+(i===0?' style="font-weight:600"':'')+'>'+esc(z)+'</p></li>';}).join("")+'</ol></div>':'<p class="note">No remarks yet.</p>')+'</div>';
+    (hidePrevious?'':'<div class="nd-f nd-rem"><span class="pv-l">Previous remarks</span>'+(ls.length?'<div class="pd-remscroll"><ol class="timeline pd-remlist">'+ls.map(function(z,i){return '<li class="note"><p'+(i===0?' style="font-weight:600"':'')+'>'+esc(z)+'</p></li>';}).join("")+'</ol></div>':'<p class="note">No remarks yet.</p>')+'</div>');
 }
 var RTO_AUTH=["Chandigarh","Haryana","Punjab","Himachal","Kuwy","Gurgaon","Other"];
 var RTO_PERSONS=["Varun","Lovely","Ravi","Arvind","Sanjay Chawla","Harish","Honey","Joginder","Other"];
@@ -3344,9 +3344,9 @@ function pddDetHtml(l){
     ro("Other charges",money(lpNum(lpPddAmount(l,"Other charges"))))+
     ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
   return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
-    pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+'</div><div class="pv-fields pv-amts">'+
+    pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+(pddOnlyUser(userById(state.meUser))?n("rcCharges","RC Charges",filled(nd.rcCharges)):"")+'</div><div class="pv-fields pv-amts">'+
     n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth))+
-    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l)+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true):''))+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
+    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l,pddOnlyUser(userById(state.meUser)))+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,true):''))+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
 }
 /* ---------- PDD Details, view only (users who sign in with their user ID, Disbursement Business) ---------- */
 function pddViewOnly(l){var cu=userById(state.meUser);return (state.leadCtx==="Disbursed"||state.leadCtx==="pdd"||state.leadCtx==="Close")&&!!cu&&!hierIsAdmin(cu)&&!pddOnlyUser(cu);} /* PDD Details can be edited only by the PDD Manager (Arvind) and Admin; everyone else sees it view only */
@@ -3389,7 +3389,7 @@ function pddDetWire(l,v){
     if(sl.value==="Other"){inp.style.display="";if(list.indexOf(inp.value)>-1)inp.value="";inp.focus();}
     else{inp.style.display="none";inp.value=sl.value;}};});
   b.onclick=function(){
-    var ks=["rto","oth","ch"],i;
+    var ks=["rto","oth","ch","rcCharges"],i;
     var ss=v.querySelectorAll("[data-pdsel]");for(i=0;i<ss.length;i++){if(ss[i].value==="Other"&&!raw(ss[i].getAttribute("data-pdsel"))){toast("Type the "+(ss[i].getAttribute("data-pdsel")==="auth"?"RTO authority":"RTO person"));return;}}
     for(i=0;i<ks.length;i++){var n=parseFloat(raw(ks[i]));if(!isNaN(n)&&n<0){toast("Amounts cannot be negative");return;}}
     var pdC0=v.querySelector("[data-pdconfirm]"),pdP0=v.querySelector("[data-pdpend]");if(pdC0&&pdC0.value==="Not Confirmed"&&pdP0&&!pdP0.value.trim()){toast("Write the RTO pendency");pdP0.focus();return;}
@@ -3397,7 +3397,7 @@ function pddDetWire(l,v){
     var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
     var remEl=v.querySelector("[data-pdrem]"),remTx=remEl?remEl.value.trim():"";
     if(remTx){l.hist.unshift({ts:stamp(),text:remTx,type:"note"});addRemark(l,remTx);}
-    x.nd=Object.assign({},x.nd||{},{rto:raw("rto"),oth:raw("oth"),ch:raw("ch")});
+    x.nd=Object.assign({},x.nd||{},{rto:raw("rto"),oth:raw("oth"),ch:raw("ch"),rcCharges:(pddOnlyUser(userById(state.meUser))?raw("rcCharges"):(x.nd||{}).rcCharges)});
     var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";dsbSyncNet(l);
     l.hist.unshift({ts:stamp(),text:"PDD details saved (RTO authority "+(x.rtoAuth||"—")+", RTO person "+(x.rtoWork||"—")+")",type:"system"});
     var tSel=v.querySelector("#pddType"),sSel=v.querySelector("#pddStage"),pddChg=false;
