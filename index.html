@@ -485,6 +485,13 @@ td select{border:1px solid var(--line);background:var(--surface);border-radius:8
 .modal.wide{width:min(900px,calc(100% - 24px))}
 .paytotal{margin:12px 0}
 .modal .kpis{margin:10px 0}
+
+/* Customer payments refresh: bank details first, customer payment rows directly below, compact three-field layout */
+.cp-sumbar .sum-card{min-height:92px}.cp-toolbar{align-items:center}.cp-col-wrap{position:relative}.cp-col-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:45;min-width:235px;max-height:330px;overflow:auto;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.cp-col-pop[hidden]{display:none}.cp-col-pop b{display:block;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:5px}.cp-col-pop label{display:flex;align-items:center;gap:8px;padding:6px 4px;white-space:normal}.cp-lead-table .act{justify-content:flex-start;min-width:112px}.cp-lead-table .act .icon-btn{padding:5px}.cp-lead-table .act svg{width:15px;height:15px}
+.pv-split{display:flex;flex-direction:column;gap:14px}.pv-bank{position:static;width:100%}.pv-bank .pv-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pv-right{width:100%;display:flex;flex-direction:column;gap:8px}.pv-right .cp-cards .cp-rows{display:flex;flex-direction:column;gap:8px}.pv-right .cp-row.cp-card{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:8px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;box-shadow:none}.pv-right .cp-row .cpc-top{display:flex;grid-column:1/-1;grid-row:1;align-items:center}.pv-right .cp-row .cp-badge{display:none}.pv-right .cp-row .cpc-title{display:none}.pv-right .cp-row .cpc-types{grid-column:auto;grid-row:auto;margin:0 0 0 auto}.pv-right .cp-row .cpc-body{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.pv-right .cp-row .cpc-f{min-width:0}.pv-right .cp-row .cpc-f>span{font-size:11px;color:var(--muted)}.pv-right .cp-row .nd-in,.pv-right .cp-row input{height:36px;font-size:13px}.pv-right .cp-row .cp-plus,.pv-right .cp-row .cp-del{width:28px;height:28px;min-width:28px;padding:0;border-radius:6px;display:grid;place-items:center;font-size:16px;align-self:start}.pv-right .cp-row .cp-plus{grid-column:2;grid-row:1;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent)}.pv-right .cp-row .cp-del{grid-column:3;grid-row:1;border:1px solid var(--line);background:var(--bg);color:var(--bad)}.pv-right .cp-row .cp-del svg{width:14px;height:14px}.pv-right .cp-pd{width:100%}
+.cp-group-scroll{max-height:258px;overflow:auto;border:1px solid var(--line);border-radius:8px}.cp-group-scroll thead th{position:sticky;top:0;z-index:2}.cp-col-btn{white-space:nowrap}.cp-col-pop{min-width:280px;max-height:360px;overflow-y:auto}.cp-col-pop label{cursor:pointer}.pv-bank .pv-fields{grid-template-columns:minmax(0,1fr)!important}.pv-bank .pv-fields .nd-f{width:100%}
+@media(max-width:760px){.pv-bank .pv-fields,.pv-right .cp-row .cpc-body{grid-template-columns:minmax(0,1fr)}.pv-right .cp-row.cp-card{grid-template-columns:minmax(0,1fr) 30px 30px}.cp-toolbar>*{min-width:100%}.cp-col-wrap{width:100%}.cp-col-pop{left:0;right:auto}}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .appcard{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px}
 .appcard .ai{flex:1;min-width:240px}
@@ -817,8 +824,229 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 .pv-right .cp-card .cp-del:hover{background:var(--bad);color:#fff}
 .cp-pd{margin-top:16px;display:flex;flex-direction:column;gap:10px}
 .cp-pd .pr-tbl td.note{text-align:center;color:var(--muted)}
+
+/* Customer Payments: five live summary tiles and a full-width customer-payment panel */
+.pv-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.pv-kpis .kpi{min-width:0;min-height:88px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;justify-content:center;gap:5px}
+.pv-kpis .kpi span{font-size:12px;color:var(--muted);line-height:1.35}
+.pv-kpis .kpi b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.pv-right{width:100%;min-width:0;display:block;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.pv-right>.pv-bh{margin:0 0 14px}
+.pv-right .pv-total.cp-cards{padding:0;border:0;background:transparent;box-shadow:none}
+.pv-right .cp-cards .cp-rows{gap:12px}
+.pv-right .cp-row.cp-card{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:none}
+.pv-right .cp-row.cp-card .cpc-body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;width:100%}
+.pv-right .cp-row.cp-card .cpc-f{width:100%;min-width:0}
+.pv-right .cp-row.cp-card .cpc-f>span{display:block;margin-bottom:2px}
+.pv-right .cp-row.cp-card .cpc-f input[type=date],.pv-right .cp-row.cp-card .cpc-f input[type=text],.pv-right .cp-row.cp-card .cpc-f .nd-in{width:100%;height:40px;min-height:40px;box-sizing:border-box}
+.pv-right .cp-row.cp-card .cpc-f .nd-in input{height:38px;min-height:38px}
+.pv-right .cp-row.cp-card .cpc-top{width:100%}
+.pv-right .cp-row.cp-card{width:100%;box-sizing:border-box}
+.pv-right .cp-row .cpc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pv-right .cp-row .cpc-types{margin-left:auto}
+.pv-right .cp-row .cpc-f{min-width:0}
+.pv-right .cp-row .cpc-f input,.pv-right .cp-row .cpc-f .nd-in{width:100%;min-width:0}
+.pv-right .cp-pd{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:1050px){.pv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.pv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-right .cp-row.cp-card .cpc-body{grid-template-columns:minmax(0,1fr)!important}.pv-right{padding:12px}}
+
+/* Final Customer Payments alignment: equal cards and full-width numbered history below */
+.pv-split{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:16px!important;align-items:stretch!important}
+.pv-split>.pv-bank,.pv-split>.pv-right{width:100%!important;min-width:0!important;min-height:100%;position:static!important;margin:0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface)!important;box-shadow:var(--shadow)!important}
+.pv-split>.pv-bank{display:flex;flex-direction:column}
+.pv-split>.pv-bank .pv-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.pv-split>.pv-right{display:flex!important;flex-direction:column!important;gap:12px!important}
+.pv-split>.pv-right>.pv-bh{margin:0 0 2px!important}
+.pv-split .pv-total.cp-cards{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.pv-split .cp-cards .cp-rows{display:flex!important;flex-direction:column!important;gap:12px!important}
+.pv-split .cp-row.cp-card{display:flex!important;flex-direction:column!important;gap:12px!important;padding:14px 16px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--surface)!important;box-shadow:none!important}
+.pv-split .cp-row .cpc-top{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important}
+.pv-split .cp-row .cp-badge{display:inline-flex!important}
+.pv-split .cp-row .cpc-title{display:inline!important}
+.pv-split .cp-row .cpc-types{margin-left:auto!important}
+.pv-split .cp-row .cp-plus,.pv-split .cp-row .cp-del{width:30px!important;height:30px!important;min-width:30px!important;display:grid!important;place-items:center!important}
+.pv-split .cp-row .cpc-body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important}
+.pv-split .cp-row .cpc-f{display:flex!important;flex-direction:column!important;gap:6px!important;width:100%!important;min-width:0!important;margin:0!important}
+.pv-split .cp-row .cpc-f>span{font-size:12px!important;color:var(--muted)!important}
+.pv-split .cp-row .cpc-f input,.pv-split .cp-row .cpc-f .nd-in{width:100%!important;min-width:0!important;height:40px!important;font-size:14px!important;box-sizing:border-box!important}
+.cp-pd-wide{width:100%!important;margin:16px 0 0!important;padding:16px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface)!important;box-shadow:var(--shadow)!important;box-sizing:border-box!important}
+.cp-pd-wide>.pv-bh{margin:0 0 12px!important}
+@media(max-width:760px){.pv-split{grid-template-columns:minmax(0,1fr)!important}.pv-split>.pv-bank,.pv-split>.pv-right{padding:14px!important}.cp-pd-wide{padding:12px!important}}
+
+/* Customer payment history row actions */
+.cp-row-actions{white-space:nowrap;min-width:112px}.cp-row-actions .linkbtn{margin-right:8px}.cp-row-actions .linkbtn.danger{color:#c0392b}
+/* Payment Details: full-width history panel below the two entry cards; no clipped table. */
+.cp-pd-wide{display:block!important;clear:both!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:16px 0 0!important;padding:16px!important;}
+.cp-pd-wide .tscroll{display:block!important;width:100%!important;max-width:100%!important;overflow-x:hidden!important;}
+.cp-pd-wide .pr-tbl{display:table!important;width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;}
+.cp-pd-wide .pr-tbl th,.cp-pd-wide .pr-tbl td{box-sizing:border-box;overflow-wrap:anywhere;word-break:normal;}
+.cp-pd-wide .pr-tbl th:nth-child(1),.cp-pd-wide .pr-tbl td:nth-child(1){width:7%;}
+.cp-pd-wide .pr-tbl th:nth-child(2),.cp-pd-wide .pr-tbl td:nth-child(2){width:18%;}
+.cp-pd-wide .pr-tbl th:nth-child(3),.cp-pd-wide .pr-tbl td:nth-child(3){width:20%;}
+.cp-pd-wide .pr-tbl th:nth-child(4),.cp-pd-wide .pr-tbl td:nth-child(4){width:35%;}
+.cp-pd-wide .pr-tbl th:nth-child(5),.cp-pd-wide .pr-tbl td:nth-child(5){width:20%;}
+.pv-foot{display:flex!important;justify-content:flex-end!important;align-items:center!important;width:100%!important;box-sizing:border-box!important;margin:14px 0 0!important;padding:12px 0 2px!important;}
+@media(max-width:560px){.cp-pd-wide{padding:10px!important}.cp-pd-wide .pr-tbl th,.cp-pd-wide .pr-tbl td{padding:7px 5px!important;font-size:12px!important}}
+
+
+/* Final alignment: make Payment Details span the complete content grid,
+   then place the Save Payments action beneath it at the lower-right. */
+.cp-pd-wide{
+  grid-column:1 / -1 !important;
+  justify-self:stretch !important;
+  align-self:stretch !important;
+  width:100% !important;
+  max-width:none !important;
+  box-sizing:border-box !important;
+}
+.cp-pd-wide .tscroll,
+.cp-pd-wide .pr-tbl{
+  width:100% !important;
+  max-width:none !important;
+}
+.pv-foot{
+  grid-column:1 / -1 !important;
+  width:100% !important;
+  display:flex !important;
+  justify-content:flex-end !important;
+  align-items:center !important;
+  margin:12px 0 0 !important;
+  padding:0 0 2px !important;
+  position:static !important;
+  background:transparent !important;
+}
+
+
+/* Customer payment form layout refresh */
+.pv-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.pv-bank,.pv-right{width:100%;min-width:0;min-height:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px;box-shadow:var(--shadow)}
+.pv-bank{display:flex;flex-direction:column}
+.pv-bank .pv-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;flex:1}
+.pv-right{display:flex;flex-direction:column;gap:10px}
+.pv-right .cp-row .cpc-body{grid-template-columns:minmax(0,1fr);gap:10px}
+.pv-bh{display:flex;align-items:center;gap:8px;min-height:34px}
+.pv-head-actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+.pv-head-actions .cpc-types{margin:0}
+.pv-head-actions .cp-plus,.pv-head-actions .cp-del{width:30px;height:30px;min-width:30px}
+.pv-box-save{display:flex;justify-content:flex-end;margin-top:auto;padding-top:14px}
+.pv-right .cp-cards{flex:1}
+.cp-pd [data-cpedit]{font-size:12px}
+@media(max-width:760px){.pv-split{grid-template-columns:minmax(0,1fr)}.pv-bank,.pv-right{min-height:0}}
+
+/* Customer payment refinements: balanced entry cards, neutral date placeholders, and reporting controls */
+.pv-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important}
+.pv-split>.pv-bank,.pv-split>.pv-right{min-height:410px!important;height:100%!important;box-sizing:border-box!important}
+.pv-split .cpc-title,.pv-split .cp-badge{display:none!important}
+.pv-split .cp-row .cpc-top{justify-content:flex-end!important}
+.pv-split input[type="text"][data-cpd],#cpBankD{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink)!important;box-shadow:none!important}
+.pv-split input[type="text"][data-cpd]:focus,#cpBankD:focus{background:var(--surface)!important;box-shadow:0 0 0 2px var(--accent-soft)!important}
+.cp-top-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cp-top-tools>select{min-width:145px;width:auto}
+.cp-report-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.cp-report-bar .seg{display:inline-flex;flex-wrap:wrap}
+.cp-report-bar .repq{flex:1;min-width:240px}
+.cp-group-report{margin:12px 0}.cp-group-scroll tfoot th{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line)}.cp-st-wrap{position:relative}.cp-st-pop{position:absolute;left:0;top:calc(100% + 6px);z-index:45;min-width:220px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}.cp-st-pop[hidden]{display:none}.cp-st-pop .chk{display:flex;align-items:center;gap:10px;cursor:pointer}.cp-st-pop input[type=checkbox]{width:16px;height:16px;min-width:0;margin:0;padding:0}.pv-kpis.cp-all-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:900px){.pv-kpis.cp-all-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}.bk-stats{display:flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;max-width:760px}.bk-stat{flex:1 1 120px;padding:8px 12px;border-right:1px solid var(--line);min-width:0}.bk-stat:last-child{border-right:0}.bk-stat span{display:block;font-size:11px;color:var(--muted);white-space:nowrap}.bk-stat b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}.bk-stat b.neg{color:var(--bad)}.bk-top .kpi,.bk-one,.bk-one .pm-tbl,.bk-one .pm-tbl th,.bk-one .pm-tbl td,.bk-one .pm-tbl thead,.bk-one .pm-tbl tfoot,.bk-one .tscroll,.bk-one input{background:#fff!important;color:#1a1a1a}.bk-top .kpi-bal{background:#fff!important}.bk-top .kpi b.neg,.bk-top .kpi b.neg{color:var(--bad)}.bk-net{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.bk-net span{font-weight:600}.bk-net b{font-size:18px}.bk-net b.neg{color:var(--bad)}.bk-net small{color:var(--muted);font-size:11.5px}.bk-one{padding:12px 14px}.bk-one .nd-h{font-size:14px;margin:0 0 8px}.bk-one .pm-tbl{font-size:12.5px}.bk-one input{height:34px}.bk-hr{border:0;border-top:1px solid var(--line);margin:14px 0 10px}.bk-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.bk-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);flex:1 1 170px}.bk-form input{height:38px}.cp-top-tools .cp-st-wrap{order:-1}.cp-tg{border:0;background:none;padding:0 6px 0 0;cursor:pointer;color:var(--muted);font-size:13px}.cp-grp-row td{background:var(--bg);font-weight:600}.cp-file-row td{font-size:12.5px}.cp-file-row .cp-fn{padding-left:30px}.cp-fst{color:var(--muted)}.cp-group-report td.neg,.cp-group-report th.neg{color:var(--bad)}.cp-saved-bank-note{margin:10px 0 0;padding:8px 10px;background:var(--bg);border-radius:8px}
+.cp-group-report .nd-h small{margin-left:8px;color:var(--muted);font-size:12px;font-weight:400}
+@media(max-width:760px){.pv-split{grid-template-columns:minmax(0,1fr)!important}.pv-split>.pv-bank,.pv-split>.pv-right{min-height:0!important}.cp-report-bar>*{min-width:100%}.cp-top-tools{width:100%}}
+/* Customer Payments: aligned account-statement actions and top-right report controls */
+.cp-pd-wide .pr-tbl{table-layout:auto!important;min-width:820px!important}
+.cp-pd-wide .pr-tbl th:last-child,.cp-pd-wide .pr-tbl td:last-child{width:170px!important;min-width:170px!important;text-align:center!important}
+.cp-row-actions{vertical-align:middle!important;padding:8px!important}
+.cp-stmt-actions{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;white-space:nowrap!important}
+.cp-stmt-actions .btn{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:62px!important;height:32px!important;padding:5px 10px!important;font-size:12px!important;line-height:1!important;margin:0!important;position:static!important;transform:none!important}
+.cp-stmt-actions .cp-stmt-edit{border:1px solid var(--accent)!important;color:var(--accent)!important;background:var(--surface)!important}
+.cp-stmt-actions .cp-stmt-delete{border:1px solid #d9534f!important;color:#c0392b!important;background:var(--surface)!important}
+.cp-top-tools{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}
+.cp-top-tools .cp-col-wrap{position:relative!important}
+.cp-top-tools .cp-col-pop{position:absolute!important;right:0!important;top:calc(100% + 6px)!important;z-index:100!important}
+@media(max-width:760px){.cp-top-tools{flex-wrap:wrap!important}.cp-stmt-actions{justify-content:flex-start!important}}
+
+.cp-statement-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.cp-statement-heading .pv-bh{margin:0}.cp-statement-heading #cpShareWhatsApp{white-space:nowrap}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+
+<style id="customer-payment-calendar-actions-fix">
+/* Keep one visible calendar button; the native date input is only the popup control. */
+.pv-split .cp-date-wrap{position:relative!important;display:flex!important;align-items:center!important;gap:6px!important;width:100%!important}
+.pv-split .cp-date-wrap>input[type="text"]{flex:1 1 auto!important;min-width:0!important;width:100%!important}
+.pv-split .cp-date-wrap>.cp-cal-btn{display:grid!important;flex:0 0 38px!important;width:38px!important;height:40px!important;place-items:center!important}
+.pv-split .cp-date-wrap>.cp-native-date{
+  position:absolute!important;left:auto!important;right:0!important;top:50%!important;
+  width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;
+  padding:0!important;margin:0!important;border:0!important;opacity:0!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;pointer-events:none!important;
+  appearance:none!important;-webkit-appearance:none!important;
+}
+/* Keep the Action column and its Edit/Delete controls visible in Payment Details. */
+.cp-pd-wide .tscroll{overflow-x:auto!important}
+.cp-pd-wide .pr-tbl{width:100%!important;min-width:760px!important;table-layout:fixed!important}
+.cp-pd-wide .pr-tbl th:last-child,
+.cp-pd-wide .pr-tbl td:last-child{
+  display:table-cell!important;visibility:visible!important;opacity:1!important;
+  width:150px!important;min-width:150px!important;white-space:nowrap!important;
+}
+.cp-pd-wide .cp-row-actions{display:table-cell!important;visibility:visible!important;opacity:1!important;white-space:nowrap!important}
+.cp-pd-wide .cp-row-actions .linkbtn{display:inline-block!important;visibility:visible!important;opacity:1!important;position:static!important}
+</style>
+
+
+<style id="customer-payments-attributes-report-style">
+.cp-sumbar{margin:10px 0 14px}
+.cp-report-bar select{min-height:38px;border:1px solid var(--line,#d8dfdd);border-radius:9px;padding:7px 10px;background:var(--card,#fff);color:inherit}
+</style>
+
+
+<style id="cp-account-statement-clear-layout">
+/* Account Statement: keep Balance and row actions in distinct, non-overlapping columns. */
+.cp-pd-wide .tscroll{width:100%;max-width:100%;overflow-x:auto!important;overflow-y:visible!important;border:1px solid var(--line);border-radius:10px}
+.cp-pd-wide .cp-statement-table{width:100%!important;min-width:945px!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important}
+.cp-pd-wide .cp-statement-table th,.cp-pd-wide .cp-statement-table td{box-sizing:border-box!important;vertical-align:middle!important;padding:10px 12px!important}
+.cp-pd-wide .cp-statement-table th{white-space:nowrap!important}
+.cp-pd-wide .cp-statement-table th:nth-child(3),.cp-pd-wide .cp-statement-table td:nth-child(3){white-space:normal!important;overflow-wrap:anywhere}
+.cp-pd-wide .cp-statement-table th:nth-child(6),.cp-pd-wide .cp-statement-table td:nth-child(6){text-align:right!important;white-space:nowrap!important}
+.cp-pd-wide .cp-statement-table th:last-child,.cp-pd-wide .cp-statement-table td:last-child{width:166px!important;min-width:166px!important;max-width:166px!important;text-align:center!important;white-space:nowrap!important;background:var(--surface)!important}
+.cp-pd-wide .cp-statement-table .cp-stmt-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important}
+.cp-pd-wide .cp-statement-table .cp-stmt-actions .btn{flex:0 0 66px!important;width:66px!important;min-width:66px!important;max-width:66px!important;height:34px!important;padding:6px 8px!important;margin:0!important;white-space:nowrap!important;position:static!important;transform:none!important}
+.cp-pd-wide .cp-statement-table tbody tr:nth-child(even){background:var(--bg)!important}
+.cp-pd-wide .cp-statement-table tbody tr:hover{background:var(--accent-soft)!important}
+.cp-pd-wide .cp-statement-table tfoot th{font-weight:700!important;background:var(--bg)!important}
+.cp-pd-wide .cp-stmt-action-head{text-align:center!important}
+@media(max-width:760px){.cp-pd-wide .cp-statement-table{min-width:945px!important}.cp-pd-wide .cp-statement-table .cp-stmt-actions{justify-content:center!important}}
+</style>
+
+<style>.cp-paydet-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.cp-paydet-grid th,.cp-paydet-grid td{padding:9px 6px!important;white-space:normal!important;width:auto!important;min-width:0!important}@media(max-width:900px){.cp-paydet-grid{grid-template-columns:minmax(0,1fr)}}</style>
+<style>#cpEntry#cpEntry[data-closed]{display:none!important}</style>
+<style>
+#cpEntry.cp-modal{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,20,.45)}
+#cpEntry.cp-modal[data-closed]{display:none!important}
+#cpEntry .cp-dlg{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.28);padding:16px 18px 18px}
+#cpEntry .cp-dlg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#cpEntry .cp-dlg-head h4{margin:0;font-size:16px}
+#cpEntry .cp-dlg-x{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+#cpEntry .cp-dlg-tabs{display:flex;gap:6px;padding:4px;border-radius:12px;background:var(--bg);margin-bottom:14px}
+#cpEntry .cp-dlg-tabs button{flex:1;border:0;border-radius:9px;padding:8px 6px;font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--muted)}
+#cpEntry .cp-dlg-tabs button.on{background:var(--surface);color:var(--text,inherit);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#cpEntry[data-mode="bank"] .pv-right{display:none!important}
+#cpEntry[data-mode="cust"] .pv-bank{display:none!important}
+#cpEntry .cp-dlg .pv-block,#cpEntry .cp-dlg .pv-right{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+.cp-date-wrap{position:relative;display:flex!important;align-items:center;width:100%;min-width:0;gap:6px}
+.cp-date-wrap>input[type="text"]{flex:1 1 auto;min-width:0;width:100%}
+.cp-cal-btn{flex:0 0 38px;width:38px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;font-size:17px;display:grid;place-items:center}
+.cp-cal-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.cp-native-date{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;right:0;bottom:0}
+#cpEntry .cp-date-wrap>.cp-cal-btn{display:grid!important}
+#cpEntry .cp-native-date{position:absolute!important;right:0!important;bottom:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;border:0!important;padding:0!important}
+
+.cp-ico-grp{display:inline-flex;gap:4px;vertical-align:middle;margin-right:8px}
+.cp-ico-sp{width:56px;height:26px}
+.cp-ico{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);cursor:pointer}
+.cp-ico:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.cp-ico-del:hover{border-color:var(--bad);color:var(--bad);background:transparent}
+.cp-ico-cell{white-space:nowrap}
+.cp-num-cell{white-space:nowrap!important}
+.cp-pd-wide .cp-statement-table th:last-child,.cp-pd-wide .cp-statement-table td:last-child{width:auto!important;min-width:0!important;max-width:none!important;text-align:right!important;background:transparent!important}
+.cp-mini-line{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 2px 10px;font-size:12px;color:var(--muted)}.cp-mini-line b{font-weight:600;color:var(--ink)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -906,7 +1134,7 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 (function(){
 "use strict";
 var BRAND = "Avail Car CRM";           // change this one line to rename the product
-document.getElementById("brandName").textContent = BRAND.replace(" CRM","");
+var brandNameEl=document.getElementById("brandName"); if(brandNameEl)brandNameEl.textContent = BRAND.replace(" CRM","");
 document.title = BRAND;
 
 /* ---------- icons ---------- */
@@ -1168,7 +1396,7 @@ function renderNav(){
     {id:"office",label:"Office Use Only",icon:"db",kids:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["hierarchy","Access Control"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]]},
     {id:"reports",label:"Reports",icon:"chart",kids:[{group:"Major Reports",id:"rep-major",kids:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]]}]},
     {id:"waba",label:"WABA",icon:"chat",route:"waba"},
-    {id:"payments",label:"Payments",icon:"card",kids:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]},
+    {id:"payments",label:"Payments",icon:"card",kids:[["payments/customer","Customer payments"],["payments/balance","Account balance"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]},
     {id:"backup",label:"Backup",icon:"db",route:"backup",adminOnly:true},
     {id:"settings/category",label:"Category",icon:"sliders",route:"settings/category"},
     {id:"invoice",label:"Invoice & Quotations",icon:"doc",route:"invoice"}];
@@ -1210,7 +1438,7 @@ function short(v){return v>=1e7?(v/1e7).toFixed(1).replace(".0","")+"Cr":v>=1e5?
 function inRange(l){return l.date>=state.range.from&&l.date<=state.range.to;}
 function fmtDate(s){var p=String(s||"").slice(0,10).split("-");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:String(s||"");}
 function dmy(s){s=String(s==null?"":s);var m=s.match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);return m?m[3]+"-"+m[2]+"-"+m[1]+m[4]:s;}
-function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show");},2200);}
+function toast(m){var t=document.getElementById("toast");if(!t)return;t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){if(t)t.classList.remove("show");},2200);}
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 
 /* ---------- team filter (role hierarchy from User Management) ---------- */
@@ -1337,7 +1565,7 @@ function colState(key){
   return cso;
 }
 function leadRows(key,noSel){
-  var st=pageStages(key), q=state.q.trim().toLowerCase(), f=state.f, lr=getRange(key), sf=state.sf;
+  var st=pageStages(key), q=key==="Disbursed"?"":state.q.trim().toLowerCase(), f=state.f, lr=getRange(key), sf=state.sf;
   if(key==="Hold")st=["Hold","Rejected"]; /* Hold/Reject: one common list */
   var _cu0=userById(state.meUser), _hrOk0=!!hrUserKey(_cu0)||hierIsAdmin(_cu0);
   if(key==="Login"&&!noSel&&state.sel.length){var xst=STATUS.filter(function(x){return x[1]!=="Login"&&state.sel.indexOf(x[0])>-1;}).map(function(x){return x[1];});if(xst.length)st=st.concat(xst);}
@@ -1841,8 +2069,9 @@ function renderLeads(){
   var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><h1>'+title+'</h1></div><div class="tb">';
   h+='<div class="pw"><button class="btn dark" data-pop="status" aria-haspopup="true" aria-expanded="false"><span id="selLabel"></span> '+caret+'</button><div class="pop" id="pop-status" hidden><div class="pop-top"><button data-sel="all">Select all</button><button data-sel="reset">Reset all</button></div><div class="pop-list">'+
     opts.map(function(s){return '<label class="chk"><input type="checkbox" data-status="'+s+'"'+(state.sel.indexOf(s)>-1?" checked":"")+'>'+dotted(s)+s+'</label>';}).join("")+'</div></div></div>';
-  h+='<div class="searchbox pw"'+(key==="Login"||key==="Disbursed"||key==="pdd"?' hidden style="display:none"':'')+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
+  if(key!=="Disbursed")h+='<div class="searchbox pw"'+(key==="Login"||key==="pdd"?' hidden style="display:none"':'')+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
     [["name","Name"],["phone","Mobile"],["veh","Vehicle and number"],["lender","Lender"],["dealer","Dealer"]].map(function(x){return '<label class="chk"><input type="checkbox" data-sf="'+x[0]+'"'+(state.sf[x[0]]?" checked":"")+'>'+x[1]+'</label>';}).join("")+'</div></div>';
+  if(key==="Disbursed")h+='<button class="btn" type="button" data-copy-disb>Copy filtered leads</button>';
   if(key==="Close"&&pddDaysMode(key))h+=pddActs();
   if((key==="Audience"||key==="Login")&&canDo("Leads","Add lead"))h+='<button class="btn primary" data-addlead>'+ic("plusS")+' Add new lead</button>';
   h+='<div class="pw"><button class="btn" data-pop="add" aria-haspopup="true" aria-expanded="false">'+ic("plusS")+' Add '+caret+'</button><div class="pop r" id="pop-add" hidden>'+(canDo("Leads","Import leads")?'<button class="menu-item" '+(key==="pdd"?'data-importpdd':'data-importcsv')+'>Import Excel</button>':"")+'<button class="menu-item" data-fpdl>Export Excel</button></div></div><input type="file" id="csvIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="pddIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="wbIn" accept=".xlsx,.xls" hidden>';
@@ -2084,7 +2313,7 @@ function renderTable(){try{fpSync();}catch(_e){}
   var cs=colState(key), vis=pageCols(key).filter(function(c){return cs[c[0]];});
   var nf=Object.keys(state.f).filter(function(k){return state.f[k]!=="";}).length;
   pddSyncDrops();var pss=document.getElementById("pddStatusSel");if(pss)pss.value=state.sel.length===1?state.sel[0]:(state.sel.length>1?"multi":"");
-  document.getElementById("selLabel").textContent=state.sel.length?state.sel.length+" selected":"Select status";
+  var selLbl=document.getElementById("selLabel");if(selLbl)selLbl.textContent=state.sel.length?state.sel.length+" selected":"Select status";
   var fbl=document.getElementById("fpLabel");if(fbl)fbl.textContent=nf?"Filter ("+nf+")":"Filter";
   var nte=document.getElementById("note"),rg=getRange(key);if(nte)nte.textContent=pddDaysMode(key)?"** Showing: "+pddDaysText()+". Days are counted from the disbursement date to today.":"** Showing "+(state.rlabel[key]?state.rlabel[key]+", ":"")+"records from "+fmtDate(rg.from)+" to "+fmtDate(rg.to)+(key==="Audience"&&!state.lrangeBy[key]?". All records are shown by default; use the Filter dates to narrow this.":". The last 30 days are shown by default"+(({Login:1,Disbursed:1})[key]?".":"; use the calendar to change this."));
   var sortable={ts:1,name:1,status:1,owner:1};
@@ -3115,6 +3344,7 @@ function dsbRowParts(l){
     idv:ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv),"num"]),
     ins:ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
     pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
+    hold:ldRow(["hold","Hold Payment",dsbHas(nd.hold)?nd.hold:"",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     totalLoan:ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
@@ -3124,7 +3354,7 @@ function dsbRowParts(l){
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.net+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
+function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.hold+P.net+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
   return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"]);
@@ -3170,7 +3400,7 @@ function payReadHtml(l){
   /* Calculation breakdown intentionally omitted here; amounts remain in Lead Details and sharing. */
   h+='<h4 class="pr-h">Payments</h4>';
   if(s.list.length){
-    h+='<div class="tscroll"><table class="pr-tbl"><thead><tr><th>Date</th><th>Type</th><th>Notes</th><th class="r">Amount</th></tr></thead><tbody>'+
+    h+='<div class="tscroll"><table class="pr-tbl"><thead><tr><th>Date</th><th>Type</th><th>Notes</th><th class="r">Amount</th><th>Action</th></tr></thead><tbody>'+
       s.list.map(function(e){return '<tr><td>'+dd(e.date)+'</td><td>'+esc(e.type)+'</td><td>'+(e.note?esc(e.note):"\u2014")+'</td><td class="r">'+esc(money(e.amt))+'</td></tr>';}).join("")+
       '</tbody><tfoot><tr><th colspan="3">Total paid</th><th class="r">'+esc(money(s.paid))+'</th></tr></tfoot></table></div>';
   }else h+='<p class="note">No payments have been entered in Customer payments yet.</p>';
@@ -3311,6 +3541,14 @@ function rtoFilesHtml(by,names){
     list.map(function(l){return '<tr><td><button type="button" class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.phone||"")+'</td><td>'+esc(l.reg||"—")+'</td><td>'+esc(rtoPersonOf(l))+'</td><td>'+esc(l.lender||"—")+'</td><td>'+esc(l.owner||"—")+'</td><td>'+esc(pddSt(l))+'</td><td>'+esc(money(l.amount))+'</td></tr>';}).join("")+'</tbody></table></div>';
 }
 document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-copy-disb]"):null;if(!b)return;
+  var rs=leadRows("Disbursed"),head=["Date","Name","Mobile","Product","Vehicle","Loan Amount","Status","Lead Owner"],rows=[head];
+  rs.forEach(function(l){rows.push([String(l.ts||l.date||"").slice(0,10),l.name||"",l.phone||"",l.product||"",((l.vehicle||"")+" "+(l.reg||"")).trim(),lpNum(l.amount),l.status||"",l.owner||""]);});
+  var txt=rows.map(function(r){return r.join("\t");}).join("\n");
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(_){}ta.remove();toast(ok?"Filtered disbursement leads copied":"Could not copy leads");}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){toast(rs.length+" filtered leads copied");},fallback);else fallback();
+});
+document.addEventListener("click",function(e){
   var t=e.target&&e.target.closest?e.target.closest("[data-rtopick],[data-rtoclose]"):null;if(!t)return;
   state.rtoOpen=t.hasAttribute("data-rtoclose")?null:{p:t.getAttribute("data-rtopick"),k:t.getAttribute("data-rtokind")};
   var b=document.getElementById("rtoSum");if(b)b.innerHTML=rtoSumHtml();
@@ -3338,6 +3576,7 @@ function pddDetHtml(l){
   var dsbBox='<h4 class="nd-sub">Disbursement details <small class="pv-tag">Filled in Disbursement Business</small></h4><div class="pv-ro">'+
     ro("Loan Amount",lpNum(l.amount)>0?money(lpNum(l.amount)):"")+
     ro("Processing Fees",dsbHas(nd.pf)?money(dsbNum(nd.pf)):"")+
+    ro("Hold Payment",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"")+
     ro("Loan Suraksha",dsbHas(nd.ls)?money(dsbNum(nd.ls)):"")+
     ro("RTO charges",money(lpNum(lpPddAmount(l,"RTO charges"))))+
     ro("Challan Charges",money(lpNum(lpPddAmount(l,"Challan charges"))))+
@@ -3383,6 +3622,8 @@ function pddCtrlWire(l,v){
 }
 function pddDetWire(l,v){
   var b=v.querySelector("#pdSave");if(!b)return;
+  var pddUser=userById(state.meUser),pddLockAttrs=(!pddUser||hierIsAdmin(pddUser))?[]:(hierGet(hierarchyFirst(pddUser.name)).lockAttrs||[]),pddRtoLocked=Array.isArray(pddLockAttrs)&&pddLockAttrs.indexOf("rto")>-1;
+  if(pddRtoLocked){var pddRtoInput=v.querySelector('[data-pd="rto"]');if(pddRtoInput){pddRtoInput.disabled=true;pddRtoInput.title="RTO charges editing is disabled by Admin";pddRtoInput.setAttribute("aria-disabled","true");}}
   function raw(k){var e=v.querySelector('[data-pd="'+k+'"]');return e?e.value.trim():"";}
   v.querySelectorAll("[data-pdsel]").forEach(function(sl){sl.onchange=function(){
     var k=sl.getAttribute("data-pdsel"),inp=v.querySelector('[data-pd="'+k+'"]'),list=k==="auth"?RTO_AUTH:RTO_PERSONS;if(!inp)return;
@@ -3397,8 +3638,8 @@ function pddDetWire(l,v){
     var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
     var remEl=v.querySelector("[data-pdrem]"),remTx=remEl?remEl.value.trim():"";
     if(remTx){l.hist.unshift({ts:stamp(),text:remTx,type:"note"});addRemark(l,remTx);}
-    x.nd=Object.assign({},x.nd||{},{rto:raw("rto"),oth:raw("oth"),ch:raw("ch"),rcCharges:(pddOnlyUser(userById(state.meUser))?raw("rcCharges"):(x.nd||{}).rcCharges)});
-    var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";dsbSyncNet(l);
+    x.nd=Object.assign({},x.nd||{},{rto:(pddRtoLocked?(x.nd||{}).rto:raw("rto")),oth:raw("oth"),ch:raw("ch"),rcCharges:(pddOnlyUser(userById(state.meUser))?raw("rcCharges"):(x.nd||{}).rcCharges)});
+    if(!pddRtoLocked){var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";}dsbSyncNet(l);
     l.hist.unshift({ts:stamp(),text:"PDD details saved (RTO authority "+(x.rtoAuth||"—")+", RTO person "+(x.rtoWork||"—")+")",type:"system"});
     var tSel=v.querySelector("#pddType"),sSel=v.querySelector("#pddStage"),pddChg=false;
     if(tSel&&sSel&&(inPddCtx(l)||(state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat))){
@@ -3416,8 +3657,9 @@ function ndWire(l,v){
   function num(k){var n=parseFloat(raw(k));return isNaN(n)?0:n;}
   function upd(){var ded=num("pf")+num("ls")+num("ch")+num("rto")+num("oth"),net=num("loan")-ded,e=document.getElementById("ndNet");
     var paid=num("p1")+num("p2")+num("p3"),bal=net-paid,b=document.getElementById("ndBal");
-    document.getElementById("ndDed").textContent=money(ded);e.textContent=money(net);e.classList.toggle("neg",net<0);
-    document.getElementById("ndPaid").textContent=money(paid);b.textContent=money(bal);b.classList.toggle("neg",bal<0);}
+    var dedEl=document.getElementById("ndDed"),paidEl=document.getElementById("ndPaid");
+    if(dedEl)dedEl.textContent=money(ded);if(e){e.textContent=money(net);e.classList.toggle("neg",net<0);}
+    if(paidEl)paidEl.textContent=money(paid);if(b){b.textContent=money(bal);b.classList.toggle("neg",bal<0);}}
   box.querySelectorAll("[data-nd]").forEach(function(e){e.oninput=upd;});upd();
   box.querySelector("[data-ndsave]").onclick=function(){
     var ks=["loan","pf","ls","ch","rto","oth","p1","p2","p3","hold"];
@@ -3472,6 +3714,17 @@ function ldSave(l,k,val,q){
     if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("Loan Suraksha must be a valid amount");return false;}
     var dls=ldx(l);state.ldEdit=null;var ols=(dls.nd||{}).ls;
     if(String(ols==null?"":ols)!==val){dls.nd=Object.assign({},dls.nd||{},{ls:val});dsbSyncNet(l);l.hist.unshift({ts:stamp(),text:"Loan Suraksha updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});toast("Saved");}
+    rl();return;
+  }
+  if(k==="hold"){
+    if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("Hold payment must be a valid amount");return false;}
+    var dh=ldx(l),oldHold=(dh.nd||{}).hold;
+    state.ldEdit=null;
+    if(String(oldHold==null?"":oldHold)!==val){
+      dh.nd=Object.assign({},dh.nd||{},{hold:val});
+      l.hist.unshift({ts:stamp(),text:"Hold Payment updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});
+      saveLeads();toast("Saved");
+    }
     rl();return;
   }
   if(k==="idv"||k==="insExp"||k==="pf"||k==="disbDate"){
@@ -3578,6 +3831,7 @@ function renderDisbLead(l){
     var nd=x.nd||{},nb=dsbNetBase(l),nc=dsbNetVal(l);
     return sm("Loan Suraksha",dsbHas(nd.ls)?esc(money(dsbNum(nd.ls))):"—")+
       sm("Processing Fee",dsbHas(nd.pf)?esc(money(dsbNum(nd.pf))):"—")+
+      sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
       sm("RTO Charges",esc(money(lpNum(lpPddAmount(l,"RTO charges")))))+
       sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
       sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))))+
@@ -3585,7 +3839,7 @@ function renderDisbLead(l){
       sm("Net Disbursement to Client",nc===null?"—":esc(money(nc)));
   })():"";
   var pddV=inPddCtx(l); /* PDD: Lead Details and Additional Details are merged; the payment calculator gets its own Payment Details tab */
-  var pdetOn=pddV||(state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat); /* PDD Details + Payment Details: PDD Status, Closed and Disbursement Business */
+  var pdetOn=(!!state.ldPay&&String(state.listRoute||"").indexOf("payments")===0&&l.stage==="Disbursed")||pddV||(state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat); /* PDD Details + Payment Details: PDD Status, Closed and Disbursement Business */
   var onPay=pdetOn&&(state.ldTab==="paydet"||(state.ldTab==="pdet"&&pddViewOnly(l))); /* Payment Details tab is view only: no Edit, no print/download */
   var dsbHide=true; /* all stages: no follow-up/remarks/lead source in the summary box */
   var editBar=onPay?'':state.ldBox?'<button class="btn primary" data-ldboxsave>Save</button><button class="btn" data-ldboxcancel>Cancel</button>':'<button class="btn" data-ldbox aria-label="Edit lead" title="Edit lead">'+ldi("pencil")+' Edit</button>';
@@ -3608,7 +3862,7 @@ function renderDisbLead(l){
    '</dl><div class="ld-ico">'+ldBtn('data-ldquickfu','Add follow-up','plus')+(onPay?'':ldBtn('data-ldshare','Share details on WhatsApp','share')+ldBtn('data-ldprint','Print or save as PDF','file'))+'</div></section></div>';
   var payV=!!state.ldPay&&String(state.listRoute||"").indexOf("payments")===0&&l.stage==="Disbursed";
   var dsbV=(state.leadCtx==="Disbursed"||state.leadCtx==="pdd"||state.leadCtx==="Close")&&l.stage==="Disbursed"&&!l.cat; /* same lead details in Disbursement Business, PDD Status and Closed */
-  var tabs=payV?[["pview","Customer Payments"],["details","Lead Details"],["followups","Follow up"],["docs","Documents"]]:(pdetOn?[["details","Lead Details"],["pdet","PDD Details"],["paydet","Payment Details"],["followups","Follow up"],["docs","Documents"]]:[["details","Lead Details"],["followups","Follow up"],["docs","Documents"]]);
+  var tabs=payV?[["pview","Customer Payments"],["details","Lead Details"],["pdet","PDD Details"],["followups","Follow up"],["docs","Documents"]]:(pdetOn?[["details","Lead Details"],["pdet","PDD Details"],["paydet","Payment Details"],["followups","Follow up"],["docs","Documents"]]:[["details","Lead Details"],["followups","Follow up"],["docs","Documents"]]);
   if(!tabs.some(function(t){return t[0]===state.ldTab;}))state.ldTab="details";
   h+='<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" aria-selected="'+(state.ldTab===t[0])+'" data-ldtab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div><div class="ld-body">';
   if(state.ldTab==="details"||state.ldTab==="more"){
@@ -3656,6 +3910,7 @@ function renderDisbLead(l){
           P.ls,
           P.loan,
           P.pf,
+          P.hold,
           '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),dsbAdminEd()]),
           ldRow(["ch","Challan Charges",(lpPddAmount(l,"Challan charges")==null?"":String(lpPddAmount(l,"Challan charges"))),money(lpNum(lpPddAmount(l,"Challan charges"))),dsbAdminEd()]),
@@ -4178,6 +4433,18 @@ function saveUsers(){
   try{localStorage.setItem(USERS_KEY,JSON.stringify(pl));}catch(e){}
   try{hierLoad().__users=pl;hierSave();}catch(e){} /* shared database: other devices receive the user list too */
 }
+function crmFixEmailUsers(){
+  var ch=false;
+  (users||[]).forEach(function(u){
+    if(String(u.name||"").indexOf("@")<1)return;
+    var nn=hierEmailName(u.name);if(!nn||nn===u.name)return;
+    if(users.some(function(x){return x!==u&&String(x.name||"").toLowerCase()===nn.toLowerCase();}))return;
+    var old=u.name;u.loginName=u.loginName||old;if(!u.email)u.email=old;u.name=nn;
+    var oi=owners.indexOf(old);if(oi>-1)owners[oi]=nn;else if(owners.indexOf(nn)<0&&u.roleId){var r=roles.filter(function(x){return x.id===u.roleId;})[0];if(r&&r.owner)owners.push(nn);}
+    ch=true;
+  });
+  return ch;
+}
 function uKey(n){return String(n||"").toLowerCase().replace(/\s+/g," ").trim();}
 /* replace=true: take the saved list as is. Otherwise MERGE the list from the shared database with this browser's users,
    so a stale copy from another device can never wipe out a newly added user. Removed users are remembered in "gone". */
@@ -4197,7 +4464,7 @@ function adoptUsers(j,replace){
       out.push(c);extra++;
     });
   }
-  users=out;userNext=Math.max(+j.next||0,Math.max.apply(null,users.map(function(u){return u.id;}))+1);
+  users=out;try{crmFixEmailUsers();}catch(e){}userNext=Math.max(+j.next||0,Math.max.apply(null,users.map(function(u){return u.id;}))+1);
   try{localStorage.setItem(USERS_KEY,JSON.stringify({users:users,next:userNext,gone:usersGone}));}catch(e){}
   return extra?"push":true;
 }
@@ -4211,6 +4478,15 @@ function adoptUsers(j,replace){
   users.push({id:userNext++,name:sd.name,email:"",roleId:sd.roleId,active:true,verified:true});
   var r=roles.filter(function(x){return x.id===sd.roleId;})[0];if(r&&r.owner&&owners.indexOf(sd.name)<0)owners.push(sd.name);
 });})(); 
+/* Sapna Jindal must always be in the user list (her old id 9 keeps "Sapna Team" linked). If she is missing she is added back with the Team Leader role; Admin can change it in User Management. */
+(function(){
+  if(users.some(function(u){return hierarchyFirst(u.name)==="sapna";}))return;
+  usersGone=usersGone.filter(function(g){return g!=="sapna jindal"&&g!=="sapna";});
+  var id=users.some(function(u){return u.id===9;})?userNext++:9;
+  users.push({id:id,name:"Sapna Jindal",email:"sapna.jindal@example.com",roleId:3,active:true,verified:true,ownOnly:false});
+  if(owners.indexOf("Sapna Jindal")<0)owners.push("Sapna Jindal");
+  try{localStorage.setItem(USERS_KEY,JSON.stringify({users:users,next:userNext,gone:usersGone}));}catch(e){}
+})();
 /* Rajinder and Kiran get their own menu permissions; other users on the same
    Relationship Manager role are not affected. */
 (function(){
@@ -4406,11 +4682,10 @@ function showLogin(msg){
   if(window.CRM_RESTORING&&!msg){document.body.classList.add("locked");return;} /* a saved session is being restored: no login flash */
   document.body.classList.add("locked");
   document.getElementById("login").hidden=false;
-  document.getElementById("loginBrand").textContent=document.getElementById("brandName").textContent;
-  document.getElementById("loginErr").textContent=msg||"";
-  var pwEl=document.getElementById("loginPass");if(pwEl)pwEl.value="";var i=document.getElementById("loginEmail");i.value="";setTimeout(function(){i.focus();},0);
+  var lb=document.getElementById("loginBrand"),bn=document.getElementById("brandName"),le=document.getElementById("loginErr");if(lb)lb.textContent=bn?bn.textContent:BRAND.replace(" CRM","");if(le)le.textContent=msg||"";
+  var pwEl=document.getElementById("loginPass");if(pwEl)pwEl.value="";var i=document.getElementById("loginEmail");if(i){i.value="";setTimeout(function(){i.focus();},0);}
 }
-function loginErr(m){window.CRM_RESTORING=false;document.getElementById("login").hidden=false;document.getElementById("loginErr").textContent=m;document.getElementById("loginEmail").focus();return false;}
+function loginErr(m){window.CRM_RESTORING=false;var l=document.getElementById("login"),e=document.getElementById("loginErr"),i=document.getElementById("loginEmail");if(l)l.hidden=false;if(e)e.textContent=m;if(i)i.focus();return false;}
 var LOGIN_PW="";
 function doLogin(nm,pw){
   nm=String(nm||"").trim().toLowerCase().replace(/\s+/g," ");
@@ -5488,7 +5763,7 @@ function openPayInList(dealer){
   m.querySelectorAll("[data-pidel]").forEach(function(b){b.onclick=function(){var id=+b.getAttribute("data-pidel"),p=state.payIns.filter(function(x){return x.id===id;})[0];if(!p)return;p.status="void";p.voidedBy=whoAmI();p.voidedAtText=stamp();piSave();closeAll();renderPayments();toast("Pay in cancelled");};});
 }
 
-state.lp={q:"",lead:0,ft:"",fc:"",fq:"",cq:"",calc:0,cf:{q:"",lender:"",dealer:"",stage:"",pay:"",hold:""}};
+state.lp={q:"",lead:0,ft:"",fc:"",fq:"",cq:"",calc:0,cf:{q:"",month:ymd(TODAY).slice(0,7),group:"owner"}};
 function lpType(e){return e.type||(e.dealer?"dealer":e.from?"lender":"");}
 function lpTypeName(e){var t=lpType(e),m=LP_TYPES.filter(function(x){return x[0]===t;})[0];return m?m[1]:"Payment";}
 function lpParty(l,e){var t=lpType(e);return e.party||(t==="dealer"?e.dealer:t==="lender"?e.from:t==="customer"?l.name:"")||"—";}
@@ -5523,161 +5798,317 @@ function lpNet(l){
   var live=(l.stage==="Disbursed")?dsbNetVal(l):null; /* always worked out fresh from the figures, so it can never be stale */
   if(live!==null)return live;
   if(x.net!==undefined&&String(x.net).trim()!=="")return lpNum(x.net);
-  if(["pf","ls","ch","rto","oth"].some(function(k){return nd[k]!==undefined&&String(nd[k]).trim()!=="";}))return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(nd.ch)+lpNum(nd.rto)+lpNum(nd.oth));
+  /* If the saved net field is absent, calculate it from the loan amount and all known deductions.
+     Missing deduction fields count as zero so the customer balance does not remain blank. */
+  if(lpNum(l.amount)>0)return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges")));
   return null;
 }
 /* Customer payments 1-6: each has a type, amount, date and note. Falls back to the old Payment 1-3 fields until a client's payments are saved here. */
-var CP_TYPES=["Partial payment","Full payment","Other"];
+var CP_TYPES=["Partial payment","Full payment"];
 function cpList(l){var x=ldx(l);return Array.isArray(x.cpay)?x.cpay:null;}
 function cpPaid(l){var c=cpList(l),t=0;if(c){c.forEach(function(e){t+=lpNum(e&&e.amt);});return t;}var nd=ldx(l).nd||{};return lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);}
-function lpCustRows(includePaid){
+function lpCustRows(includePaid,ignoreStatus){
   var f=state.lp.cf,q=(f.q||"").toLowerCase(),out=[];
   leads.forEach(function(l){
     if(l.stage!=="Disbursed"||l.cat)return;
     var pdd=inPddNow(l),net=lpNet(l),paid=0,hold=0;
+    var entryDate=String(l.ts||l.date||"").slice(0,10);
+    if(f.month&&f.month!=="all"&&entryDate.slice(0,7)!==f.month)return;
+    
     lpPays(l).forEach(function(e){if(lpType(e)==="customer"){paid+=lpNum(e.amt);hold+=lpNum(e.hold);}});
     var nd0=ldx(l).nd||{};hold+=lpNum(nd0.hold);paid+=cpPaid(l);
     var r=lpNum(lpPddAmount(l,"RTO charges")),c=lpNum(lpPddAmount(l,"Challan charges")),o=lpNum(lpPddAmount(l,"Other charges"));
-    var bal=net===null?null:Math.max(0,net-paid);
+    var bal=net===null?null:net-paid;
     var ps=paid<=0?"Pending":(bal!==null&&bal<=0?"Paid":"Part paid");
-    if(q&&[l.name,l.phone,l.reg,l.dealer,l.lender].join(" ").toLowerCase().indexOf(q)<0)return;
-    if(f.lender&&l.lender!==f.lender)return;
-    if(f.dealer&&l.dealer!==f.dealer)return;
-    if(f.stage==="approved"&&pdd)return;
-    if(f.stage==="pdd"&&!pdd)return;
-    if(f.pay&&ps!==f.pay)return;
+    if(q&&[l.name,l.phone,l.reg,l.dealer,l.lender,l.owner,ldx(l).caseBooked].join(" ").toLowerCase().indexOf(q)<0)return;
+    var stPick=Object.keys(f.stSel||{}).filter(function(k){return f.stSel[k];});
+    if(!ignoreStatus&&stPick.length&&stPick.indexOf(String(l.status||""))<0)return;
     if(!includePaid&&ps==="Paid")return;
-    if(f.hold==="yes"&&hold<=0)return;
     out.push({l:l,pdd:pdd,net:net,netD:net===null?null:net+r+c+o,bankDiff:net===null?null:lpNum(l.amount)-(net+r+c+o),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps});
   });
   out.sort(function(a,b){return String(a.l.ts||"")<String(b.l.ts||"")?1:-1;});
   return out;
 }
 function lpEntry(l){var t=String(l.ts||l.date||""),d=t.slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return "—";return esc(fmtDate(d))+(t.length>10?'<br><small class="note">'+esc(t.slice(11,16))+'</small>':'');}
+/* Per-file amounts for the group report: same formulas as the KPI cards on top of Customer payments */
+function cpFileAmts(r){
+  function sum(a){return a.reduce(function(t,e){return t+lpNum(e&&e.amt);},0);}
+  var x=ldx(r.l),cp=Array.isArray(x.cpay)?x.cpay:[],nd=x.nd||{},n=lpNet(r.l);
+  var p=cp.length?sum(cp.filter(function(e){return e&&e.type!=="From bank";})):lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);
+  var b=Array.isArray(x.bankReceipts)?sum(x.bankReceipts):lpNum(x.bank&&x.bank.amt);
+  if(!b)b=sum(cp.filter(function(e){return e&&e.type==="From bank";}));
+  return {bk:b,net:n===null?0:n,hasNet:n!==null,diff:n===null?0:b-n,paid:p,bal:n===null?0:n-p};
+}
+function cpSigned(v){return (v>0?"+":v<0?"\u2212":"")+money(Math.abs(v));}
+function cpGroupKey(l,group){return group==="owner"?(l.owner||"Unassigned"):group==="dealer"?(l.dealer||"Unassigned"):group==="lender"?(l.lender||"Unassigned"):(ldx(l).caseBooked||"Not set");}
+/* Excel: every group (lead owner / dealer / lender / case booked in) with its files underneath and a total line */
+function cpGroupExcelRows(){
+  var group=state.lp.cf.group||"owner",gLabel=group==="owner"?"Lead owner":group==="dealer"?"Dealer":group==="lender"?"Lender":"Case booked in";
+  var rows=[[gLabel,"Files","Net received from bank","Net disbursement to client","Difference","Paid to customer","Balance to pay"]];
+  var g={},order=[];
+  lpCustRows(true).forEach(function(r){var k=cpGroupKey(r.l,group);if(!g[k]){g[k]=[];order.push(k);}g[k].push(r);});
+  order.sort(function(a,b){function t(k){return g[k].reduce(function(s,r){return s+lpNum(r.l.amount);},0);}return t(b)-t(a);});
+  var G={n:0,bk:0,net:0,df:0,pc:0,bp:0};
+  order.forEach(function(k){
+    var T={n:0,bk:0,net:0,df:0,pc:0,bp:0};
+    g[k].forEach(function(r){var a=cpFileAmts(r);T.n++;T.bk+=a.bk;T.net+=a.net;T.df+=a.diff;T.pc+=a.paid;T.bp+=a.bal;});
+    rows.push([k,T.n,T.bk,T.net,T.df,T.pc,T.bp]);
+    g[k].forEach(function(r){var a=cpFileAmts(r);rows.push(["    "+r.l.name,1,a.bk,a.hasNet?a.net:"",a.hasNet?a.diff:"",a.paid,a.hasNet?a.bal:""]);});
+    Object.keys(G).forEach(function(z){G[z]+=T[z];});
+  });
+  rows.push(["TOTAL",G.n,G.bk,G.net,G.df,G.pc,G.bp]);
+  return rows;
+}
+function cpStDropHtml(f){
+  var stList=["Advance Disbursement","Disburse"],stSel=f.stSel||{},stN=stList.filter(function(k){return stSel[k];}).length;
+  return '<div class="cp-st-wrap"><button type="button" class="btn" id="cfStBtn" aria-expanded="'+(!!f.stOpen)+'">'+(stN?'Status ('+stN+')':'Select status')+' \u25be</button><div class="cp-st-pop" id="cfStPop"'+(f.stOpen?'':' hidden')+'>'+stList.map(function(k){return '<label class="chk"><input type="checkbox" data-cpst="'+esc(k)+'"'+(stSel[k]?' checked':'')+'>'+esc(k)+'</label>';}).join('')+'</div></div>';
+}
+var cpSearchT;
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest?ev.target.closest("#cfCsv"):null;if(!b)return;ev.preventDefault();ev.stopPropagation();cpExportExcel();},true);
+function cpCopyDialog(rows,name){
+  var old=document.getElementById("cpCopyDlg");if(old)old.remove();
+  var tsv=rows.map(function(r){return r.map(function(c){return String(c==null?"":c).replace(/[\t\r\n]+/g," ");}).join("\t");}).join("\n");
+  var d=document.createElement("div");d.id="cpCopyDlg";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML='<div style="background:#fff;color:#1a1a1a;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><b style="font-size:15px">Download did not start?</b><p style="margin:8px 0 12px;font-size:13px;line-height:1.5">This page is open inside a preview window, and the browser can block file downloads there. Click <b>Copy for Excel</b>, then open Excel and press Ctrl+V. Or open <b>index.html</b> directly in Chrome or Edge and press Download Excel again.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="cpCopyClose">Close</button><button class="btn primary" id="cpCopyBtn">Copy for Excel</button></div></div>';
+  document.body.appendChild(d);
+  document.getElementById("cpCopyClose").onclick=function(){d.remove();};
+  document.getElementById("cpCopyBtn").onclick=function(){
+    var ok=false,ta=document.createElement("textarea");ta.value=tsv;ta.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand("copy");}catch(e){}ta.remove();
+    if(ok){toast("Copied. Paste into Excel with Ctrl+V");d.remove();}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv).then(function(){toast("Copied. Paste into Excel with Ctrl+V");d.remove();},function(){toast("Copy was blocked. Open index.html directly in Chrome or Edge");});}
+    else toast("Copy was blocked. Open index.html directly in Chrome or Edge");
+  };
+}
+function cpExportExcel(){
+  var canDl=false;try{canDl=!!(canDownloadLeadCategory()||hierCan("x"));}catch(e){}
+  if(!canDl){toast("You do not have download permission. Ask Admin");return;}
+  function allowDl(fn){window.CRM_ALLOW_DL=true;try{fn();}finally{window.CRM_ALLOW_DL=false;}} /* this export is permitted for this user, so the Admin-only download guard lets it through */
+  var rows;try{rows=cpGroupExcelRows();}catch(e){toast("Could not build the report: "+e.message);return;}
+  var name="customer-payments-by-"+(state.lp.cf.group||"owner")+"-"+ymd(TODAY);
+  var embedded=false;try{embedded=window.self!==window.top;}catch(e){embedded=true;}
+  function done(){if(embedded)cpCopyDialog(rows,name);}
+  function csvFallback(){var blob=new Blob([csvText(rows)],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+".csv";document.body.appendChild(a);allowDl(function(){a.click();});setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);toast("Downloaded as CSV file (opens in Excel)");done();}
+  function xl(){try{var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=rows[0].map(function(h,k){return {wch:k===0?34:k===1?8:24};});XLSX.utils.book_append_sheet(wb,ws,"Customer payments");var out=XLSX.write(wb,{bookType:"xlsx",type:"array"}),blob=new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+".xlsx";document.body.appendChild(a);allowDl(function(){a.click();});setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);toast("Excel download started");done();}catch(e){csvFallback();}}
+  if(window.XLSX){xl();return;}
+  toast("Preparing Excel file...");
+  var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=function(){if(window.XLSX)xl();else csvFallback();};sc.onerror=csvFallback;document.head.appendChild(sc);
+}
+function cpKpiHtml(rows){
+  var bk=0,net=0,diff=0,paid=0,bal=0;
+  function sum(a){return a.reduce(function(t,e){return t+lpNum(e&&e.amt);},0);}
+  rows.forEach(function(r){
+    var x=ldx(r.l),cp=Array.isArray(x.cpay)?x.cpay:[],nd=x.nd||{},n=lpNet(r.l);
+    var p=cp.length?sum(cp.filter(function(e){return e&&e.type!=="From bank";})):lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);
+    var b=Array.isArray(x.bankReceipts)?sum(x.bankReceipts):lpNum(x.bank&&x.bank.amt);
+    if(!b)b=sum(cp.filter(function(e){return e&&e.type==="From bank";}));
+    bk+=b;paid+=p;if(n!==null){net+=n;diff+=b-n;bal+=n-p;}
+  });
+  function k(t,l,c){return '<div class="kpi'+(c||'')+'"><b'+(l==="Difference"&&diff<0?' class="neg"':'')+'>'+t+'</b><span>'+l+'</span></div>';}
+  return '<div class="pv-kpis cp-all-kpis" style="margin:10px 0">'+k(esc(money(bk)),"Net received from bank")+k(esc(money(net)),"Net disbursement to client")+k((diff>0?"+":diff<0?"\u2212":"")+esc(money(Math.abs(diff))),"Difference")+k(esc(money(paid)),"Paid to customer")+k(esc(money(bal)),"Balance to pay"," kpi-bal")+'</div>';
+}
 function lpDuesHtml(){
-  var f=state.lp.cf,rows=lpCustRows(),allRows=lpCustRows(true);
+  var f=state.lp.cf,rows=lpCustRows(true),allRows=lpCustRows(true,true);
   var lenders={},dealers={};
   leads.forEach(function(l){if(l.stage==="Disbursed"&&!l.cat){if(l.lender)lenders[l.lender]=1;if(l.dealer)dealers[l.dealer]=1;}});
-  function TZ(){return {loan:0,loanN:0,pf:0,pfN:0,ls:0,lsN:0,r:0,rN:0,c:0,cN:0,o:0,oN:0,net:0,netN:0,netD:0,ch:0,chN:0,paid:0,paidN:0,hold:0,bal:0,balN:0};}
-  function acc(T,list){list.forEach(function(r){var nd9=ldx(r.l).nd||{},pf9=lpNum(nd9.pf),ls9=lpNum(nd9.ls);T.loan+=lpNum(r.l.amount);if(lpNum(r.l.amount)>0)T.loanN++;T.pf+=pf9;if(pf9>0)T.pfN++;T.ls+=ls9;if(ls9>0)T.lsN++;T.r+=r.r;if(r.r>0)T.rN++;T.c+=r.c;if(r.c>0)T.cN++;T.o+=r.o;if(r.o>0)T.oN++;if(r.net!==null){T.net+=r.net;T.netD+=r.netD;T.netN++;}T.ch+=r.ch;if(r.ch>0)T.chN++;T.paid+=r.paid;if(r.paid>0)T.paidN++;T.hold+=r.hold;if(r.bal!==null){T.bal+=r.bal;if(r.bal>0)T.balN++;}});}
-  var T=TZ();acc(T,allRows);var T2=TZ();acc(T2,rows);
   function m(v){return esc(money(v));}
-  function card(l,amt,n){return '<div class="sum-card"><span class="sum-label">'+l+'</span><b>'+money(amt)+'</b><span class="sum-files">'+n+' file'+(n===1?"":"s")+'</span></div>';}
-  var cards='<div class="sumbar">'+card("Loan amount",T.loan,T.loanN)+card("Net disbursement from bank",T.netD,T.netN)+card("Net disbursement to client",T.net,T.netN)+card("Paid to customers",T.paid,T.paidN)+card("Balance to pay",T.bal,T.balN)+'</div>';
-  var filt='<div class="tb pfilt" style="margin:8px 0 12px;flex-wrap:wrap"><input id="cf_q" type="search" placeholder="Search name, mobile, vehicle no., dealer, lender" value="'+esc(f.q)+'" aria-label="Search customers">'+
-    '<select id="cf_stage" aria-label="Stage">'+lpOpt([["approved","Login disbursement"],["pdd","PDD status (Disburse)"]],f.stage,"All stages")+'</select>'+
-    '<select id="cf_lender" aria-label="Lender">'+lpOpt(Object.keys(lenders).sort(),f.lender,"All lenders")+'</select>'+
-    '<select id="cf_dealer" aria-label="Dealer">'+lpOpt(Object.keys(dealers).sort(),f.dealer,"All dealers")+'</select>'+
-    '<select id="cf_pay" aria-label="Payment status">'+lpOpt(["Pending","Part paid"],f.pay,"All payment status")+'</select>'+
-    '<button class="btn" id="cfClear">Clear</button><button class="btn" id="cfCsv">Download Excel</button></div>';
-  var tbl=rows.length?'<div class="tscroll"><table class="pm-tbl" style="min-width:1350px"><thead><tr><th>Date</th><th>Client name</th><th>Vehicle model</th><th>Vehicle number</th><th>Lender</th><th>Loan amount</th><th>Net disbursement from bank</th><th>Difference with bank</th><th>PDD charges</th><th>Net after PDD</th><th>Total paid</th><th>Balance</th><th>Status</th></tr></thead><tbody>'+
-    rows.slice(0,200).map(function(r){var l=r.l,n=esc(l.name);return '<tr><td>'+lpEntry(l)+'</td><td><button class="name-link" data-cpay="'+l.id+'" title="Open payments">'+n+'</button></td><td>'+esc(l.vehicle||"—")+'</td><td>'+esc(l.reg||"—")+'</td><td>'+esc(l.lender||"—")+'</td><td>'+m(lpNum(l.amount))+'</td><td>'+(r.netD===null?"—":m(r.netD))+'</td><td>'+(r.bankDiff===null?"—":m(r.bankDiff))+'</td><td>'+m(r.ch)+'</td><td>'+(r.net===null?"—":m(r.net))+'</td><td>'+m(r.paid)+'</td><td>'+(r.bal===null?"—":m(r.bal))+'</td><td>'+r.ps+'</td></tr>';}).join("")+
-    '</tbody><tfoot><tr><th colspan="5">Total ('+rows.length+')</th><th>'+m(T2.loan)+'</th><th>'+m(T2.netD)+'</th><th>'+m(T2.loan-T2.netD)+'</th><th>'+m(T2.ch)+'</th><th>'+m(T2.net)+'</th><th>'+m(T2.paid)+'</th><th>'+m(T2.bal)+'</th><th></th></tr></tfoot></table></div>'+(rows.length>200?'<p class="note">Showing the first 200. Use the filters to narrow the list.</p>':''):
-    '<p class="note">No files match. Files appear here once they move from Login business to Login disbursement or PDD status.</p>';
-  return cards+'<section class="nd-card" aria-label="Customer leads"><h3 class="nd-h">Customer payments</h3>'+filt+tbl+'<p class="note">Net disbursement to client = Net disbursement from bank − RTO, Challan and Other charges. Difference with bank = Loan amount − Net disbursement from bank (what the bank deducted). Fully paid files move to Dealer payments → Closure. Click a client name to open Payments 1 to 6 for that client.</p></section>';
+  function totals(list){var o={amount:0,count:0};list.forEach(function(r){o.amount+=lpNum(r.l.amount);o.count++;});return o;}
+  var statuses=["Disbursement Pending","Advance Disbursement","Disburse"];
+  var total=totals(allRows),by={};statuses.forEach(function(st){by[st]=totals(allRows.filter(function(r){return r.l.status===st;}));});
+  function card(label,t,key){var on=(f.status||"")===key;return '<button type="button" class="sum-card'+(on?' on':'')+'" data-cpstatus="'+esc(key)+'" aria-pressed="'+on+'"><span class="sum-label">'+label+'</span><b>'+money(t.amount)+'</b><span class="sum-files">'+t.count+' file'+(t.count===1?'':'s')+'</span></button>';}
+  function cpLine(label,t){return '<span><b>'+label+':</b> '+t.count+' file'+(t.count===1?'':'s')+' &middot; '+esc(money(t.amount))+'</span>';}
+  var cards='<p class="cp-mini-line">'+cpLine('Advance Disbursement',by['Advance Disbursement'])+cpLine('Disburse',by['Disburse'])+'</p>';
+  var monthOpts='<option value="'+ymd(TODAY).slice(0,7)+'"'+(f.month===ymd(TODAY).slice(0,7)?' selected':'')+'>Current month</option><option value="all"'+(f.month==='all'?' selected':'')+'>All months</option>';
+  var months={};leads.forEach(function(l){if(l.stage==='Disbursed'&&!l.cat){var d=String(l.ts||l.date||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(d))months[d]=1;}});
+  Object.keys(months).sort().reverse().forEach(function(x){if(x!==ymd(TODAY).slice(0,7)&&x!=='all')monthOpts+='<option value="'+x+'"'+(f.month===x?' selected':'')+'>'+x+'</option>';});
+  var group=state.lp.cf.group||"owner",gLabel=group==="owner"?"Lead owner":group==="dealer"?"Dealer":group==="lender"?"Lender":"Case booked in";
+  var cpReportCols=[['date','Date'],['name','Client name'],['vehicle','Vehicle model'],['reg','Vehicle number'],['lender','Lender'],['loan','Loan amount'],['bank','Net disbursement from bank'],['diff','Difference with bank'],['charges','PDD charges'],['net','Net after PDD'],['paid','Total paid'],['balance','Balance'],['status','Status']];
+  var cpDynAttrs=attrs.slice(); /* include all user-defined attributes in this column picker */
+  if(!f.cols){f.cols={};cpReportCols.forEach(function(c){f.cols[c[0]]=true;});cpDynAttrs.forEach(function(a){f.cols['a_'+a.key]=false;});}
+  cpReportCols.forEach(function(c){if(f.cols[c[0]]===undefined)f.cols[c[0]]=true;});
+  cpDynAttrs.forEach(function(a){if(f.cols['a_'+a.key]===undefined)f.cols['a_'+a.key]=false;});
+  var cpColChoices=cpReportCols.map(function(c){return '<label class="chk"><input type="checkbox" data-cpcol-toggle="'+c[0]+'"'+(f.cols[c[0]]?' checked':'')+'>'+esc(c[1])+'</label>';}).join('')+
+    cpDynAttrs.map(function(a){var k='a_'+a.key;return '<label class="chk"><input type="checkbox" data-cpcol-toggle="'+esc(k)+'"'+(f.cols[k]?' checked':'')+'>'+esc(a.label)+'</label>';}).join('');
+  var filt='<div class="cp-report-bar"><div class="seg" role="group" aria-label="Group customer payment report"><button class="seg-btn" data-cpreptab="owner" aria-pressed="'+(group==="owner")+'">Lead owner</button><button class="seg-btn" data-cpreptab="dealer" aria-pressed="'+(group==="dealer")+'">Dealer</button><button class="seg-btn" data-cpreptab="lender" aria-pressed="'+(group==="lender")+'">Lender</button><button class="seg-btn" data-cpreptab="firm" aria-pressed="'+(group==="firm")+'">Case booked in</button></div><input id="cf_q" type="search" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(f.q)+'" aria-label="Search customer payments" autocomplete="off"><button class="btn" id="cfClear">Clear</button><button class="btn" id="cfCsv">Download Excel</button><div class="cp-col-wrap"><div class="cp-col-pop" id="cfColumnPop" hidden><b>User defined columns</b>'+cpColChoices+'</div></div></div>';
+  var reportStatuses=["Disbursement Pending","Advance Disbursement","Disburse"],grouped={},dateList=[];
+  rows.forEach(function(r){var l=r.l,nm=group==="owner"?(l.owner||"Unassigned"):group==="dealer"?(l.dealer||"Unassigned"):group==="lender"?(l.lender||"Unassigned"):(ldx(l).caseBooked||"Not set"),o=grouped[nm]||(grouped[nm]={name:nm,count:0,loan:0,paid:0,balance:0,bk:0,nt:0,df:0,pc:0,bp:0,files:[],byStatus:{}});o.count++;o.loan+=lpNum(l.amount);o.paid+=r.paid;o.balance+=r.bal===null?0:r.bal;var fa=cpFileAmts(r);o.bk+=fa.bk;o.nt+=fa.net;o.df+=fa.diff;o.pc+=fa.paid;o.bp+=fa.bal;o.files.push({r:r,a:fa});var st=String(l.status||"");if(reportStatuses.indexOf(st)>-1){var z=o.byStatus[st]||(o.byStatus[st]={count:0,amount:0});z.count++;z.amount+=lpNum(l.amount);}var dt=String(l.ts||l.date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(dt))dateList.push(dt);});
+  var groupList=Object.keys(grouped).map(function(k){return grouped[k];}).sort(function(a,b){return b.loan-a.loan;});
+  var repTotal=groupList.reduce(function(a,o){a.count+=o.count;a.loan+=o.loan;a.paid+=o.paid;a.balance+=o.balance;a.bk+=o.bk;a.nt+=o.nt;a.df+=o.df;a.pc+=o.pc;a.bp+=o.bp;reportStatuses.forEach(function(st){var z=o.byStatus[st]||{count:0,amount:0};a.byStatus[st].count+=z.count;a.byStatus[st].amount+=z.amount;});return a;},{count:0,loan:0,paid:0,balance:0,bk:0,nt:0,df:0,pc:0,bp:0,byStatus:{"Disbursement Pending":{count:0,amount:0},"Advance Disbursement":{count:0,amount:0},"Disburse":{count:0,amount:0}}});
+  var reportRange=dateList.length?fmtDate(dateList.sort()[0])+" to "+fmtDate(dateList[dateList.length-1]):(f.month==="all"?"All dates":fmtDate(f.month+"-01")+" to "+fmtDate(ymd(TODAY)));
+  var rep='<section class="nd-card cp-group-report" aria-label="Customer payment report"><div class="cp-group-scroll"><div class="tscroll"><table class="pm-tbl"><thead><tr><th>'+gLabel+'</th><th>Files</th><th>Net received from bank</th><th>Net disbursement to client</th><th>Difference</th><th>Paid to customer</th><th>Balance to pay</th></tr></thead><tbody>'+(groupList.length?groupList.map(function(o){var op=!!(f.open&&f.open[o.name]);
+    function dc(v){return '<td'+(v<0?' class="neg"':'')+'>'+cpSigned(v)+'</td>';}
+    var head='<tr class="cp-grp-row"><td><button type="button" class="cp-tg" data-cptoggle="'+esc(o.name)+'" aria-expanded="'+op+'" title="Show or hide files">'+(op?'\u25be':'\u25b8')+'</button><button type="button" class="name-link" data-cpreportname="'+esc(o.name)+'" title="View files for '+esc(o.name)+'">'+esc(o.name)+'</button></td><td>'+o.count+'</td><td>'+money(o.bk)+'</td><td>'+money(o.nt)+'</td>'+dc(o.df)+'<td>'+money(o.pc)+'</td><td><b>'+money(o.bp)+'</b></td></tr>';
+    var fl=o.files.map(function(z){var l=z.r.l,a=z.a;return '<tr class="cp-file-row" data-cpgrp="'+esc(o.name)+'"'+(op?'':' hidden')+'><td class="cp-fn"><button type="button" class="name-link" data-cpay="'+l.id+'" title="Open customer payments">'+esc(l.name)+'</button></td><td>1</td><td>'+money(a.bk)+'</td><td>'+(a.hasNet?money(a.net):'\u2014')+'</td>'+(a.hasNet?dc(a.diff):'<td>\u2014</td>')+'<td>'+money(a.paid)+'</td><td>'+(a.hasNet?'<b>'+money(a.bal)+'</b>':'\u2014')+'</td></tr>';}).join('');
+    return head+fl;}).join(''):'<tr><td colspan="7" class="emptyrow">No matching records.</td></tr>')+'</tbody><tfoot><tr><th>Total</th><th>'+repTotal.count+'</th><th>'+money(repTotal.bk)+'</th><th>'+money(repTotal.nt)+'</th><th>'+cpSigned(repTotal.df)+'</th><th>'+money(repTotal.pc)+'</th><th>'+money(repTotal.bp)+'</th></tr></tfoot></table></div></div></section>';
+  var cols=cpReportCols.concat(cpDynAttrs.map(function(a){return ['a_'+a.key,a.label,a];}));
+  var tbl=rows.length?'<div class="tscroll"><table class="pm-tbl cp-lead-table" style="min-width:1450px"><thead><tr>'+cols.map(function(c){return '<th data-cpcol="'+c[0]+'"'+(f.cols[c[0]]?'':' style="display:none"')+'>'+esc(c[1])+'</th>';}).join('')+'<th>Action</th></tr></thead><tbody>'+rows.slice(0,500).map(function(r){var l=r.l;var vals={date:lpEntry(l),name:'<button class="name-link" data-cpay="'+l.id+'" title="Open customer payments">'+esc(l.name)+'</button>',vehicle:esc(l.vehicle||'—'),reg:esc(l.reg||'—'),lender:esc(l.lender||'—'),loan:m(lpNum(l.amount)),bank:r.netD===null?'—':m(r.netD),diff:r.bankDiff===null?'—':m(r.bankDiff),charges:m(r.ch),net:r.net===null?'—':m(r.net),paid:m(r.paid),balance:r.bal===null?'—':m(r.bal),status:'<span class="pill '+(r.ps==='Paid'?'Disbursed':r.ps==='Pending'?'Pending':'Login')+'">'+r.ps+'</span>'};
+    cols.forEach(function(c){if(c[2]){var av=cxGet(l,c[2].key);if(!av&&ATTR_DUP[c[2].key]){var dk=ATTR_DUP[c[2].key],dx=ldx(l);av=dk==='name'?l.name:dk==='phone'?l.phone:dk==='amount'?l.amount:dk==='vehicle'?l.vehicle:dk==='reg'?l.reg:dk==='lender'?l.lender:dk==='dealer'?l.dealer:dk==='owner'?l.owner:dk==='caseBooked'?dx.caseBooked:dk==='bankExec'?dx.bankExec:dk==='status'?l.status:dk==='audId'?dx.audId:dk==='insExp'?dx.insExp:dk==='pf'?dx.pf:dk==='pdd'?dx.pddStatus:dk==='year'?l.year:'';}vals[c[0]]=esc(av==null||av===''?'—':String(av));}});
+    return '<tr>'+cols.map(function(c){return '<td data-cpcol="'+c[0]+'"'+(f.cols[c[0]]?'':' style="display:none"')+'>'+vals[c[0]]+'</td>';}).join('')+'<td><div class="act"><button class="icon-btn" data-cpay="'+l.id+'" title="View customer payment" aria-label="View customer payment">'+ic('eye')+'</button><button class="icon-btn" data-ledit2="'+l.id+'" title="Edit lead" aria-label="Edit lead">'+ic('pencil')+'</button><button class="icon-btn" data-lmove="'+l.id+'" title="Move lead" aria-label="Move lead">'+ldi('swap')+'</button><button class="icon-btn" data-del="'+l.id+'" title="Delete lead" aria-label="Delete lead">'+ic('trash')+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'+(rows.length>500?'<p class="note">Showing first 500 matching files.</p>':''):'<p class="note">No files match. Choose All months or clear filters. Files appear here once they move to Disbursement Business.</p>';
+  return '<section class="nd-card" aria-label="Customer leads">'+cpKpiHtml(rows)+cards+filt+'</section>'+rep+'<section class="nd-card" aria-label="Customer leads"><h3 class="nd-h">Customer payment files</h3>'+tbl+'<div class="foot"><span class="tc">Total count: '+rows.length+'</span></div></section>';
 }
+function cpDateIso(v){var s=String(v||"").trim(),m=s.match(/^(\d{2})-(\d{2})-(\d{4})$/);if(!m)return "";var d=new Date(+m[3],+m[2]-1,+m[1]);return d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1]?m[3]+"-"+m[2]+"-"+m[1]:"";}
 function openCustPay(id,host){
   var l=lead(id);if(!l)return;ensure(l);
   var rows=lpCustRows().filter(function(r){return r.l.id===id;})[0]||{net:lpNet(l),netD:null,ch:0};
-  var net=lpNet(l),ch=rows.ch||0,netD=net===null?null:net+ch,x=ldx(l),cur=Array.isArray(x.cpay)?x.cpay:null;
-  if(!cur){var nd=x.nd||{};cur=[nd.p1,nd.p2,nd.p3].map(function(v){return lpNum(v)>0?{type:"Partial payment",amt:lpNum(v),date:"",note:""}:null;});}
-  var bank=x.bank&&typeof x.bank==="object"?x.bank:{amt:"",date:"",note:""};
-  var mig=0;cur=cur.map(function(e){if(e&&e.type==="From bank"){mig+=lpNum(e.amt);return null;}return e;});
-  if(mig>0&&!lpNum(bank.amt))bank={amt:mig,date:(cur.length?"":""),note:bank.note||""};
+  var net=lpNet(l),ch=rows.ch||0,netD=net===null?null:net+ch,x=ldx(l),savedCp=Array.isArray(x.cpay)?x.cpay.slice():[],cur=[];
+  if(!savedCp.length){var nd=x.nd||{};savedCp=[nd.p1,nd.p2,nd.p3].map(function(v){return lpNum(v)>0?{type:"Partial payment",amt:lpNum(v),date:"",note:""}:null;}).filter(Boolean);}
+  var bank=x.bank&&typeof x.bank==="object"?x.bank:{amt:"",date:"",note:""},bankReceipts=Array.isArray(x.bankReceipts)?x.bankReceipts.slice(): (lpNum(bank.amt)>0?[{amt:lpNum(bank.amt),date:bank.date||"",note:bank.note||""}]:[]);
+  var bankEditIx=null;var mig=0;savedCp=savedCp.filter(function(e){if(e&&e.type==="From bank"){mig+=lpNum(e.amt);return false;}return !!e;});
+  if(mig>0&&!lpNum(bank.amt))bank={amt:mig,date:bank.date||"",note:bank.note||""};if(!bankReceipts.length&&lpNum(bank.amt)>0)bankReceipts=[{amt:lpNum(bank.amt),date:bank.date||"",note:bank.note||""}];
   function mm(v){return v===null?"—":esc(money(v));}
+  function icoBtns(kind,ix){var k=kind+"|"+ix;return '<span class="cp-ico-grp"><button type="button" class="cp-ico" data-cpstatementedit="'+k+'" title="Edit" aria-label="Edit"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="cp-ico cp-ico-del" data-cpstatementdelete="'+k+'" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span>';}
   var sub=esc((l.vehicle||"")+" "+(l.reg||"")).trim()+' &middot; '+esc(l.lender||"No lender")+' &middot; Loan '+esc(money(lpNum(l.amount)));
   var cc0=cpCalc(l);
+  var pddCharges=lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges"));
   var h=(host?'<div class="pv-head"><h3 class="nd-h">Received Details</h3></div>':'<h2>Payments: '+esc(l.name)+'</h2><p class="dlnote">'+sub+'</p>')+
-   '<div class="pv-kpis"><div class="kpi"><b id="cpNet">'+mm(net)+'</b><span>Net Disbursement to Client</span></div><div class="kpi"><b id="cpPaid">—</b><span>Total paid</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div><div class="kpi kpi-pend"><b id="cpPend">—</b><span id="cpPendL">Difference with bank</span></div></div>';
-  if(net===null)h+='<p class="note pv-warn">Net disbursement is not saved for this client yet, so balance cannot be worked out and Full payment is off. Save it in the lead\'s Net Disbursement Calculator first.</p>';
-  h+='<div class="pv-split"><div class="pv-block pv-bank" aria-label="Received from bank"><h4 class="pv-bh"><span class="pv-step">1</span>Received from bank <small class="pv-tag">Optional</small></h4><div class="pv-fields pv-f1">'+
-   '<div class="nd-f"><label for="cpBank">Amount received from bank</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="cpBank" type="number" min="0" step="any" inputmode="decimal" value="'+esc(bank.amt||"")+'"></div></div>'+
-   '<div class="nd-f"><label for="cpBankD">Date received</label><input id="cpBankD" type="date" value="'+esc(bank.date||"")+'"></div>'+
-   '<div class="nd-f"><label for="cpBankN">Notes</label><input id="cpBankN" type="text" value="'+esc(bank.note||"")+'" placeholder="Notes"></div></div></div>';
-  function cpRowHtml(i,e){e=e||{};var ty=e.type||"Partial payment";
+   '<div class="pv-kpis"><div class="kpi"><b id="cpBankReceived">'+mm(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0))+'</b><span>Net received from bank</span></div><div class="kpi"><b id="cpNetClient">'+mm(net)+'</b><span>Net disbursement to client</span></div><div class="kpi"><b id="cpDifference"'+(net!==null&&bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net<0?' class="neg"':'')+'>'+(net===null?'—':(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net>0?'+':bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net<0?'−':'')+mm(Math.abs(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net)))+'</b><span>Difference</span></div><div class="kpi"><b id="cpPaid">—</b><span>Paid to customer</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div></div>';
+  h+='<section class="cp-pd cp-pd-wide" aria-label="Payment details" style="margin-bottom:16px"><div class="cp-statement-heading"><h4 class="pv-bh"><span class="pv-step">1</span>Payment details</h4><button type="button" class="btn primary" id="cpAddToggle" aria-expanded="false">+ Add payment</button></div><div id="cpPayDetails"></div></section>';
+  h+='<div id="cpEntry" class="cp-modal" data-closed data-mode="bank"><div class="cp-dlg" role="dialog" aria-modal="true" aria-label="Add payment"><div class="cp-dlg-head"><h4>Add payment</h4><button type="button" class="cp-dlg-x" id="cpDlgClose" aria-label="Close">&times;</button></div><div class="cp-dlg-tabs" role="tablist"><button type="button" role="tab" data-cpmode="bank" class="on">Received from bank</button><button type="button" role="tab" data-cpmode="cust">Payments to customers</button></div><div class="pv-block pv-bank" aria-label="Received from bank"><h4 class="pv-bh"><span class="pv-step">A</span>Received from bank <small class="pv-tag">Optional</small><span class="pv-head-actions"><span class="cpc-types"><button type="button" class="cpc-pill on" id="cpBankPartial">Partial</button><button type="button" class="cpc-pill" id="cpBankFull">Full</button></span><button type="button" class="cp-del" id="cpBankDel" title="Delete receipt">'+ic("trash")+'</button></span></h4><div class="pv-fields pv-f1">'+
+   '<div class="nd-f"><label for="cpBank">Amount</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="cpBank" type="number" min="0" step="any" inputmode="decimal" value=""></div></div>'+
+   '<div class="nd-f"><label for="cpBankD">Date received</label><div class="cp-date-wrap"><input id="cpBankD" type="text" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy" value=""><button type="button" class="cp-cal-btn" data-cal-for="cpBankPicker" aria-label="Choose bank receipt date" title="Choose date">&#128197;</button><input id="cpBankPicker" class="cp-native-date" type="date" tabindex="-1" aria-hidden="true"></div></div>'+
+   '<div class="nd-f"><label for="cpBankN">Notes</label><input id="cpBankN" type="text" value="" placeholder="Notes"></div></div>'+'<div class="pv-box-save"><button type="button" class="btn primary" id="cpBankSave">Save</button></div></div>';
+  function cpRowHtml(i,e){e=e||{};var ty=(e.type==="Full payment"?"Full payment":"Partial payment");
     return '<div class="cp-row cp-card" data-cprow="'+i+'">'+
-     '<div class="cpc-top"><span class="cp-badge">'+(i+1)+'</span><b class="cpc-title">Payment '+(i+1)+'</b>'+
-     '<div class="cpc-types" role="radiogroup" aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<button type="button" class="cpc-pill'+(t===ty?' on':'')+'" data-cptpill="'+esc(t)+'" role="radio" aria-checked="'+(t===ty)+'"'+(t==="Full payment"&&net===null?' disabled':'')+'>'+esc(t.replace(" payment",""))+'</button>';}).join("")+'</div>'+
      '<select data-cpt hidden aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<option'+(t===ty?" selected":"")+(t==="Full payment"&&net===null?" disabled":"")+'>'+t+'</option>';}).join("")+'</select>'+
-     '<button type="button" class="cp-plus" data-cpplus title="Add another payment" aria-label="Add another payment">+ Add another</button><button type="button" class="cp-del" data-cpdel title="Delete this payment" aria-label="Delete payment '+(i+1)+'">Delete</button></div>'+
      '<div class="cpc-body"><label class="cpc-f cp-amt"><span>Amount</span><div class="nd-in"><span aria-hidden="true">\u20b9</span><input data-cpa type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="'+esc(e.amt||"")+'" aria-label="Payment '+(i+1)+' amount"></div></label>'+
-     '<label class="cpc-f cp-date"><span>Paid on</span><input data-cpd type="date" value="'+esc(e.date||ymd(TODAY))+'" aria-label="Payment '+(i+1)+' date"></label>'+
+     '<label class="cpc-f cp-date"><span>Paid on</span><div class="cp-date-wrap"><input data-cpd type="text" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy" value="'+esc(e.date?fmtDate(e.date):"")+'" aria-label="Payment '+(i+1)+' date"><button type="button" class="cp-cal-btn" data-cal-for="cpPicker'+i+'" aria-label="Choose payment date" title="Choose date">&#128197;</button><input id="cpPicker'+i+'" class="cp-native-date" type="date" tabindex="-1" aria-hidden="true"></div></label>'+
      '<label class="cpc-f cp-note"><span>Notes</span><input data-cpn type="text" value="'+esc(e.note||"")+'" placeholder="Notes (optional)" aria-label="Payment '+(i+1)+' notes"></label></div></div>';}
-  var cpShow=1;for(var ci=0;ci<cur.length;ci++){if(cur[ci]&&lpNum(cur[ci].amt)>0)cpShow=ci+1;}
-  h+='<div class="pv-right"><h4 class="pv-bh pv-rh"><span class="pv-step">2</span>Payments to customers</h4><div class="pv-block pv-total cp-cards" aria-label="Total payments"><div class="cp-rows">';
+  var cpShow=1;
+  h+='<div class="pv-right"><h4 class="pv-bh pv-rh"><span class="pv-step">B</span>Payments to customers<span class="pv-head-actions"><span class="cpc-types"><button type="button" class="cpc-pill on" id="cpCustPartial">Partial</button><button type="button" class="cpc-pill" id="cpCustFull">Full</button></span><button type="button" class="cp-del" id="cpCustDel" title="Delete last payment">'+ic("trash")+'</button></span></h4><div class="pv-block pv-total cp-cards" aria-label="Total payments"><div class="cp-rows">';
   for(var i=0;i<cpShow;i++){h+=cpRowHtml(i,cur[i]);}
-  h+='</div></div>'+
-   '<section class="cp-pd" aria-label="Payment details"><h4 class="pv-bh"><span class="pv-step">3</span>Payment Details</h4><div class="tscroll"><table class="pr-tbl"><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Notes</th><th class="r">Amount</th></tr></thead><tbody id="cpPdBody"></tbody><tfoot><tr><th colspan="4">Total paid</th><th class="r" id="cpPdTot">\u2014</th></tr></tfoot></table></div></section>'+
-   '</div></div><div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'<button class="btn primary" id="cpSave">Save payments</button></div>';
+  h+='</div><div class="pv-box-save"><button type="button" class="btn primary" id="cpSave">Save</button></div></div></div>'+
+   '</div></div><section class="cp-pd cp-pd-wide" aria-label="Bank statement"><div class="cp-statement-heading"><h4 class="pv-bh"><span class="pv-step">2</span>Account Statement</h4><button type="button" class="btn" id="cpShareWhatsApp">Share on WhatsApp</button></div><div class="tscroll"><table class="pr-tbl cp-statement-table"><colgroup><col style="width:104px"><col style="width:112px"><col><col style="width:125px"><col style="width:125px"><col style="width:135px"></colgroup><thead><tr><th>#</th><th>Date</th><th>Particulars</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody id="cpStatementBody"></tbody><tfoot><tr><th colspan="3">Totals</th><th class="r" id="cpStmtDebit">—</th><th class="r" id="cpStmtCredit">—</th><th class="r" id="cpStmtBalance">—</th></tr></tfoot></table></div></section>'+
+   '<div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'</div>';
   if(host){host.innerHTML=h;var kt=document.getElementById("payKpiTop"),kb=host.querySelector(".pv-kpis");if(kt&&kb)kt.appendChild(kb);}
   var m=host||openPayModal(h);if(!host)m.classList.add("wide");
   function q(sel,r){return r.querySelector(sel);}
   function trs(){return [].slice.call(m.querySelectorAll(".cp-row[data-cprow]"));}
+  function wireCalendar(scope){
+    scope.querySelectorAll(".cp-cal-btn").forEach(function(btn){btn.onclick=function(){var picker=m.querySelector("#"+btn.getAttribute("data-cal-for"));if(!picker)return;var textInput=btn.parentNode.querySelector('input[type="text"]');var iso=cpDateIso(textInput&&textInput.value);picker.value=iso||"";if(typeof picker.showPicker==="function"){try{picker.showPicker();}catch(e){picker.click();}}else picker.click();};});
+    scope.querySelectorAll(".cp-native-date").forEach(function(picker){picker.onchange=function(){var t=picker.parentNode.querySelector('input[type="text"]');if(t&&picker.value){var a=picker.value.split("-");t.value=a[2]+"-"+a[1]+"-"+a[0];t.dispatchEvent(new Event("input",{bubbles:true}));}};});
+  }
+  wireCalendar(m);
+  function setMode(md){var e=m.querySelector("#cpEntry");e.setAttribute("data-mode",md);e.querySelectorAll("[data-cpmode]").forEach(function(b){var on=b.getAttribute("data-cpmode")===md;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");});}
+  function showEntry(on,md){var e=m.querySelector("#cpEntry"),t=m.querySelector("#cpAddToggle");if(md)setMode(md);e.toggleAttribute("data-closed",!on);t.setAttribute("aria-expanded",on?"true":"false");if(on){var f0=e.querySelector(e.getAttribute("data-mode")==="bank"?"#cpBank":"[data-cpa]");if(f0)setTimeout(function(){try{f0.focus();}catch(x){}},30);}}
+  m.querySelector("#cpAddToggle").onclick=function(){showEntry(true,"bank");};
+  m.querySelectorAll("[data-cpmode]").forEach(function(b){b.onclick=function(){setMode(b.getAttribute("data-cpmode"));showEntry(true);};});
+  m.querySelector("#cpDlgClose").onclick=function(){showEntry(false);};
+  m.querySelector("#cpEntry").addEventListener("mousedown",function(ev){if(ev.target===this)showEntry(false);});
+  document.addEventListener("keydown",function esc_(ev){if(!document.body.contains(m)){document.removeEventListener("keydown",esc_);return;}if(ev.key==="Escape")showEntry(false);});
+  m.querySelector("#cpEntry").parentNode.addEventListener("click",function(ev){var eb=ev.target.closest("[data-cpstatementedit],[data-cpsavededit]");if(eb)showEntry(true,(eb.getAttribute("data-cpstatementedit")||"").indexOf("bank|")===0?"bank":"cust");},true);
   function upd(src){
-    var rs=trs(),full=null,other=0,sub={};CP_TYPES.forEach(function(t){sub[t]=0;});
-    rs.forEach(function(r){if(q("[data-cpt]",r).value==="Full payment"&&net!==null)full=r;});
+    var rs=trs(),full=null,other=0,sub={},editingSaved={};CP_TYPES.forEach(function(t){sub[t]=0;});
+    rs.forEach(function(r){var ei=r.getAttribute("data-edit-saved");if(ei!==null)editingSaved[+ei]=true;if(q("[data-cpt]",r).value==="Full payment"&&net!==null)full=r;});
+    other=savedCp.reduce(function(a,e,k){return a+(editingSaved[k]?0:lpNum(e&&e.amt));},0);
     rs.forEach(function(r){var a=q("[data-cpa]",r);a.readOnly=(r===full);if(r!==full)other+=lpNum(a.value);});
-    if(full){var fa=q("[data-cpa]",full);var v=Math.max(0,net-other);fa.value=v>0?String(Math.round(v*100)/100):"0";}
-    var tot=0;rs.forEach(function(r){var a=lpNum(q("[data-cpa]",r).value);tot+=a;sub[q("[data-cpt]",r).value]+=a;
-      var tv=q("[data-cpt]",r).value;r.querySelectorAll("[data-cptpill]").forEach(function(pb){var on=pb.getAttribute("data-cptpill")===tv;pb.classList.toggle("on",on);pb.setAttribute("aria-checked",on?"true":"false");});
+    if(full){var fa=q("[data-cpa]",full);var bankNow=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)+lpNum(m.querySelector("#cpBank").value);var v=Math.max(0,bankNow-pddCharges-other);fa.value=v>0?String(Math.round(v*100)/100):"0";}
+    var tot=savedCp.reduce(function(a,e,k){return a+(editingSaved[k]?0:lpNum(e&&e.amt));},0);rs.forEach(function(r){var a=lpNum(q("[data-cpa]",r).value);tot+=a;sub[q("[data-cpt]",r).value]+=a;
+      var tv=q("[data-cpt]",r).value;if(r===rs[0]){var cpP=m.querySelector("#cpCustPartial"),cpF=m.querySelector("#cpCustFull");if(cpP&&cpF){cpP.classList.toggle("on",tv==="Partial payment");cpF.classList.toggle("on",tv==="Full payment");}}r.querySelectorAll("[data-cptpill]").forEach(function(pb){var on=pb.getAttribute("data-cptpill")===tv;pb.classList.toggle("on",on);pb.setAttribute("aria-checked",on?"true":"false");});
       var tt=r.querySelector(".cpc-title");if(tt)tt.textContent="Payment "+(parseInt(r.getAttribute("data-cprow"),10)+1);});
-    document.getElementById("cpPaid").textContent=money(tot);
-    var b=document.getElementById("cpBal");b.textContent=net===null?"—":money(net-tot);b.classList.toggle("neg",net!==null&&net-tot<0);
-    var bk=lpNum(m.querySelector("#cpBank").value),pend=netD===null?null:netD-bk;
+    var cpPaidEl=document.getElementById("cpPaid");if(cpPaidEl)cpPaidEl.textContent=money(tot);
+    var netClientEl=m.querySelector("#cpNetClient");if(netClientEl)netClientEl.textContent=net===null?"—":money(net);
+    var bk=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)+lpNum(m.querySelector("#cpBank").value);
+    var bankEl=document.getElementById("cpBankReceived");if(bankEl)bankEl.textContent=money(bk);
+    var diffNow=net===null?null:bk-net,diffEl=m.querySelector("#cpDifference");if(diffEl){diffEl.textContent=diffNow===null?"—":(diffNow>0?"+":diffNow<0?"−":"")+money(Math.abs(diffNow));diffEl.classList.toggle("neg",diffNow!==null&&diffNow<0);}
+    var balNow=net===null?null:net-tot,b=document.getElementById("cpBal");if(b){b.textContent=balNow===null?"—":money(balNow);b.classList.toggle("neg",balNow!==null&&balNow<0);}
+    var pend=netD===null?null:netD-bk;
     var pe=document.getElementById("cpPend"),pl=document.getElementById("cpPendL");if(pe){pe.textContent=cpPendVal(pend);pe.classList.toggle("neg",pend!==null&&pend<0);}if(pl)pl.textContent=cpPendLabel(pend);
-    var pb=m.querySelector("#cpPdBody");
-    if(pb){var pr=[];rs.forEach(function(r,k){var a=lpNum(q("[data-cpa]",r).value);if(a>0){var d=q("[data-cpd]",r).value,nt=q("[data-cpn]",r).value.trim();pr.push('<tr><td>'+(pr.length+1)+'</td><td>'+(d?esc(fmtDate(d)):"\u2014")+'</td><td>'+esc(q("[data-cpt]",r).value)+'</td><td>'+(nt?esc(nt):"\u2014")+'</td><td class="r">'+esc(money(a))+'</td></tr>');}});
-      pb.innerHTML=pr.length?pr.join(""):'<tr><td colspan="5" class="note">No payments entered yet.</td></tr>';
-      var pt=m.querySelector("#cpPdTot");if(pt)pt.textContent=money(tot);}
+    var stmt=m.querySelector("#cpStatementBody");
+    if(stmt){
+      var entries=[],debitTotal=0,creditTotal=0;
+      /* Account Statement credit is sourced from the Net Disbursement to Client field,
+         not the separate receipts from bank. It is an automatic, non-editable entry. */
+      if(net!==null&&net>0)entries.push({kind:"netclient",ix:0,date:dsbDateVal(l)||"",note:"Net Disbursement to Client",amount:net,label:"Net Disbursement to Client"});
+      savedCp.forEach(function(e,k){if(editingSaved[k]||!e||lpNum(e.amt)<=0)return;entries.push({kind:"customer",ix:k,date:e.date||"",note:e.note||"",amount:lpNum(e.amt),label:e.note||""});});
+      entries.sort(function(a,b){return String(a.date).localeCompare(String(b.date))||(a.kind===b.kind?a.ix-b.ix:(a.kind==="bank"?-1:1));});
+      var running=0;
+      stmt.innerHTML=entries.length?entries.map(function(e,i){var isCredit=e.kind==="netclient",debit=isCredit?0:e.amount,credit=isCredit?e.amount:0;debitTotal+=debit;creditTotal+=credit;running+=credit-debit;var actions=e.kind==="customer"?'<div class="cp-stmt-actions"><button type="button" class="btn cp-stmt-edit" data-cpstatementedit="'+e.kind+'|'+e.ix+'">Edit</button><button type="button" class="btn cp-stmt-delete" data-cpstatementdelete="'+e.kind+'|'+e.ix+'">Delete</button></div>':'—';return '<tr><td class="cp-num-cell">'+(e.kind==="customer"?icoBtns(e.kind,e.ix):'<span class="cp-ico-grp cp-ico-sp"></span>')+'<span>'+(i+1)+'</span></td><td>'+(e.date?esc(fmtDate(e.date)):"—")+'</td><td>'+esc(e.note||"—")+'</td><td class="r">'+(debit?esc(money(debit)):'—')+'</td><td class="r">'+(credit?esc(money(credit)):'—')+'</td><td class="r"><b>'+esc(money(running))+'</b></td></tr>';}).join(""):'<tr><td colspan="6" class="note">No transactions saved yet.</td></tr>';
+      var sd=m.querySelector("#cpStmtDebit"),sc=m.querySelector("#cpStmtCredit"),sb=m.querySelector("#cpStmtBalance");if(sd)sd.textContent=money(debitTotal);if(sc)sc.textContent=money(creditTotal);if(sb)sb.textContent=money(running);
+    }
+    var pdet=m.querySelector("#cpPayDetails");
+    if(pdet){
+      var pdTable=function(title,dateLabel,list,withType,kind){
+        var rws=list.map(function(e,k){return {e:e,k:k};}).filter(function(o){return o.e&&lpNum(o.e.amt)>0;}).sort(function(a,b){return String(a.e.date||"").localeCompare(String(b.e.date||""));}),sum=0,span=withType?5:4;
+        var body=rws.map(function(o,i){var e=o.e;sum+=lpNum(e.amt);return '<tr><td class="cp-ico-cell">'+icoBtns(kind,o.k)+'</td><td>'+(i+1)+'</td><td>'+(e.date?esc(fmtDate(e.date)):"—")+'</td>'+(withType?'<td>'+esc(e.type||"Partial payment")+'</td>':'')+'<td>'+esc(e.note||"—")+'</td><td class="r" style="text-align:right">'+esc(money(lpNum(e.amt)))+'</td></tr>';}).join("");
+        return '<div style="min-width:0"><h5 style="margin:4px 0 6px;font-size:14px">'+title+'</h5><div class="tscroll"><table class="pr-tbl" style="width:100%;min-width:'+(withType?530:450)+'px!important;table-layout:auto"><thead><tr><th style="width:62px"></th><th>#</th><th>'+dateLabel+'</th>'+(withType?'<th>Type</th>':'')+'<th>Notes</th><th class="r" style="text-align:right">Amount</th></tr></thead><tbody>'+(body||'<tr><td colspan="'+(span+1)+'" class="note">No entries saved yet.</td></tr>')+'</tbody><tfoot><tr><th colspan="'+span+'">Total</th><th class="r" style="text-align:right">'+esc(money(sum))+'</th></tr></tfoot></table></div></div>';
+      };
+      pdet.innerHTML='<div class="cp-paydet-grid">'+pdTable("Received from bank","Date received",bankReceipts,false,"bank")+pdTable("Payments to customers","Paid on",savedCp,true,"customer")+'</div>';
+    }
     return tot;
   }
   function renum(){trs().forEach(function(r,k){r.setAttribute("data-cprow",k);var bd=r.querySelector(".cp-badge");if(bd)bd.textContent=k+1;r.querySelectorAll("[aria-label]").forEach(function(e){e.setAttribute("aria-label",e.getAttribute("aria-label").replace(/(Payment )\d+/,"$1"+(k+1)));});});}
   function delRow(r){
-    if(trs().length<=1){q("[data-cpa]",r).value="";q("[data-cpn]",r).value="";q("[data-cpd]",r).value=ymd(TODAY);q("[data-cpt]",r).value="Partial payment";}
+    if(trs().length<=1){q("[data-cpa]",r).value="";q("[data-cpn]",r).value="";q("[data-cpd]",r).value="";q("[data-cpt]",r).value="Partial payment";r.removeAttribute("data-edit-saved");}
     else r.remove();
     renum();plusSync();upd();toast("Payment removed. Click Save payments to keep the change.");
   }
   function wireRow(r){
-    q("[data-cpdel]",r).onclick=function(){delRow(r);};
-    q("[data-cpa]",r).oninput=function(){var d=q("[data-cpd]",r);if(lpNum(this.value)>0&&!d.value)d.value=ymd(TODAY);upd();};
-    q("[data-cpplus]",r).onclick=addRow;
-    r.querySelectorAll("[data-cptpill]").forEach(function(pb){pb.onclick=function(){var sl=q("[data-cpt]",r);if(sl.value===pb.getAttribute("data-cptpill"))return;sl.value=pb.getAttribute("data-cptpill");sl.dispatchEvent(new Event("change"));};});
+    q("[data-cpa]",r).oninput=function(){upd();};
     q("[data-cpt]",r).onchange=function(){
       if(this.value==="Full payment"){var dup=trs().some(function(o){return o!==r&&q("[data-cpt]",o).value==="Full payment";});if(dup){toast("Only one Full payment is allowed");this.value="Partial payment";}}
-      var d=q("[data-cpd]",r);if(!d.value)d.value=ymd(TODAY);upd();};
+      upd();};
   }
   trs().forEach(wireRow);
-  function plusSync(){var rs=trs();rs.forEach(function(r,k){q("[data-cpplus]",r).style.visibility=(k===rs.length-1)?"visible":"hidden";});}
+  function plusSync(){}
   function addRow(){
     var n=trs().length,tb=m.querySelector(".cp-rows");
     tb.insertAdjacentHTML("beforeend",cpRowHtml(n,null));
-    var nr=trs()[n];wireRow(nr);plusSync();q("[data-cpa]",nr).focus();upd();
+    var nr=trs()[n];wireRow(nr);wireCalendar(nr);plusSync();q("[data-cpa]",nr).focus();upd();
   }
   plusSync();
-  m.querySelector("#cpBank").oninput=function(){var d=m.querySelector("#cpBankD");if(lpNum(this.value)>0&&!d.value)d.value=ymd(TODAY);upd();};
+  m.querySelector("#cpBank").oninput=function(){upd();};
+  var shareStmt=m.querySelector("#cpShareWhatsApp");if(shareStmt)shareStmt.onclick=function(){
+    var phone=String(l.phone||"").replace(/\D/g,"");if(phone.length===10)phone="91"+phone;
+    if(!phone){toast("Customer mobile number is not available");return;}
+    var lines=["Account Statement - "+(l.name||"Customer"),"Mobile: "+(l.phone||"—"),"Date | Particulars | Debit | Credit | Balance"],run=0;
+    var tx=[];if(net!==null&&net>0)tx.push({date:dsbDateVal(l)||"",label:"Net Disbursement to Client",debit:0,credit:net,note:"Net Disbursement to Client"});
+    savedCp.forEach(function(e){if(e&&lpNum(e.amt)>0)tx.push({date:e.date||"",label:e.note||"",debit:lpNum(e.amt),credit:0,note:e.note||""});});
+    tx.sort(function(a,b){return String(a.date).localeCompare(String(b.date));});tx.forEach(function(e){run+=e.credit-e.debit;lines.push([e.date?fmtDate(e.date):"—",e.label,e.debit?money(e.debit):"—",e.credit?money(e.credit):"—",money(run)].join(" | "));});
+    lines.push("Total received: "+money(tx.reduce(function(a,e){return a+e.credit;},0)));lines.push("Total paid: "+money(tx.reduce(function(a,e){return a+e.debit;},0)));lines.push("Balance to pay: "+money((tx.reduce(function(a,e){return a+e.credit;},0))-pddCharges-tx.reduce(function(a,e){return a+e.debit;},0)));
+    window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(lines.join("\n")),"_blank");
+  };
+  m.querySelector("#cpBankPartial").onclick=function(){var wasFull=m.querySelector("#cpBankFull").classList.contains("on");this.classList.add("on");m.querySelector("#cpBankFull").classList.remove("on");if(wasFull){m.querySelector("#cpBank").value="";upd();m.querySelector("#cpBank").focus();}};
+  m.querySelector("#cpBankFull").onclick=function(){this.classList.add("on");m.querySelector("#cpBankPartial").classList.remove("on");if(netD!==null){var received=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);m.querySelector("#cpBank").value=String(Math.max(0,netD-received));upd();}};
+
+  m.querySelector("#cpBankDel").onclick=function(){m.querySelector("#cpBank").value="";m.querySelector("#cpBankD").value="";m.querySelector("#cpBankN").value="";upd();};
+  m.querySelector("#cpCustPartial").onclick=function(){var r=trs()[0];this.classList.add("on");m.querySelector("#cpCustFull").classList.remove("on");if(r){q("[data-cpt]",r).value="Partial payment";q("[data-cpa]",r).value="";q("[data-cpt]",r).dispatchEvent(new Event("change"));q("[data-cpa]",r).readOnly=false;upd();q("[data-cpa]",r).focus();}};
+  m.querySelector("#cpCustFull").onclick=function(){var r=trs()[0];this.classList.add("on");m.querySelector("#cpCustPartial").classList.remove("on");if(r){q("[data-cpt]",r).value="Full payment";q("[data-cpt]",r).dispatchEvent(new Event("change"));upd();}};
+  m.querySelector("#cpCustDel").onclick=function(){var rs=trs();if(rs.length)delRow(rs[rs.length-1]);};
+  m.addEventListener("click",function(ev){
+    var stEdit=ev.target.closest("[data-cpstatementedit]");if(stEdit){var parts=stEdit.getAttribute("data-cpstatementedit").split("|"),kind=parts[0],ix=+parts[1];if(kind==="bank"){var be=bankReceipts[ix];if(!be)return;bankEditIx=ix;m.querySelector("#cpBank").value=be.amt||"";m.querySelector("#cpBankD").value=be.date?fmtDate(be.date):"";m.querySelector("#cpBankN").value=be.note||"";m.querySelector("#cpBankPartial").classList.add("on");m.querySelector("#cpBankFull").classList.remove("on");m.querySelector("#cpBankSave").textContent="Update receipt";m.querySelector("#cpBank").focus();}else{var e=savedCp[ix];if(!e)return;var r=trs()[0];if(!r)return;q("[data-cpa]",r).value=e.amt||"";q("[data-cpt]",r).value=e.type||"Partial payment";q("[data-cpd]",r).value=e.date?fmtDate(e.date):"";q("[data-cpn]",r).value=e.note||"";r.setAttribute("data-edit-saved",ix);upd();q("[data-cpa]",r).focus();r.scrollIntoView({behavior:"smooth",block:"center"});}return;}
+    var stDel=ev.target.closest("[data-cpstatementdelete]");if(stDel){var dp=stDel.getAttribute("data-cpstatementdelete").split("|"),dk=dp[0],di=+dp[1];if(!confirm("Delete this statement entry? This cannot be undone."))return;if(dk==="bank"){bankReceipts.splice(di,1);x.bankReceipts=bankReceipts.slice();var bt=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);x.bank={amt:bt,date:"",note:""};}else{savedCp.splice(di,1);x.cpay=savedCp.filter(Boolean);}l.hist.unshift({ts:stamp(),text:"Payment statement entry deleted",type:"system"});saveLeads();toast("Statement entry deleted");if(host)renderLead();else{closeAll();renderPayments();}return;}
+    var delSaved=ev.target.closest("[data-cpsaveddelete]");if(delSaved){var dx=+delSaved.getAttribute("data-cpsaveddelete"),deleted=savedCp[dx];if(!deleted)return;if(!confirm("Delete this saved customer payment? This cannot be undone."))return;savedCp.splice(dx,1);x.cpay=savedCp.filter(Boolean);l.hist.unshift({ts:stamp(),text:"Customer payment deleted: "+money(lpNum(deleted.amt)),type:"system"});saveLeads();toast("Customer payment deleted");if(host)renderLead();else{closeAll();renderPayments();}return;}
+    var sb=ev.target.closest("[data-cpsavededit]");if(sb){var ix=+sb.getAttribute("data-cpsavededit"),e=savedCp[ix];if(!e)return;var r=trs()[0];if(!r)return;q("[data-cpa]",r).value=e.amt||"";q("[data-cpt]",r).value=e.type||"Partial payment";q("[data-cpd]",r).value=e.date?fmtDate(e.date):"";q("[data-cpn]",r).value=e.note||"";r.setAttribute("data-edit-saved",ix);upd();q("[data-cpa]",r).focus();r.scrollIntoView({behavior:"smooth",block:"center"});return;}
+    var db=ev.target.closest("[data-cpeditdraft]");if(db){var ix2=+db.getAttribute("data-cpeditdraft"),r2=trs()[ix2];if(r2){q("[data-cpa]",r2).focus();r2.scrollIntoView({behavior:"smooth",block:"center"});}}
+  });
   upd();
-  function doSave(extra){
-    var out=[],bad=null,tot=0,added=0;
-    trs().forEach(function(r,i){
-      var a=lpNum(q("[data-cpa]",r).value),t=q("[data-cpt]",r).value,d=q("[data-cpd]",r).value,n=q("[data-cpn]",r).value.trim();
-      if(a<0&&!bad)bad="Payment "+(i+1)+": amount cannot be negative";
-      if(a>0&&!d){d=ymd(TODAY);}
-      if(a>0){tot+=a;out.push({n:i+1,type:t,amt:a,date:d,note:n});}else out.push(null);
-    });
-    if(extra&&extra.length){out=out.filter(Boolean).map(function(e,i){e.n=i+1;return e;});} /* no blank gaps once today's payments are added */
-    (extra||[]).forEach(function(e){added+=e.amt;tot+=e.amt;out.push({n:out.length+1,type:e.type,amt:e.amt,date:e.date,note:e.note});});
-    var bAmt=lpNum(m.querySelector("#cpBank").value),bDate=m.querySelector("#cpBankD").value;
-    if(bAmt<0){toast("Amount received from bank cannot be negative");return false;}
-    if(bAmt>0&&!bDate)bDate=ymd(TODAY);
-    if(bad){toast(bad);return false;}
-    if(net!==null&&tot>net+0.005){toast("Total paid is more than the Net Disbursement to Client");return false;}
-    var before=cpPaid(l);
-    x.cpay=out;x.bank={amt:bAmt>0?bAmt:"",date:bAmt>0?bDate:"",note:m.querySelector("#cpBankN").value.trim()};
-    l.hist.unshift({ts:stamp(),text:(added>0?"Today's payments processed: "+money(added)+"; ":"Customer payments saved: ")+"total paid "+money(tot)+(net!==null?", balance "+money(net-tot):"")+" (was "+money(before)+"); received from bank "+money(bAmt),type:"system"});
-    saveLeads();toast(added>0?"Today's payments processed":"Payments saved");if(host){renderLead();}else{closeAll();renderPayments();}
-    return true;
+  function saveBankOnly(){
+    var bAmt=lpNum(m.querySelector("#cpBank").value),raw=m.querySelector("#cpBankD").value,bDate=cpDateIso(raw);
+    if(bAmt<0){toast("Amount received from bank cannot be negative");return;}
+    if(bAmt>0&&!bDate){toast("Enter the bank receipt date in dd-mm-yyyy format");m.querySelector("#cpBankD").focus();return;}
+    if(bAmt>0){var receipt={amt:bAmt,date:bDate,note:m.querySelector("#cpBankN").value.trim()};if(bankEditIx!==null&&bankReceipts[bankEditIx])bankReceipts[bankEditIx]=receipt;else bankReceipts.push(receipt);bankEditIx=null;m.querySelector("#cpBankSave").textContent="Save";x.bankReceipts=bankReceipts.slice();var bankTotal=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);x.bank={amt:bankTotal,date:bDate,note:receipt.note};bank=x.bank;}
+    else if(!bankReceipts.length){x.bank={amt:"",date:"",note:""};}
+    l.hist.unshift({ts:stamp(),text:"Received from bank saved: "+money(bAmt),type:"system"});
+    saveLeads();toast("Bank receipt saved");if(host)renderLead();else{closeAll();renderPayments();}
   }
-  m.querySelector("#cpSave").onclick=function(){doSave(null);};
+  function saveCustomerPayments(){
+    var pending=[],bad=null,added=0,rs=trs();
+    rs.forEach(function(r,i){
+      var a=lpNum(q("[data-cpa]",r).value),t=q("[data-cpt]",r).value,raw=q("[data-cpd]",r).value,d=cpDateIso(raw),n=q("[data-cpn]",r).value.trim(),editIx=r.getAttribute("data-edit-saved");
+      if(a<0&&!bad)bad="Payment "+(i+1)+": amount cannot be negative";
+      if(a>0&&!d&&!bad)bad="Payment "+(i+1)+": enter date in dd-mm-yyyy format";
+      if(a>0){pending.push({editIx:editIx===null?null:+editIx,type:t,amt:a,date:d,note:n});added+=a;}
+    });
+    if(bad){toast(bad);return;}
+    if(!pending.length){toast("Enter a payment amount before saving");return;}
+    var editedIx={};pending.forEach(function(e){if(e.editIx!==null)editedIx[e.editIx]=true;});var existing=savedCp.reduce(function(a,e,k){return a+(editedIx[k]?0:lpNum(e&&e.amt));},0),newTotal=existing+pending.reduce(function(a,e){return a+e.amt;},0);
+    var bankAvailable=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)+lpNum(m.querySelector("#cpBank").value);var pendingBank=bankAvailable-pddCharges;if(newTotal>pendingBank+0.005){toast("Total customer payments cannot exceed Net received from bank minus PDD charges");return;}
+    pending.forEach(function(e){var rec={type:e.type,amt:e.amt,date:e.date,note:e.note};if(e.editIx!==null&&savedCp[e.editIx])savedCp[e.editIx]=rec;else savedCp.push(rec);});
+    x.cpay=savedCp.filter(Boolean);l.hist.unshift({ts:stamp(),text:"Customer payments saved: "+money(added)+" added or updated; total paid "+money(newTotal)+(net!==null?", balance "+money(net-newTotal):""),type:"system"});
+    saveLeads();toast("Customer payment saved");if(host)renderLead();else{closeAll();renderPayments();}
+  }
+  m.querySelector("#cpSave").onclick=saveCustomerPayments;
+  m.querySelector("#cpBankSave").onclick=saveBankOnly;
 }
 function lpTabHtml(kind){
   var cfg=LP_KIND[kind],f=state.lp,rows=lpRows(kind),tot=0,hold=0;
@@ -5724,16 +6155,23 @@ function lpWire(kind){
   }
   if(kind==="customer"){
     var cf=state.lp.cf;if(state.lp.lead&&lead(state.lp.lead))ndWire(lead(state.lp.lead),v);
-    g("cf_q").onchange=function(){cf.q=this.value;renderPayments();};
-    [["cf_stage","stage"],["cf_lender","lender"],["cf_dealer","dealer"],["cf_pay","pay"]].forEach(function(p){g(p[0]).onchange=function(){cf[p[1]]=this.value;renderPayments();};});
-    g("cfClear").onclick=function(){state.lp.cf={q:"",lender:"",dealer:"",stage:"",pay:"",hold:""};renderPayments();};
+    g("cf_q").oninput=function(){var pos=this.selectionStart;cf.q=this.value;clearTimeout(cpSearchT);cpSearchT=setTimeout(function(){renderPayments();var n=document.getElementById("cf_q");if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}},250);};
+    var monthEl=g("cf_month");if(monthEl)monthEl.onchange=function(){cf.month=this.value;renderPayments();};
+    v.querySelectorAll("[data-cpstatus]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-cpstatus")||"";cf.status=(cf.status===k?"":k);renderPayments();};});
+    g("cfClear").onclick=function(){cf.q="";cf.month=ymd(TODAY).slice(0,7);cf.status="";cf.stSel={};cf.stOpen=false;renderPayments();};
+    v.querySelectorAll("[data-cpreptab]").forEach(function(b){b.onclick=function(){cf.group=b.getAttribute("data-cpreptab");renderPayments();};});
+    v.querySelectorAll("[data-cpreportname]").forEach(function(b){b.onclick=function(){cf.q=b.getAttribute("data-cpreportname");renderPayments();};});
+    var stBtn=g("cfStBtn"),stPop=g("cfStPop");
+    if(stBtn&&stPop){stBtn.onclick=function(e){e.stopPropagation();stPop.hidden=!stPop.hidden;cf.stOpen=!stPop.hidden;stBtn.setAttribute("aria-expanded",cf.stOpen?"true":"false");};
+      stPop.onclick=function(e){e.stopPropagation();};
+      stPop.querySelectorAll("[data-cpst]").forEach(function(ch){ch.onchange=function(){cf.stSel=cf.stSel||{};cf.stSel[this.getAttribute("data-cpst")]=this.checked;cf.stOpen=true;renderPayments();};});
+      if(!window._cpStClose){window._cpStClose=1;document.addEventListener("click",function(){var c=state.lp&&state.lp.cf,pp=document.getElementById("cfStPop");if(c&&c.stOpen&&pp){pp.hidden=true;c.stOpen=false;var b=document.getElementById("cfStBtn");if(b)b.setAttribute("aria-expanded","false");}});}}
+    v.querySelectorAll("[data-cptoggle]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-cptoggle");cf.open=cf.open||{};cf.open[k]=!cf.open[k];b.textContent=cf.open[k]?"\u25be":"\u25b8";b.setAttribute("aria-expanded",cf.open[k]?"true":"false");v.querySelectorAll("tr[data-cpgrp]").forEach(function(tr){if(tr.getAttribute("data-cpgrp")===k)tr.hidden=!cf.open[k];});};});
+    var cpCols=['date','name','vehicle','reg','lender','loan','bank','diff','charges','net','paid','balance','status'];
+    var colBtn=g("cfColumns"),colPop=g("cfColumnPop");if(colBtn&&colPop){colBtn.onclick=function(){colPop.hidden=!colPop.hidden;colBtn.setAttribute("aria-expanded",colPop.hidden?"false":"true");};colPop.querySelectorAll("[data-cpcol-toggle]").forEach(function(ch){ch.onchange=function(){var k=this.getAttribute("data-cpcol-toggle");cf.cols=cf.cols||{};cf.cols[k]=this.checked;v.querySelectorAll('[data-cpcol="'+k+'"]').forEach(function(el){el.style.display=ch.checked?'':'none';});};});}
     v.querySelectorAll("[data-lppay]").forEach(function(b){b.onclick=function(){state.lp.lead=+b.getAttribute("data-lppay");renderPayments();var c=v.querySelector('[aria-label="Net disbursement calculator"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});};});
     v.querySelectorAll("[data-cpay]").forEach(function(b){b.onclick=function(){openLeadPay(+b.getAttribute("data-cpay"));};});
-    g("cfCsv").onclick=function(){
-      var rows=[["Date","Client name","Vehicle model","Vehicle number","Lender","Loan amount","Net disbursement from bank","Difference with bank","PDD charges","Net after PDD","Total paid","Balance","Status"]];
-      lpCustRows().forEach(function(r){var l=r.l;rows.push([String(l.ts||l.date||"").slice(0,10),l.name,l.vehicle||"",l.reg||"",l.lender||"",lpNum(l.amount),r.netD===null?"":r.netD,r.bankDiff===null?"":r.bankDiff,r.ch,r.net===null?"":r.net,r.paid,r.bal===null?"":r.bal,r.ps]);});
-      saveCsv("customer-payments-"+ymd(TODAY)+".xlsx",csvText(rows));
-    };
+    
     return;
   }
   g("lp_q").oninput=function(){state.lp.q=this.value;g("lp_lead").innerHTML=lpLeadSelectHtml(state.lp.lead,state.lp.q);};
@@ -5761,15 +6199,9 @@ function lpWire(kind){
   v.querySelectorAll("[data-lpdel]").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-lpdel").split("|"),l=lead(+p[0]);if(!l)return;var arr=ldx(l).pays;if(!Array.isArray(arr)||!arr[+p[1]])return;arr.splice(+p[1],1);saveLeads();toast("Payment removed");renderPayments();};});
   if(kind==="customer"){
     var cf=state.lp.cf;if(state.lp.lead&&lead(state.lp.lead))ndWire(lead(state.lp.lead),v);
-    g("cf_q").onchange=function(){cf.q=this.value;renderPayments();};
-    [["cf_stage","stage"],["cf_lender","lender"],["cf_dealer","dealer"],["cf_pay","pay"]].forEach(function(p){g(p[0]).onchange=function(){cf[p[1]]=this.value;renderPayments();};});
-    g("cfClear").onclick=function(){state.lp.cf={q:"",lender:"",dealer:"",stage:"",pay:"",hold:""};renderPayments();};
+
     v.querySelectorAll("[data-lppay]").forEach(function(b){b.onclick=function(){state.lp.lead=+b.getAttribute("data-lppay");state.lp.q="";renderPayments();var f=document.getElementById("lp_lead");if(f)f.scrollIntoView({behavior:"smooth",block:"center"});};});
-    g("cfCsv").onclick=function(){
-      var rows=[["Customer","Entry date","Mobile","Vehicle number","Lender","Dealer","Stage","Loan amount","Net disbursement from bank","PDD charges","Paid","Balance","Payment status"]];
-      lpCustRows().forEach(function(r){var l=r.l;rows.push([l.name,String(l.ts||l.date||"").slice(0,10),l.phone||"",l.reg||"",l.lender||"",l.dealer||"",r.pdd?"PDD status":"Login disbursement",lpNum(l.amount),r.net===null?"":r.net,r.ch,r.paid,r.bal===null?"":r.bal,r.ps]);});
-      saveCsv("customer-payments-"+ymd(TODAY)+".xlsx",csvText(rows));
-    };
+    
   }
   g("lp_fq").onchange=function(){state.lp.fq=this.value;renderPayments();};
   if(g("lp_ft"))g("lp_ft").onchange=function(){state.lp.ft=this.value;renderPayments();};
@@ -5830,8 +6262,134 @@ function stWire(){
     saveCsv("staff-payments-"+ymd(TODAY)+".xlsx",csvText(rows));
   };
 }
+/* ---------- Payments > Account balance: bank accounts that can be added, edited and removed ---------- */
+var BANK_KEY="avail_crm_bankaccts_v1",ACE_KEY="avail_crm_acctentries_v1";
+state.bankAccts=[];try{state.bankAccts=JSON.parse(localStorage.getItem(BANK_KEY)||"[]")||[];}catch(e){}
+state.acctEnt={temp:[],exp:[]};try{var _ae=JSON.parse(localStorage.getItem(ACE_KEY)||"null");if(_ae){state.acctEnt.temp=_ae.temp||[];state.acctEnt.exp=_ae.exp||[];}}catch(e){}
+function bkSave(){try{localStorage.setItem(BANK_KEY,JSON.stringify(state.bankAccts));localStorage.setItem(ACE_KEY,JSON.stringify(state.acctEnt));}catch(e){toast("Could not save in this browser");}}
+/* Balance to pay across every customer file, whatever filters are set on the Customer payments page */
+function bkBalanceToPay(){
+  /* Use the exact Balance value calculated by Customer payments for every disbursed customer file. */
+  var keep=state.lp.cf,tot=0;
+  state.lp.cf={month:"all",q:"",stSel:{},status:"",group:keep&&keep.group};
+  try{lpCustRows(true).forEach(function(r){if(r.bal!==null&&isFinite(r.bal))tot+=r.bal;});}
+  catch(e){console.error("Could not calculate customer balance to pay",e);}
+  finally{state.lp.cf=keep;}
+  return tot;
+}
+function bkFmtShort(iso){var d=new Date(iso);if(isNaN(d))return "\u2014";var h=d.getHours(),m=d.getMinutes(),ap=h>=12?"PM":"AM";h=h%12||12;return d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+", "+(h<10?"0":"")+h+":"+(m<10?"0":"")+m+" "+ap;}
+function bkFmtFull(iso){var d=new Date(iso);if(isNaN(d))return "\u2014";return bkFmtShort(iso).replace(/^(\d+ \w+),/,"$1 "+d.getFullYear()+",");}
+
+/* Bank master with logos (inline SVG so they always load, even offline) */
+var BK_LIST=[
+{k:"hdfc",n:"HDFC Bank",c:"#1b4fa8",svg:'<rect width="48" height="48" rx="10" fill="#fff"/><rect x="6" y="6" width="36" height="36" fill="#ed1c24"/><rect x="15" y="15" width="18" height="18" fill="#fff"/><rect x="22" y="15" width="4" height="18" fill="#ed1c24"/><rect x="15" y="22" width="18" height="4" fill="#ed1c24"/>'},
+{k:"yes",n:"YES Bank",c:"#0a4a9e",svg:'<rect width="48" height="48" rx="10" fill="#0a4a9e"/><text x="24" y="26" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="17" fill="#fff">YES</text><rect x="9" y="30" width="30" height="3" fill="#e4002b"/><text x="24" y="40" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="7" fill="#fff" letter-spacing="1.5">BANK</text>'},
+{k:"kotak",n:"Kotak Mahindra Bank",c:"#0b2a6f",svg:'<rect width="48" height="48" rx="10" fill="#003874"/><text x="24" y="31" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="28" fill="#fff">k</text><path d="M8 37 Q24 30 40 37" stroke="#ed1c24" stroke-width="4" fill="none" stroke-linecap="round"/>'},
+{k:"au",n:"AU Small Finance Bank",c:"#5b2a86",svg:'<rect width="48" height="48" rx="10" fill="#5b2a86"/><text x="22" y="32" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="26" fill="#fff">au</text><circle cx="39" cy="31" r="3" fill="#f7941d"/>'},
+{k:"icici",n:"ICICI Bank",c:"#e8590c",svg:'<rect width="48" height="48" rx="10" fill="#fff"/><circle cx="24" cy="24" r="19" fill="#f37021"/><circle cx="24" cy="14" r="3" fill="#fff"/><rect x="21.5" y="19" width="5" height="16" rx="2" fill="#fff"/><path d="M8 30 Q24 46 40 30" stroke="#8a1c1c" stroke-width="2.5" fill="none"/>'},
+{k:"idfc",n:"IDFC FIRST Bank",c:"#9d2235",svg:'<rect width="48" height="48" rx="10" fill="#9d2235"/><text x="24" y="25" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="14" fill="#fff">IDFC</text><text x="24" y="37" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="10" fill="#fff" letter-spacing=".5">FIRST</text>'},
+{k:"axis",n:"Axis Bank",c:"#97144d",svg:'<rect width="48" height="48" rx="10" fill="#97144d"/><polygon points="24,9 39,39 31.5,39 24,23.5 16.5,39 9,39" fill="#fff"/><rect x="19" y="31" width="10" height="3.5" fill="#97144d"/>'}
+];
+var BKB={};BK_LIST.forEach(function(b){BKB[b.k]=b;});
+function bkKey(a){a=a||{};if(a.bank&&BKB[a.bank])return a.bank;
+  var n=((a.nick||"")+" "+(a.bank||"")).toLowerCase();
+  if(/hdfc/.test(n))return "hdfc";if(/\byes\b/.test(n))return "yes";if(/kotak/.test(n))return "kotak";
+  if(/\bau\b|au small/.test(n))return "au";if(/icici/.test(n))return "icici";if(/idfc/.test(n))return "idfc";if(/axis/.test(n))return "axis";return "";}
+function bkName(a){a=a||{};return a.nick||(BKB[a.bank]?BKB[a.bank].n:a.bank)||"Bank";}
+function bkLogo(k,sz){var b=BKB[k];if(!b)return "";sz=sz||42;return '<svg viewBox="0 0 48 48" width="'+sz+'" height="'+sz+'" role="img" aria-label="'+b.n+' logo" style="display:block;border-radius:10px">'+b.svg+'</svg>';}
+function bkTheme(a){var kk=bkKey(a);if(kk)return BKB[kk].c;var n=((a.nick||"")+" "+(a.bank||"")).toLowerCase(),T=[["hdfc","#1b4fa8"],["icici","#e8590c"],["sbi","#1d4ed8"],["state bank","#1d4ed8"],["axis","#a3195b"],["kotak","#0b2a6f"],["yes","#d62839"],["pnb","#e0a100"],["punjab national","#e0a100"],["canara","#1971c2"]];
+  for(var i=0;i<T.length;i++)if(n.indexOf(T[i][0])>-1)return T[i][1];
+  var P=["#0f766e","#7c3aed","#c2410c","#0369a1","#be185d","#4d7c0f"];return P[Math.abs((a.id||0))%P.length];}
+function bkCss(){if(document.getElementById("bkCss"))return;var s=document.createElement("style");s.id="bkCss";s.textContent=
+".bk2-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.bk2-title{display:flex;align-items:center;gap:14px}.bk2-ico{width:52px;height:52px;border-radius:14px;background:#fdf0d5;color:#b7791f;display:grid;place-items:center}.bk2-ico svg{width:26px;height:26px}.bk2-title h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}.bk2-title p{margin:2px 0 0;color:var(--muted)}.bk2-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bk2-acts select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;box-shadow:var(--shadow)}"+
+".bk2-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}.bk2-summary .kpi{min-height:88px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:0}.bk2-summary .kpi b{font-size:18px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bk2-summary .kpi span{font-size:12px;color:var(--muted)}.bk2-summary .kpi:first-child b{color:#26794b}.bk2-summary .kpi:nth-child(4) b{color:#26794b}.bk2-k{display:flex;align-items:center;gap:14px;border-radius:14px;padding:16px;box-shadow:var(--shadow);border:1px solid var(--line);min-width:0}.bk2-k i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.75);font-style:normal}.bk2-k i svg{width:24px;height:24px}.bk2-k span{display:block;font-size:13px;color:var(--ink);opacity:.8}.bk2-k b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}.bk2-k.t{background:#e6effc;color:#1b4fa8}.bk2-k.a{background:#e3f6ea;color:#2f8f5b}.bk2-k.h{background:#fdeedd;color:#c2680c}.bk2-k.u{background:#e6effc;color:#1b4fa8}.bk2-k.u b{font-size:14px;margin-top:2px;color:var(--ink);font-weight:600}.bk2-k b,.bk2-k.t span,.bk2-k.a span,.bk2-k.h span{color:var(--ink)}"+
+".bk2-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.bk2-card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--bc);border-radius:14px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0}.bk2-top{display:flex;align-items:center;gap:10px}.bk2-logo{width:42px;height:42px;border-radius:10px;background:var(--bc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}.bk2-nm{font-weight:600;font-size:15px;flex:1;min-width:0;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.bk2-nm small{display:block;font-weight:400;font-size:11px;color:var(--muted)}.bk2-st{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#dcf3e4;color:#1f7a49;border:0}.bk2-st.off{background:#eceeed;color:#6b7774}.bk2-amt{font-size:24px;font-weight:700;letter-spacing:-.01em}.bk2-upd{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.bk2-upd svg{width:14px;height:14px}.bk2-vt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1.5px solid var(--bc);color:var(--bc);background:transparent;border-radius:10px;padding:9px;font-weight:600}.bk2-vt:hover{background:var(--bc);color:#fff}.bk2-vt svg{width:15px;height:15px}.bk2-mini{display:flex;gap:6px;margin-top:-4px}.bk2-mini button{border:0;background:none;color:var(--muted);font-size:12px;padding:2px 4px;text-decoration:underline}.bk2-empty{border:1.5px dashed var(--line);border-radius:14px;padding:40px 16px;text-align:center;color:var(--muted);background:var(--surface)}.bk2-strip{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-6px 0 16px}.bk2-strip b{color:var(--ink)}"+
+"@media(max-width:1100px){.bk2-grid{grid-template-columns:repeat(2,1fr)}.bk2-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.bk2-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.bk2-grid,.bk2-kpis{grid-template-columns:1fr}}"+
+"@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .bk2-k.t,:root:not([data-theme=light]) .bk2-k.u{background:#14233f;color:#8fb4f5}:root:not([data-theme=light]) .bk2-k.a{background:#12301f;color:#6fd39a}:root:not([data-theme=light]) .bk2-k.h{background:#38240e;color:#f0a95a}:root:not([data-theme=light]) .bk2-k i{background:rgba(255,255,255,.08)}:root:not([data-theme=light]) .bk2-st{background:#14392391;color:#7fdca5}:root:not([data-theme=light]) .bk2-ico{background:#38300f;color:#e8b84a}}"+
+":root[data-theme=dark] .bk2-k.t,:root[data-theme=dark] .bk2-k.u{background:#14233f;color:#8fb4f5}:root[data-theme=dark] .bk2-k.a{background:#12301f;color:#6fd39a}:root[data-theme=dark] .bk2-k.h{background:#38240e;color:#f0a95a}:root[data-theme=dark] .bk2-k i{background:rgba(255,255,255,.08)}:root[data-theme=dark] .bk2-ico{background:#38300f;color:#e8b84a}"+
+".bk2-dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.bk2-box{background:var(--surface);color:var(--ink);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}.bk2-box h3{margin:0 0 12px;font-size:17px}.bk2-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.bk2-f input,.bk2-f select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink)}.bk2-fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.bk2-fg .w{grid-column:1/-1}.bk2-ft{display:flex;gap:8px;justify-content:flex-end}.bk2-box .tscroll{width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto;max-height:190px;margin:10px 0;border:1px solid var(--line);border-radius:8px;-webkit-overflow-scrolling:touch}.bk2-tx{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0;font-size:13px}.bk2-tx th,.bk2-tx td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;word-break:break-word}.bk2-tx th:first-child,.bk2-tx td:first-child{width:105px;white-space:nowrap}.bk2-tx th:last-child,.bk2-tx td:last-child{width:125px;white-space:nowrap;text-align:right}.bk2-tx tbody tr:last-child td{border-bottom:0}.bk2-cr{color:var(--ok);font-weight:600}.bk2-dr{color:var(--bad);font-weight:600}"+
+".bk2-logo.img{background:none;padding:0;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.bk2-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}.bk2-quick>span{font-size:12px;color:var(--muted);margin-right:4px}.bk2-q{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}.bk2-q:hover{border-color:var(--accent)}.bk2-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bk2-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:11px;font-weight:600;cursor:pointer;line-height:1.15;text-align:center}.bk2-tile.on{border-color:var(--accent);background:var(--accent-soft)}.bk2-tile .ot{width:36px;height:36px;border-radius:9px;background:var(--bg);display:grid;place-items:center;color:var(--muted);font-size:16px}@media(max-width:600px){.bk2-pick{grid-template-columns:repeat(3,minmax(0,1fr))}}";document.head.appendChild(s);}
+function renderAccountBalance(){
+  bkCss();
+  var A=state.bankAccts,T=state.acctEnt.temp,X=state.acctEnt.exp,v=document.getElementById("view");
+  var rng=state.bkRange||30;
+  function sm(arr){return arr.reduce(function(t,a){return t+(parseFloat(a.amt)||0);},0);}
+  function num(x){return parseFloat(x)||0;}
+  var active=A.filter(function(a){return a.status!=="inactive";});
+  var totBank=A.reduce(function(t,a){return t+num(a.bal);},0),totHold=A.reduce(function(t,a){return t+num(a.hold);},0),avail=totBank-totHold;
+  var last=A.reduce(function(m,a){return a.upd&&(!m||a.upd>m)?a.upd:m;},"");
+  var btp=bkBalanceToPay(),totTemp=sm(T),totExp=sm(X),diff=btp-totTemp-totBank;
+  var P2={wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16.5" cy="14" r="1.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+  function sv(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P2[n]+'</svg>';}
+  function kp(c,icon,l,val,col){return '<div class="bk2-k '+c+'"><i style="color:'+col+'">'+sv(icon)+'</i><div><span>'+l+'</span><b>'+val+'</b></div></div>';}
+  var cards=A.length?A.map(function(a){var c=bkTheme(a),nm=bkName(a),bk=bkKey(a),off=a.status==="inactive";
+    return '<div class="bk2-card" style="--bc:'+c+'"><div class="bk2-top"><div class="bk2-logo'+(bk?' img':'')+'">'+(bk?bkLogo(bk,42):esc(nm.trim().charAt(0).toUpperCase()))+'</div><div class="bk2-nm">'+esc(nm)+(a.firm?'<small>'+esc(a.firm)+(a.no?' \u00b7 \u2022\u2022'+esc(String(a.no).slice(-4)):'')+'</small>':'')+'</div><button class="bk2-st'+(off?' off':'')+'" data-bktog="'+a.id+'" title="Click to toggle status">'+(off?'Inactive':'Active')+'</button></div>'+
+    '<div class="bk2-amt">'+esc(money(num(a.bal)))+'</div><div class="bk2-upd">'+sv('clock')+'Updated: '+(a.upd?esc(bkFmtShort(a.upd)):'\u2014')+'</div>'+
+    '<button class="bk2-vt" data-bkvt="'+a.id+'">View Transactions '+sv('arrow')+'</button><div class="bk2-mini"><button data-bkedit="'+a.id+'">Edit</button><button data-bkdel="'+a.id+'">Delete</button></div></div>';}).join(""):'<div class="bk2-empty" style="grid-column:1/-1"><b style="color:var(--ink)">No bank accounts yet</b><br>Add your first bank account to start tracking balances.</div>';
+  v.innerHTML='<div class="bk2-head"><div class="bk2-title"><div class="bk2-ico">'+sv('wallet')+'</div><div><h1>Account Balances</h1><p>Track all bank accounts in one place</p></div></div><div class="bk2-acts"><select id="bk_rng" aria-label="Period for transactions">'+[[7,"Last 7 Days"],[30,"Last 30 Days"],[90,"Last 90 Days"],[0,"All time"]].map(function(r){return '<option value="'+r[0]+'"'+(rng===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join("")+'</select><button class="btn primary" id="bk_open">+ Add bank account</button></div></div>'+
+   '<div class="bk2-quick"><span>Quick add:</span>'+BK_LIST.map(function(b){return '<button type="button" class="bk2-q" data-bkq="'+b.k+'" title="Add '+b.n+' account">'+bkLogo(b.k,28)+b.n.replace(" Bank","").replace(" Small Finance","")+'</button>';}).join("")+'</div>'+
+   '<div class="bk2-kpis bk2-summary">'+
+     '<div class="kpi"><b>'+esc(money(btp))+'</b><span>Balance to pay</span></div>'+
+     '<div class="kpi"><b>'+esc(money(totTemp))+'</b><span>Temporary entries</span></div>'+
+     '<div class="kpi"><b>'+esc(money(totBank))+'</b><span>Total account balance</span></div>'+
+     '<div class="kpi"><b>'+(diff>0?"+":diff<0?"−":"")+esc(money(Math.abs(diff)))+'</b><span>Difference</span></div>'+
+     '<div class="kpi"><b>'+esc(money(totExp))+'</b><span>Expenses</span></div>'+
+   '</div>'+
+   '<div class="bk2-grid">'+cards+'</div>';
+  function dlg(html){var old=document.getElementById("bkDlg");if(old)old.remove();var d=document.createElement("div");d.id="bkDlg";d.className="bk2-dlg";d.innerHTML='<div class="bk2-box">'+html+'</div>';document.body.appendChild(d);d.addEventListener("mousedown",function(e){if(e.target===d)d.remove();});return d;}
+  function openDlg(ed,pre){ed=ed||{};var selKey=bkKey(ed)||pre||"";
+    var d=dlg('<h3>'+(ed.id?"Edit bank account":"Add bank account")+'</h3><div class="bk2-fg">'+
+     '<div class="bk2-f w">Bank<div class="bk2-pick" id="bkd_pick">'+BK_LIST.map(function(b){return '<button type="button" class="bk2-tile'+(selKey===b.k?' on':'')+'" data-pk="'+b.k+'">'+bkLogo(b.k,36)+'<span>'+b.n.replace(" Mahindra","").replace(" Small Finance","")+'</span></button>';}).join("")+'<button type="button" class="bk2-tile'+(!selKey?' on':'')+'" data-pk=""><span class="ot">+</span><span>Other</span></button></div></div>'+
+     '<label class="bk2-f">Nick name<input id="bkd_nick" type="text" autocomplete="off" value="'+esc(ed.nick||(selKey?BKB[selKey].n:"")||"")+'"></label>'+
+     '<label class="bk2-f">Bank holder name<input id="bkd_holder" type="text" autocomplete="off" value="'+esc(ed.holder||"")+'"></label>'+
+     '<label class="bk2-f">Account number<input id="bkd_no" type="text" inputmode="numeric" autocomplete="off" value="'+esc(ed.no||"")+'"></label>'+
+     '<label class="bk2-f">IFSC code<input id="bkd_ifsc" type="text" autocomplete="off" style="text-transform:uppercase" value="'+esc(ed.ifsc||"")+'"></label>'+
+     '<label class="bk2-f">Firm<select id="bkd_firm"><option value="">Select firm</option>'+["Solution","Aardee","Avail Car"].map(function(f){return '<option'+(ed.firm===f?" selected":"")+'>'+f+'</option>';}).join("")+'</select></label>'+
+     '<label class="bk2-f">Status<select id="bkd_status"><option value="active">Active</option><option value="inactive"'+(ed.status==="inactive"?" selected":"")+'>Inactive</option></select></label>'+
+     '<label class="bk2-f">Balance (\u20b9)<input id="bkd_bal" type="number" step="0.01" value="'+(ed.bal||ed.bal===0?num(ed.bal):"")+'"></label>'+
+     '<label class="bk2-f">On hold (\u20b9)<input id="bkd_hold" type="number" step="0.01" value="'+(ed.hold?num(ed.hold):"")+'"></label></div>'+
+     '<div class="bk2-ft"><button class="btn" id="bkd_cancel">Cancel</button><button class="btn primary" id="bkd_save">Save</button></div>');
+    document.getElementById("bkd_nick").focus();
+    d.querySelectorAll("[data-pk]").forEach(function(t){t.onclick=function(){
+      var nk=document.getElementById("bkd_nick"),prev=selKey?BKB[selKey].n:"",k=t.getAttribute("data-pk");
+      if(!nk.value.trim()||nk.value.trim()===prev)nk.value=k?BKB[k].n:"";
+      selKey=k;d.querySelectorAll("[data-pk]").forEach(function(x){x.classList.toggle("on",x===t);});};});
+    document.getElementById("bkd_cancel").onclick=function(){d.remove();};
+    document.getElementById("bkd_save").onclick=function(){
+      var g=function(i){return document.getElementById(i).value.trim();},nick=g("bkd_nick"),holder=g("bkd_holder"),no=g("bkd_no"),ifsc=g("bkd_ifsc").toUpperCase(),firm=document.getElementById("bkd_firm").value;
+      if(!nick){toast("Enter the nick name");return;}if(!holder){toast("Enter the bank holder name");return;}if(!no){toast("Enter the account number");return;}if(!ifsc){toast("Enter the IFSC code");return;}if(!firm){toast("Select the firm");return;}
+      var bal=num(g("bkd_bal")),hold=Math.max(0,num(g("bkd_hold"))),status=document.getElementById("bkd_status").value,now=new Date().toISOString();
+      if(ed.id){var chg=num(ed.bal)!==bal||num(ed.hold)!==hold;ed.nick=nick;ed.bank=selKey;ed.holder=holder;ed.no=no;ed.ifsc=ifsc;ed.firm=firm;ed.status=status;ed.bal=bal;ed.hold=hold;if(chg||!ed.upd)ed.upd=now;}
+      else state.bankAccts.push({id:Date.now(),nick:nick,bank:selKey,holder:holder,no:no,ifsc:ifsc,firm:firm,status:status,bal:bal,hold:hold,txns:[],upd:now,added:ymd(TODAY)});
+      bkSave();d.remove();toast(ed.id?"Bank account updated":"Bank account added");renderAccountBalance();
+    };
+  }
+  function openTx(a){
+    var cut=rng?Date.now()-rng*864e5:0,list=(a.txns||[]).filter(function(t){return new Date(t.date).getTime()>=cut;}).sort(function(x,y){return y.date<x.date?-1:1;});
+    var d=dlg('<h3>'+esc(bkName(a))+' \u2014 Transactions</h3><div style="color:var(--muted);font-size:13px">Balance: <b style="color:var(--ink)">'+esc(money(num(a.bal)))+'</b> \u00b7 '+(rng?"Last "+rng+" days":"All time")+'</div>'+
+     (list.length?'<div class="tscroll"><table class="bk2-tx"><thead><tr><th>Date</th><th>Note</th><th style="text-align:right">Amount</th></tr></thead><tbody>'+list.map(function(t){return '<tr><td>'+esc(t.date)+'</td><td>'+esc(t.note||"\u2014")+'</td><td style="text-align:right" class="'+(t.type==="cr"?"bk2-cr":"bk2-dr")+'">'+(t.type==="cr"?"+":"\u2212")+esc(money(num(t.amt)))+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="bk2-empty" style="margin:12px 0;padding:22px">No transactions in this period.</div>')+
+     '<div class="bk2-fg"><label class="bk2-f">Type<select id="bkt_type"><option value="cr">Credit (money in)</option><option value="dr">Debit (money out)</option></select></label><label class="bk2-f">Amount (\u20b9)<input id="bkt_amt" type="number" min="0" step="0.01"></label><label class="bk2-f">Date<input id="bkt_date" type="date" value="'+ymd(TODAY)+'"></label><label class="bk2-f">Note<input id="bkt_note" type="text" autocomplete="off"></label></div>'+
+     '<div class="bk2-ft"><button class="btn" id="bkt_close">Close</button><button class="btn primary" id="bkt_add">Add transaction</button></div>');
+    document.getElementById("bkt_close").onclick=function(){d.remove();};
+    document.getElementById("bkt_add").onclick=function(){
+      var amt=num(document.getElementById("bkt_amt").value),type=document.getElementById("bkt_type").value,date=document.getElementById("bkt_date").value;
+      if(amt<=0){toast("Enter a valid amount");return;}if(!date){toast("Select the date");return;}
+      (a.txns=a.txns||[]).push({id:Date.now(),type:type,amt:amt,date:date,note:document.getElementById("bkt_note").value.trim()});
+      a.bal=num(a.bal)+(type==="cr"?amt:-amt);a.upd=new Date().toISOString();bkSave();d.remove();toast("Transaction added");renderAccountBalance();
+    };
+  }
+  function byId(id){return state.bankAccts.filter(function(x){return x.id===id;})[0];}
+  document.getElementById("bk_open").onclick=function(){openDlg(null);};
+  v.querySelectorAll("[data-bkq]").forEach(function(b){b.onclick=function(){openDlg(null,b.getAttribute("data-bkq"));};});
+  document.getElementById("bk_rng").onchange=function(){state.bkRange=+this.value;renderAccountBalance();};
+  v.querySelectorAll("[data-bkedit]").forEach(function(b){b.onclick=function(){var a=byId(+b.getAttribute("data-bkedit"));if(a)openDlg(a);};});
+  v.querySelectorAll("[data-bkvt]").forEach(function(b){b.onclick=function(){var a=byId(+b.getAttribute("data-bkvt"));if(a)openTx(a);};});
+  v.querySelectorAll("[data-bktog]").forEach(function(b){b.onclick=function(){var a=byId(+b.getAttribute("data-bktog"));if(a){a.status=a.status==="inactive"?"active":"inactive";bkSave();renderAccountBalance();}};});
+  v.querySelectorAll("[data-bkdel]").forEach(function(b){b.onclick=function(){var id=+b.getAttribute("data-bkdel");if(!confirm("Delete this bank account?"))return;state.bankAccts=state.bankAccts.filter(function(a){return a.id!==id;});bkSave();toast("Bank account deleted");renderAccountBalance();};});
+}
 function renderPayments(){
-  var kind=(state.route.split("/")[1]||"dealer");var isClosure=kind==="closure";if(["customer","dealer","staff"].indexOf(kind)<0)kind="dealer";
+  var kind=(state.route.split("/")[1]||"dealer");
+  if(kind==="balance"){renderAccountBalance();return;}var isClosure=kind==="closure";if(["customer","dealer","staff"].indexOf(kind)<0)kind="dealer";
   var TABS={dealer:isClosure?[["closure","Closure"]]:[["payouts","Dealer payouts"],["dcalc","Calculator"]],customer:[["lead","Customer payments"]],staff:[["lead","Staff payments"]]};
   var tabs=TABS[kind];
   var pk=kind+(isClosure?"-c":"");
@@ -5840,15 +6398,16 @@ function renderPayments(){
   var tab=state.ptab,hist=tab==="history",lpt=tab==="lead",calc=tab==="calc",payout=kind==="dealer"&&tab==="payouts";
   var title=kind==="customer"?"Customer payments":kind==="staff"?"Staff payments":isClosure?"Closure":"Dealer payments";
   if(payout&&state.payDetail&&!dealers.some(function(x){return x===state.payDetail;}))state.payDetail=null;
-  var blurb=isClosure?"Dealers and customers whose payments are fully paid.":kind==="customer"?"Approved and disbursed files with PDD charges, net disbursement, payments and the net disbursement calculator.":kind==="staff"?"Salary, incentive, commission and other payments to staff.":"Pay dealer payouts and send dealers their payout details.";
+  var blurb=isClosure?"Dealers and customers whose payments are fully paid.":kind==="customer"?"":kind==="staff"?"Salary, incentive, commission and other payments to staff.":"Pay dealer payouts and send dealers their payout details.";
   var list=payout&&!state.payDetail?allDealerSums():null;
-  var tools=hist?'<div class="tb"><button class="btn" id="payHistCsv">Download Excel</button></div>':payout&&!state.payDetail?'<div class="tb"><button class="btn" id="payEmailAll">'+ic("bell")+' Notify all dealers</button><button class="btn" id="payCsv">Download Excel</button></div>':'';
+  var tools=kind==="customer"&&lpt?'<div class="tb cp-top-tools">'+cpStDropHtml(state.lp.cf)+'<select id="cf_month" aria-label="Filter by month">'+(function(){var f=state.lp.cf,mo=ymd(TODAY).slice(0,7),opts='<option value="'+mo+'"'+(f.month===mo?' selected':'')+'>Current month</option><option value="all"'+(f.month==='all'?' selected':'')+'>All months</option>',mm={};leads.forEach(function(l){if(l.stage==='Disbursed'&&!l.cat){var d=String(l.ts||l.date||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(d))mm[d]=1;}});Object.keys(mm).sort().reverse().forEach(function(d){if(d!==mo)opts+='<option value="'+d+'"'+(f.month===d?' selected':'')+'>'+d+'</option>';});return opts;})()+'</select><button type="button" class="btn cp-col-btn" id="cfColumns" aria-expanded="false" aria-controls="cfColumnPop" title="Choose columns">▦ Columns</button></div>':hist?'<div class="tb"><button class="btn" id="payHistCsv">Download Excel</button></div>':payout&&!state.payDetail?'<div class="tb"><button class="btn" id="payEmailAll">'+ic("bell")+' Notify all dealers</button><button class="btn" id="payCsv">Download Excel</button></div>':'';
   var dcalcT=kind==="dealer"&&tab==="dcalc",closureT=kind==="dealer"&&tab==="closure";
   var body=kind==="staff"?stHtml():calc?calcTabHtml():lpt?lpTabHtml(kind):hist?payHistoryTab():dcalcT?dealerCalcHtml():closureT?closureHtml():(payout&&state.payDetail)?dealerDetailHtml(state.payDetail):payPayoutsTab(list);
-  document.getElementById("view").innerHTML='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>'+title+'</h1><p class="note" style="margin:0">'+blurb+'</p></div></div>'+tools+'</div>'+
+  document.getElementById("view").innerHTML='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>'+title+'</h1>'+(blurb?'<p class="note" style="margin:0">'+blurb+'</p>':'')+'</div></div>'+tools+'</div>'+
    (kind==="dealer"&&!isClosure?'<div class="appcard"><div class="ai"><b>Dealer app (Android preview)</b><span>Preview build with sample data. It is not connected to this CRM yet, so it does not show real payments or receive in-app notifications. Debug build, 17.5M.</span></div><a class="btn primary" href="downloads/dealer-app.apk" download="dealer-app.apk">Download APK</a></div>':'')+
    (tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" aria-selected="'+(state.ptab===t[0])+'" data-ptab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>':'')+
    (kind==="dealer"&&!lpt?'<p class="dlnote">'+storeNote()+'</p>'+((payout||dcalcT||closureT)?payControls()+(payout&&!state.payDetail?payFilterBar():''):''):'')+'<div style="margin-top:14px">'+body+'</div>';
+  if(kind==="customer"&&lpt){var cpPop=document.getElementById("cfColumnPop"),cpTop=document.querySelector(".cp-top-tools");if(cpPop&&cpTop){var cpWrap=cpPop.parentNode;cpTop.appendChild(cpWrap);}}
   if(kind==="staff")stWire();else if(calc)calcWire();else if(lpt)lpWire(kind);else if(dcalcT)dealerCalcWire();else if(closureT)closureWire();
 }
 /* ---------- Dealer payments: click a dealer to see its files ---------- */
@@ -6292,7 +6851,7 @@ function renderDealerDetails(){
  if(!dealerDetailsRows.length){h+='<div class="stub"><h2>No Dealer Details uploaded</h2>Upload an Excel or CSV file. The first row should contain your column names. After upload, filters will be available for the other columns; Dealer Code, Dealer Address, City, Hub, Mobile Number and Segment remain visible in the data without filters.</div>';}
  else{
   h+='<div class="repbar" style="flex-wrap:wrap;align-items:end">'+filterCols.map(function(c){var vals=[];dealerDetailsRows.forEach(function(r){var v=String(r[c]===undefined?"":r[c]);if(v!==""&&vals.indexOf(v)<0)vals.push(v);});vals.sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"});});return '<label style="display:grid;gap:5px;min-width:160px"><span>'+esc(c)+'</span><select class="dealer-detail-filter" data-dd-filter="'+esc(c)+'"><option value="">All '+esc(c)+'</option>'+vals.map(function(v){return '<option value="'+esc(v)+'"'+(dealerDetailsFilters[c]===v?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';}).join('')+'<button class="btn primary" id="dealerDetailsExportFiltered">Download filtered Excel ('+rows.length+')</button></div>';
-  h+='<div class="table-wrap"><table><thead><tr>'+cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.slice(0,500).map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+esc(r[c]===undefined?"":String(r[c]))+'</td>';}).join('')+'</tr>';}).join(''):'<tr><td colspan="'+cols.length+'" class="empty">No records match the selected filters.</td></tr>')+'</tbody></table></div>'+(rows.length>500?'<p class="note">Showing first 500 of '+rows.length+' matching records. Excel download includes all matching records.</p>':'');
+  h+='<div class="table-wrap"><table><thead><tr>'+cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'<th style="white-space:nowrap">Actions</th></tr></thead><tbody>'+(rows.length?rows.slice(0,500).map(function(r){var ri=dealerDetailsRows.indexOf(r);return '<tr>'+cols.map(function(c){return '<td>'+esc(r[c]===undefined?"":String(r[c]))+'</td>';}).join('')+'<td style="white-space:nowrap"><button class="btn sm" data-dd-edit="'+ri+'">Edit</button> <button class="btn sm danger" data-dd-delete="'+ri+'" style="color:#c43d3d">Delete</button></td></tr>';}).join(''):'<tr><td colspan="'+(cols.length+1)+'" class="empty">No records match the selected filters.</td></tr>')+'</tbody></table></div>'+(rows.length>500?'<p class="note">Showing first 500 of '+rows.length+' matching records. Excel download includes all matching records.</p>':'');
  }
  document.getElementById("view").innerHTML=h;
 }
@@ -6305,7 +6864,7 @@ function openAddDealer(){
     f("ad_phone","Mobile number","10-digit mobile",false)+f("ad_city","City","e.g. Jalandhar",false)+f("ad_addr","Address","Shop / street address",false)+f("ad_code","Dealer code","optional",false)+f("ad_uid","User ID","optional",false)+
     '</div><p class="note" id="ad_pre" style="margin:10px 0 0"></p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="ad_cancel">Cancel</button><button class="btn primary" id="ad_save">Save dealer</button></div>';
   m.classList.add("show");showOverlay(true);
-  function pre(){var a=document.getElementById("ad_firm").value.trim(),b=document.getElementById("ad_person").value.trim(),n=a&&b?a+" - "+b:(b||a);document.getElementById("ad_pre").textContent=n?'Will appear in the Dealer drop-down as: '+n:'';}
+  function pre(){var ae=document.getElementById("ad_firm"),be=document.getElementById("ad_person"),pe=document.getElementById("ad_pre");if(!ae||!be||!pe)return;var a=ae.value.trim(),b=be.value.trim(),n=a&&b?a+" - "+b:(b||a);pe.textContent=n?'Will appear in the Dealer drop-down as: '+n:'';}
   ["ad_firm","ad_person"].forEach(function(i){document.getElementById(i).addEventListener("input",pre);});
   document.getElementById("ad_cancel").onclick=closeAll;
   document.getElementById("ad_save").onclick=saveNewDealer;
@@ -6337,6 +6896,46 @@ function saveNewDealer(){
   toast('Dealer "'+display+'" added. It is now in the Dealer drop-down.');
 }
 function exportDealerDetails(filtered){if(!window.XLSX){toast("Excel download unavailable. Please enable internet and try again.");return;}var rows=filtered?dealerDetailFiltered():dealerDetailsRows;if(!rows.length){toast("No records to download");return;}var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Dealer Details");XLSX.writeFile(wb,filtered?"Dealer_Details_Filtered.xlsx":"Dealer_Details_All.xlsx");toast(rows.length+" records exported to Excel");}
+/* ---------- Dealer Details: edit and delete a dealer record ---------- */
+function openEditDealer(idx){
+  var row=dealerDetailsRows[idx];if(!row)return;
+  var cols=dealerDetailColumns(),m=document.getElementById("modal");
+  m.innerHTML='<h2>Edit dealer</h2><div class="fgrid" style="grid-template-columns:1fr 1fr;max-height:60vh;overflow:auto;padding-right:4px">'+
+    cols.map(function(c,i){return '<div class="field"><label for="ddE_'+i+'">'+esc(c)+'</label><input id="ddE_'+i+'" type="text" autocomplete="off" value="'+esc(row[c]===undefined||row[c]===null?"":String(row[c]))+'"></div>';}).join('')+
+    '</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="ddE_cancel">Cancel</button><button class="btn primary" id="ddE_save">Save changes</button></div>';
+  m.classList.add("show");showOverlay(true);
+  document.getElementById("ddE_cancel").onclick=closeAll;
+  document.getElementById("ddE_save").onclick=function(){saveEditedDealer(idx,cols);};
+}
+function saveEditedDealer(idx,cols){
+  var row=dealerDetailsRows[idx];if(!row)return;
+  var oldRow=JSON.parse(JSON.stringify(row)),oldName=ddDisplayName(oldRow),next={};
+  cols.forEach(function(c,i){var el=document.getElementById("ddE_"+i);next[c]=el?String(el.value||"").trim():(row[c]===undefined?"":row[c]);});
+  var newName=ddDisplayName(next);
+  if(!newName){toast("Please enter the dealer / firm name");return;}
+  if(newName.toLowerCase()!==String(oldName).toLowerCase()){
+    var clash=dealerFilterOptions().some(function(x){return String(x).trim().toLowerCase()===newName.toLowerCase();});
+    if(clash){toast("Another dealer with this name already exists");return;}
+  }
+  Object.keys(next).forEach(function(c){row[c]=next[c];});
+  if(!saveDealerDetails()){dealerDetailsRows[idx]=oldRow;return;}
+  if(oldName&&newName!==oldName){var di=dealers.indexOf(oldName);if(di>-1)dealers[di]=newName;else if(dealers.indexOf(newName)<0)dealers.push(newName);}
+  else if(newName&&dealers.indexOf(newName)<0)dealers.push(newName);
+  try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);}catch(_n){}
+  closeAll();renderDealerDetails();toast('Dealer "'+newName+'" updated');
+}
+function deleteDealerDetail(idx){
+  var row=dealerDetailsRows[idx];if(!row)return;
+  var name=ddDisplayName(row)||"this dealer";
+  if(!confirm('Delete dealer "'+name+'"? It will also be removed from the Dealer drop-down. Existing leads keep their saved dealer name. This cannot be undone.'))return;
+  var removed=dealerDetailsRows.splice(idx,1)[0];
+  if(!saveDealerDetails()){dealerDetailsRows.splice(idx,0,removed);return;}
+  var stillUsed=dealerDetailsRows.some(function(r){return ddDisplayName(r)===name;});
+  if(!stillUsed){var di=dealers.indexOf(name);if(di>-1)dealers.splice(di,1);}
+  try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);}catch(_n){}
+  renderDealerDetails();toast('Dealer "'+name+'" deleted');
+}
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("[data-dd-edit],[data-dd-delete]"):null;if(!b)return;if(b.hasAttribute("data-dd-edit"))openEditDealer(+b.getAttribute("data-dd-edit"));else deleteDealerDetail(+b.getAttribute("data-dd-delete"));});
 
 
 /* ---------- own-leads-only scope (users flagged ownOnly see just the leads they own) ---------- */
@@ -6349,8 +6948,26 @@ function fullLeads(){
   return out;
 }
 /* ---------- lead and file visibility hierarchy ---------- */
-function hierarchyKey(name){return String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"");}
-function hierarchyFirst(name){var m=String(name||"").trim().toLowerCase().match(/^[a-z]+/);return m?m[0]:"";}
+function hierarchyKey(name){return hierEmailName(name).trim().toLowerCase().replace(/[^a-z0-9]+/g,"");}
+/* A name saved as an email id (e.g. anukaushal@gmail.com) is turned back into the person's real name, so Hierarchy / owner matching and display work. */
+function hierEmailName(name){
+  var s=String(name==null?"":name).trim(),at=s.indexOf("@");if(at<1)return s;
+  var loc=s.slice(0,at),k=loc.toLowerCase().replace(/[^a-z]/g,""),pool=[];
+  try{pool=(owners||[]).slice();(users||[]).forEach(function(u){if(String(u.name||"").indexOf("@")<0)pool.push(u.name);});}catch(e){}
+  pool=pool.map(function(c){return String(c||"").trim();}).filter(function(c){return c&&c.indexOf("@")<0;});
+  function toks(c){return c.toLowerCase().replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean);}
+  /* 1. exact: full name, or the words in reverse order (kaushalanu = Anu Kaushal), or first word + last word */
+  for(var i=0;i<pool.length;i++){var t=toks(pool[i]);if(!t.length)continue;
+    var fwd=t.join(""),rev=t.slice().reverse().join(""),fl=t.length>1?t[0]+t[t.length-1]:fwd,lf=t.length>1?t[t.length-1]+t[0]:fwd;
+    if(k===fwd||k===rev||k===fl||k===lf)return pool[i];}
+  /* 2. starts or ends with a first name that only one person has (sapnaj, jindalsapna) */
+  var hit=[];pool.forEach(function(c){var t=toks(c);if(!t.length)return;var f=t[0],l=t[t.length-1];
+    if((f.length>=4&&(k.indexOf(f)===0||k.slice(-f.length)===f))||(t.length>1&&l.length>=4&&(k.indexOf(l)===0||k.slice(-l.length)===l)))hit.push(c);});
+  var uniq=hit.filter(function(c,i){return hit.indexOf(c)===i;});if(uniq.length===1)return uniq[0];
+  var t2=loc.replace(/[._\-+0-9]+/g," ").trim();
+  return t2?t2.replace(/\b[a-z]/g,function(m){return m.toUpperCase();}):s;
+}
+function hierarchyFirst(name){var m=hierEmailName(name).trim().toLowerCase().match(/^[a-z]+/);return m?m[0]:"";}
 /* ---------- Hierarchy: who can see whose leads and files (edited on the Hierarchy page) ---------- */
 var HIER_KEY="avail_crm_hierarchy_v1", hier=null;
 var HIER_DEFAULT={
@@ -6468,6 +7085,25 @@ function renderHierarchy(){
       (!(!cs||cs.indexOf("Audience")>-1)?' <b>The Audience category is unticked above, so nothing shows.</b>':'')+
       (hk.length?'<br>Hidden because their owner is not in the list: '+hk.slice(0,12).map(function(o){var f=hierarchyFirst(o);return esc(o||"(no owner)")+' ('+hid[o]+')'+(f?' <a href="#" data-ac="addsee" data-p="'+f+'">Allow</a>':'');}).join(", ")+'. Or tick "See all leads".':'')+'</div>';
   })();
+  (function(){ /* own files check: shows why a user's own files are visible or hidden, for every category */
+    var all=[];try{all=fullLeads();}catch(_){}
+    var fk=hierarchyFirst(sel.name),cs=hierCats(sel),own=[],alt={},byOwner={};
+    all.forEach(function(l){var f=hierarchyFirst(l.owner),o=String(l.owner||"").trim()||"(no owner)";
+      if(f&&f===fk)own.push(l);
+      else if(fk&&o.toLowerCase().indexOf(fk)>-1)alt[o]=(alt[o]||0)+1;
+      byOwner[o]=(byOwner[o]||0)+1;});
+    var st={};own.forEach(function(l){var k=l.cat?("Custom: "+l.cat):(l.stage||"?");var x=st[k]||(st[k]={t:0,v:0});x.t++;if(!cs||hierLeadAllowed(l,cs))x.v++;});
+    var sk=Object.keys(st).sort(),tv=0;sk.forEach(function(k){tv+=st[k].v;});
+    var line=sk.length?sk.map(function(k){return esc(k)+': <b>'+st[k].v+'</b> of '+st[k].t+' visible'+(st[k].v<st[k].t?' <b>(category unticked above)</b>':'');}).join(' &middot; '):'<b>No file has an owner whose first name is "'+esc(fk)+'".</b>';
+    var altK=Object.keys(alt).sort(function(a,b){return alt[b]-alt[a];});
+    var top=Object.keys(byOwner).sort(function(a,b){return byOwner[b]-byOwner[a];}).slice(0,12);
+    h+='<div class="note" style="margin-top:12px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Check for '+esc(sel.name)+' (own files, all categories):</b> '+tv+' of '+own.length+' files owned by '+esc(fk||"this user")+' are visible.<br>'+line+
+      (altK.length?'<br>Owner names that contain "'+esc(fk)+'" but do not start with it (these stay hidden): '+altK.slice(0,10).map(function(o){return esc(o)+' ('+alt[o]+')';}).join(', ')+'.':'')+
+      (function(){var S=window.CRM_LOAD_STATS&&window.CRM_LOAD_STATS[fk];if(!S)return '<br>Database counts: open this page again after a fresh sign-in to see them.';
+        var gone=Math.max(0,S.rows-S.sup-S.dup-S.show);
+        return '<br><b>Database:</b> '+S.rows+' files have this owner. Not shown: '+S.sup+' moved on to another stage (superseded), '+S.dup+' duplicate copies, '+gone+' removed (deleted, or an older copy of a file that moved). <b>Showing: '+S.show+'.</b>';})()+
+      (!own.length?'<br>Owners found in the data: '+top.map(function(o){return esc(o)+' ('+byOwner[o]+')';}).join(', ')+'.':'')+'</div>';
+  })();
   (function(){
     var rp=state.perm[sel.roleId],cu0=state.meUser,mn2=Array.isArray(c.menus)?c.menus:null,hs2=Array.isArray(c.hideSub)?c.hideSub:[],fk=hierarchyFirst(sel.name);
     var mine=DATAUPS.filter(function(f){return duOwnersOf(f).some(function(n){return duNameIs(n,sel.name,"");});}),rows=0;mine.forEach(function(f){rows+=+f.count||0;});
@@ -6477,6 +7113,11 @@ function renderHierarchy(){
     if(!rp||!rp.m["Leads"])why.push('the role has no <b>Leads</b> permission');
     else if(rp.i["Leads::Data Upload"]===false)why.push('the role has <b>Data Upload</b> unticked in Roles &amp; permissions');
     h+='<div class="note" style="margin-top:12px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Check for '+esc(sel.name)+' (Calling Data):</b> '+mine.length+' file(s) assigned, '+rows+' rows in total. '+(why.length?'<b>Cannot open the page because:</b> '+why.join('; ')+'.':'The page is allowed for this user.')+(!mine.length&&DATAUPS.length?' No uploaded file is assigned to this user yet. Open Calling Data and pick this user in the Assigned to box.':'')+'</div>';
+  })();
+  (function(){var S=window.CRM_LOAD_STATS;if(!S)return;
+    var ks=Object.keys(S).sort(function(a,b){return S[b].rows-S[a].rows;});
+    h+='<div class="note" style="margin:14px 0;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Database check, every owner</b> (sign out and in again to refresh)<div class="tscroll"><table class="center striped" style="margin-top:8px"><thead><tr><th class="l">Owner (first name)</th><th>In database</th><th>Moved on</th><th>Duplicate copies hidden</th><th>Showing</th></tr></thead><tbody>'+
+      ks.map(function(k){var o=S[k];return '<tr><td class="l">'+esc(k)+'</td><td>'+o.rows+'</td><td>'+o.sup+'</td><td>'+o.dup+'</td><td><b>'+o.show+'</b></td></tr>'+(o.ex&&o.ex.length&&/sapna/.test(k)?'<tr><td class="l" colspan="5"><small>Hidden for '+esc(k)+': '+o.ex.map(esc).join('; ')+'</small></td></tr>':'');}).join('')+'</tbody></table></div></div>';
   })();
   document.getElementById("view").innerHTML=h;
 }
@@ -6633,7 +7274,7 @@ function syncScope(){
   (function(){var keep=null,drop={};users.forEach(function(u){if(/^ashish( kumar| rana| saroj)*$/i.test(String(u.name||"").trim())){u.name="Ashish";if(!keep)keep=u;else drop[u.id]=1;}});
     if(keep&&Object.keys(drop).length){users=users.filter(function(u){return !drop[u.id];});
       teams.forEach(function(tm){if(drop[tm.head])tm.head=keep.id;tm.members=(tm.members||[]).map(function(id){return drop[id]?keep.id:id;}).filter(function(id,i,a){return a.indexOf(id)===i&&id!==tm.head;});});}})();
-  leads.forEach(function(l){if(AL[l.owner])l.owner=AL[l.owner];});
+  leads.forEach(function(l){if(AL[l.owner])l.owner=AL[l.owner];else if(l.owner&&String(l.owner).indexOf("@")>0)l.owner=hierEmailName(l.owner);});
   Object.keys(AL).forEach(function(k){var i=owners.indexOf(k);if(i>-1)owners.splice(i,1);if(owners.indexOf(AL[k])<0)owners.push(AL[k]);});
   var u=userById(state.meUser), role=u&&roleById(u.roleId);
   anuEnsure(u);role=u&&roleById(u.roleId);
@@ -7543,7 +8184,7 @@ var sb=null,last={},pend=null,pushT=null,hierT=null,lastPoll=null,pollT=null,pro
 function ownerUid(name){var n=norm(name),hit=null;profs.forEach(function(p){if(hit)return;var ns=[p.name].concat(ALIAS[norm(p.name)]||[]);if(ns.some(function(x){return norm(x)===n;}))hit=p.id;});return hit||meId;}
 function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim();}
 function loose(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
-function findUser(name){var tries=[name].concat(ALIAS[norm(name)]||[]);for(var i=0;i<tries.length;i++){var u=users.filter(function(x){return norm(x.name)===norm(tries[i]);})[0];if(u)return u;}for(var j=0;j<tries.length;j++){var v=users.filter(function(x){return loose(x.name)===loose(tries[j]);})[0];if(v)return v;}return null;}
+function findUser(name){var tries=[name].concat(ALIAS[norm(name)]||[]);for(var i=0;i<tries.length;i++){var u=users.filter(function(x){return norm(x.name)===norm(tries[i]);})[0];if(u)return u;}for(var j=0;j<tries.length;j++){var v=users.filter(function(x){return loose(x.name)===loose(tries[j]);})[0];if(v)return v;}for(var m=0;m<tries.length;m++){var w=users.filter(function(x){return (x.loginName&&norm(x.loginName)===norm(tries[m]))||(x.email&&norm(x.email)===norm(tries[m]));})[0];if(w)return w;}return null;}
 function fail(m){try{if(sb)sb.auth.signOut();}catch(e){}return loginErr(m);}
 function clean(h){var c=JSON.parse(JSON.stringify(h||{}));if(c.__users&&c.__users.users)c.__users.users.forEach(function(u){delete u.password;});return c;}
 var masterT=null,masterNotify=false,masterReady={},masterLast={};
@@ -7631,11 +8272,15 @@ async function loadLeads(){
   for(;;){var r=await sb.from('leads').select('id,seed_id,data,updated_at').order('id').range(from,from+step-1);
     if(r.error){CRM_SYNC_STATUS('Shared sync off');toast('Could not load leads: '+r.error.message+'. Nothing was changed.');return;}
     all=all.concat(r.data);if(r.data.length<step)break;from+=step;}
-  var seen={},arr=[],dup=0;fpSeen={};last={};
-  all.forEach(function(row){var l=toLead(row);if(l.superseded){last[l.seedId]=JSON.stringify(l);return;}var k=fp(l);if(fpSeen[k]){dup++;return;}fpSeen[k]=l.seedId;while(seen[l.id])l.id+=1000003;seen[l.id]=1;last[l.seedId]=JSON.stringify(l);arr.push(l);});
+  var seen={},arr=[],dup=0,OS={},fpOwn={};fpSeen={};last={};
+  function osOf(l){var f=hierarchyFirst(l.owner)||"(no owner)";return OS[f]||(OS[f]={rows:0,sup:0,dup:0,show:0});}
+  all.forEach(function(row){var l=toLead(row);var _o=osOf(l);_o.rows++;if(l.superseded){_o.sup++;last[l.seedId]=JSON.stringify(l);return;}var k=fp(l);if(fpSeen[k]){dup++;_o.dup++;(_o.ex=_o.ex||[]).length<8&&_o.ex.push((l.name||'?')+' ('+String(l.phone||'').slice(-10)+') is kept under '+(fpOwn[k]||'another owner')+', stage '+(l.stage||'?'));return;}fpSeen[k]=l.seedId;fpOwn[k]=l.owner||'(no owner)';while(seen[l.id])l.id+=1000003;seen[l.id]=1;last[l.seedId]=JSON.stringify(l);arr.push(l);});
   if(dup)console.log('Duplicate copies hidden (still in the database):',dup);
   lastPoll=all.reduce(function(m,x){return x.updated_at>m?x.updated_at:m;},'1970-01-01');
   synced=true;CRM_APPLY_LEADS(arr,[],true);CRM_SYNC_STATUS('Shared sync on');
+  try{var _fin={};fullLeads().forEach(function(l){var f=hierarchyFirst(l.owner)||"(no owner)";_fin[f]=(_fin[f]||0)+1;});
+    Object.keys(OS).forEach(function(f){OS[f].show=_fin[f]||0;});Object.keys(_fin).forEach(function(f){if(!OS[f])OS[f]={rows:0,sup:0,dup:0,show:_fin[f]};});
+    window.CRM_LOAD_STATS=OS;}catch(_e){}
   nextId=arr.reduce(function(m,x){return Math.max(m,x.id+1);},1001)+Math.floor(Math.random()*900000);
 }
 async function poll(){
@@ -7875,7 +8520,7 @@ function start(){
   sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')showReset();});
   if(recoveryUrl())showReset();
   try{if(localStorage.getItem('crmView')){window.CRM_RESTORING=true;document.getElementById('login').hidden=true;}}catch(_){}
-  document.querySelector('label[for=loginEmail]').textContent='Email';
+  var loginEmailLabel=document.querySelector('label[for=loginEmail]');if(loginEmailLabel)loginEmailLabel.textContent='Email';
   var inp=document.getElementById('loginEmail');inp.type='email';inp.placeholder='you@example.com';inp.autocomplete='username';
   var f=document.getElementById('loginForm'),nf=f.cloneNode(true);f.replaceWith(nf); /* drops the old local-password handler */
   nf.addEventListener('submit',async function(e){e.preventDefault();
@@ -7953,7 +8598,7 @@ var HSUBS={
   "pdd-status":[["leads/pdd","Open files"],["leads/Close","Closed files"]],
   office:[["dealer-details","Dealer Details"],["channelwise","More Reports"],["integration/custom","Custom attributes"],["users","User management"],["major/staff","Staff Details"],["chlist","Channel List"],["dataup","Calling Data"]],
   reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
-  payments:[["payments/customer","Customer payments"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
+  payments:[["payments/customer","Customer payments"],["payments/balance","Account balance"],["payments/dealer","Dealer payments"],["payments/closure","Closure"],["payments/staff","Staff payments"]]};
 function hierSubOk(r,u){
   if(!u||hierIsAdmin(u)||pddOnlyUser(u))return true; /* PDD Manager (Arvind): menus are fixed in code, saved Access Control menu lists do not hide them */
   var hs=hierGet(hierarchyFirst(u.name)).hideSub;
