@@ -3316,11 +3316,11 @@ function dsbDateAttr(){ /* the Disbursement Date attribute set up by Admin is ma
 }
 function dsbSetDate(l,val){var a=dsbDateAttr(),dx=ldx(l);dx.disbDate=val;if(a){dx.cx=dx.cx||{};dx.cx[a.key]=val;}}
 function dsbDateVal(l){var a=dsbDateAttr();return a?String(cxGet(l,a.key)||"").trim():String(ldx(l).disbDate||"").trim();}
-/* Net disbursement = Loan amount - (Processing fees + Loan Suraksha + RTO charges + Challan charges + Other charges). Same formula as the calculator. */
+/* Net Disbursement To Client = Net Disbursement From Bank - Hold Payment - RTO - Challan - Other charges. */
 function dsbNetVal(l){
-  var x=ldx(l),nd=x.nd||{};
-  if(!dsbHas(nd.pf)||!(dsbNum(l.amount)>0))return null;
-  return dsbNum(l.amount)-(dsbNum(nd.pf)+dsbNum(lpPddAmount(l,"RTO charges"))+dsbNum(lpPddAmount(l,"Challan charges"))+dsbNum(lpPddAmount(l,"Other charges"))+dsbNum(nd.ls));
+  var x=ldx(l),nd=x.nd||{},bank=dsbNetBase(l);
+  if(bank===null)return null;
+  return bank-dsbNum(nd.hold)-dsbNum(lpPddAmount(l,"RTO charges"))-dsbNum(lpPddAmount(l,"Challan charges"))-dsbNum(lpPddAmount(l,"Other charges"));
 }
 function dsbLoanAmount(l){ /* Loan Amount = Total Loan Amount - Loan Suraksha */
   var nd=ldx(l).nd||{},total=dsbNum(l.amount);
@@ -3346,8 +3346,8 @@ function dsbRowParts(l){
     idv:ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv),"num"]),
     ins:ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
     pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
-    hold:ldRow(["hold","Hold Payment",dsbHas(nd.hold)?nd.hold:"",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
+    hold:ldRow(["hold","Hold Payment",dsbHas(nd.hold)?nd.hold:"",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     totalLoan:ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
     loan:'<tr><td class="k">Loan Amount</td><td><div class="rv"><strong>'+((dsbLoanAmount(l)===null)?"—":esc(money(dsbLoanAmount(l))))+'</strong></div></td></tr>',
@@ -3356,7 +3356,7 @@ function dsbRowParts(l){
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.hold+P.net+P.netClient;} /* Net Disbursement From Bank comes after Loan Suraksha; Disbursement Date after it */
+function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.net+P.hold+P.netClient;} /* Hold Payment is displayed immediately after Net Disbursement From Bank. */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
   return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"]);
@@ -3371,8 +3371,8 @@ function payViewHtml(l){
 function cpCalc(l){
   var nd=ldx(l).nd||{},loan=lpNum(l.amount),pf=lpNum(nd.pf),ls=lpNum(nd.ls);
   var r=lpNum(lpPddAmount(l,"RTO charges")),c=lpNum(lpPddAmount(l,"Challan charges")),o=lpNum(lpPddAmount(l,"Other charges"));
-  var base=loan-pf-ls; /* what the bank should pay: Loan Amount - Processing Fees - Loan Suraksha */
-  return {loan:loan,pf:pf,ls:ls,r:r,c:c,o:o,base:base,client:base-r-c-o};
+  var hold=lpNum(nd.hold),base=loan-pf-ls; /* Net Disbursement From Bank */
+  return {loan:loan,pf:pf,ls:ls,r:r,c:c,o:o,hold:hold,base:base,client:base-hold-r-c-o};
 }
 function cpPendLabel(pend){return pend!==null&&pend<0?"Difference with bank":"Difference with bank";}
 function cpPendVal(pend){return pend===null?"\u2014":money(Math.abs(pend));}
@@ -3386,7 +3386,8 @@ function cpSnap(l){
   var list=[],paid=0;
   cur.forEach(function(e,i){if(e&&lpNum(e.amt)>0){list.push({n:i+1,type:e.type||"Partial payment",amt:lpNum(e.amt),date:e.date||"",note:e.note||""});paid+=lpNum(e.amt);}});
   var bk=lpNum(bank.amt);
-  return {net:net,ch:ch,netD:net===null?null:net+ch,list:list,paid:paid,bal:net===null?null:net-paid,bank:{amt:bk,date:bank.date,note:bank.note},pend:net===null?null:net+ch-bk};
+  var hold=lpNum(nd.hold);
+  return {net:net,ch:ch,hold:hold,netD:net===null?null:net+ch+hold,list:list,paid:paid,bal:net===null?null:net-paid,bank:{amt:bk,date:bank.date,note:bank.note},pend:net===null?null:net+ch+hold-bk};
 }
 function payReadHtml(l){
   var s=cpSnap(l);
@@ -3414,12 +3415,12 @@ function payShareText(l){
   function bold(k,v){if(v!==undefined&&v!==null&&String(v).trim()!==""&&v!=="—")L.push("*"+(k?k+": ":"")+String(v).replace(/\*/g,"")+"*");}
   function mm(v){return v===null?"—":money(v);}
   function amt(v){return money(v||0);}
-  var ded=c.pf+c.ls+c.r+c.c+c.o;
+  var ded=c.pf+c.ls+c.hold+c.r+c.c+c.o;
   L.push("*💰 PAYMENT DETAILS*","━━━━━━━━━━━━━━━━━━━━","","*1. CUSTOMER & VEHICLE DETAILS*");
   a("Customer Name",l.name);a("Mobile Number",l.phone);a("Lead Owner",l.owner);a("Product",l.product);
   a("Vehicle Make",l.make||(typeof MAKE!=="undefined"&&MAKE[l.vehicle])||"");a("Vehicle Model",l.vehicle);a("Vehicle Number",l.reg);
   L.push("","━━━━━━━━━━━━━━━━━━━━","","*2. LOAN & DEDUCTION DETAILS*");
-  bold("Total Loan Amount",amt(c.loan));bold("Loan Suraksha",amt(c.ls));bold("Processing Fee",amt(c.pf));bold("RTO Charges",amt(c.r));bold("Challan Charges",amt(c.c));bold("Other Charges",amt(c.o));
+  bold("Total Loan Amount",amt(c.loan));bold("Loan Suraksha",amt(c.ls));bold("Processing Fee",amt(c.pf));bold("Hold Payment",amt(c.hold));bold("RTO Charges",amt(c.r));bold("Challan Charges",amt(c.c));bold("Other Charges",amt(c.o));
   bold("Total Deductions",amt(ded));bold("Net Disbursement To Client",mm(s.net));
   L.push("","━━━━━━━━━━━━━━━━━━━━","","*3. PAYMENTS MADE TO CUSTOMER*");
   if(s.list.length){
@@ -3448,7 +3449,7 @@ function ndCalcHtml(l){
     '<div class="nd-res"><div><small>Total paid</small><strong id="ndPaid">—</strong></div><div><small>Balance to pay</small><strong id="ndBal">—</strong></div></div>'+
     '<div class="nd-f nd-rem"><label for="nd_rem">Remarks (including any hold payment)</label><textarea id="nd_rem" data-ndrem rows="3">'+esc(nd.rem||"")+'</textarea></div>'+
     '<div class="nd-foot"><button class="btn primary" data-ndsave>Save</button></div>'+
-    '<p class="note">Net disbursement = Loan amount − (Processing fees + Loan Suraksha + Challan charges + RTO charges + Other amount).</p></section>';
+    '<p class="note">Net disbursement to client = Loan amount − Processing fees − Loan Suraksha − Hold Payment − Challan charges − RTO charges − Other amount.</p></section>';
 }
 /* ---------- PDD: Payment Details (payment entries) and PDD Details (RTO / charges) ---------- */
 var LP_CHG=["RTO charges","Challan charges","Other charges"];
@@ -3591,12 +3592,11 @@ function pddDetHtml(l){
   var dsbBox='<h4 class="nd-sub">Disbursement details <small class="pv-tag">Filled in Disbursement Business</small></h4><div class="pv-ro">'+
     ro("Loan Amount",lpNum(l.amount)>0?money(lpNum(l.amount)):"")+
     ro("Processing Fees",dsbHas(nd.pf)?money(dsbNum(nd.pf)):"")+
-    ro("Hold Payment",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"")+
     ro("Loan Suraksha",dsbHas(nd.ls)?money(dsbNum(nd.ls)):"")+
     ro("RTO charges",money(lpNum(lpPddAmount(l,"RTO charges"))))+
     ro("Challan Charges",money(lpNum(lpPddAmount(l,"Challan charges"))))+
     ro("Other charges",money(lpNum(lpPddAmount(l,"Other charges"))))+
-    ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
+    ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Hold Payment",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"")+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
   return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+(arvindPdd?'<div style="min-height:44px;display:flex;align-items:center"><h4 class="nd-sub" style="margin:0">RTO and charges</h4></div>':'<h4 class="nd-sub">RTO and charges</h4>')+'<div class="pv-fields">'+
     pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+(pddOnlyUser(userById(state.meUser))?n("rcCharges","RC Charges",filled(nd.rcCharges)):"")+(pddOnlyUser(userById(state.meUser))?'<div class="nd-f" style="position:relative"><span style="position:absolute;right:0;top:-44px">'+(state.pdEdit===l.id?'<span class="note">Editing</span>':'<button class="btn primary" data-pdedit type="button">'+ldi("pencil")+' Edit</button>')+'</span><label for="pd_workTodo">Work to Do</label><select id="pd_workTodo" data-pdwork><option value="">Select</option>'+PDD_WORK.map(function(o){return '<option'+(o===x.workTodo?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>':"")+'</div><div class="pv-fields pv-amts">'+
     (arvindPdd?n("ch","Challan Charges",filled(pmHas(l,"ch")?x.pm.ch:nd.ch))+n("oth","Other charges",filled(pmHas(l,"oth")?x.pm.oth:nd.oth)):n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth)))+
@@ -3686,7 +3686,7 @@ function ndWire(l,v){
   var box=v.querySelector('[aria-label="Net disbursement calculator"]')||v.querySelector(".nd-card");if(!box)return;
   function raw(k){var e=box.querySelector('[data-nd="'+k+'"]');return e?e.value.trim():"";}
   function num(k){var n=parseFloat(raw(k));return isNaN(n)?0:n;}
-  function upd(){var ded=num("pf")+num("ls")+num("ch")+num("rto")+num("oth"),net=num("loan")-ded,e=document.getElementById("ndNet");
+  function upd(){var ded=num("pf")+num("ls")+num("ch")+num("rto")+num("oth")+num("hold"),net=num("loan")-ded,e=document.getElementById("ndNet");
     var paid=num("p1")+num("p2")+num("p3"),bal=net-paid,b=document.getElementById("ndBal");
     var dedEl=document.getElementById("ndDed"),paidEl=document.getElementById("ndPaid");
     if(dedEl)dedEl.textContent=money(ded);if(e){e.textContent=money(net);e.classList.toggle("neg",net<0);}
@@ -3696,7 +3696,7 @@ function ndWire(l,v){
     var ks=["loan","pf","ls","ch","rto","oth","p1","p2","p3","hold"];
     if(ks.some(function(k){return num(k)<0;})){toast("Amounts cannot be negative");return;}
     var loan=num("loan");if(!loan){toast("Enter the loan amount");return;}
-    var ded=num("pf")+num("ls")+num("ch")+num("rto")+num("oth"),net=loan-ded;
+    var ded=num("pf")+num("ls")+num("ch")+num("rto")+num("oth")+num("hold"),net=loan-ded;
     if(net<0){toast("Charges are more than the loan amount");return;}
     var paid=num("p1")+num("p2")+num("p3");
     if(paid>net){toast("Payments are more than the net disbursement");return;}
@@ -3765,6 +3765,7 @@ function ldSave(l,k,val,q){
     state.ldEdit=null;
     if(String(oldHold==null?"":oldHold)!==val){
       dh.nd=Object.assign({},dh.nd||{},{hold:val});
+      dsbSyncNet(l);
       l.hist.unshift({ts:stamp(),text:"Hold Payment updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});
       saveLeads();toast("Saved");
     }
@@ -3884,11 +3885,11 @@ function renderDisbLead(l){
     }
     return sm("Loan Suraksha",dsbHas(nd.ls)?esc(money(dsbNum(nd.ls))):"—")+
       sm("Processing Fee",dsbHas(nd.pf)?esc(money(dsbNum(nd.pf))):"—")+
-      sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
       sme("RTO Charges","rto",rtoRaw(l),"num",esc(money(lpNum(lpPddAmount(l,"RTO charges")))))+
       sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
       sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))))+
       sm("Net Disbursement From Bank",nb===null?"—":esc(money(nb)))+
+      sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
       sm("Net Disbursement to Client",nc===null?"—":esc(money(nc)));
   })():"";
   var pddV=inPddCtx(l); /* PDD: Lead Details and Additional Details are merged; the payment calculator gets its own Payment Details tab */
@@ -5854,7 +5855,7 @@ function lpNet(l){
   if(x.net!==undefined&&String(x.net).trim()!=="")return lpNum(x.net);
   /* If the saved net field is absent, calculate it from the loan amount and all known deductions.
      Missing deduction fields count as zero so the customer balance does not remain blank. */
-  if(lpNum(l.amount)>0)return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges")));
+  if(lpNum(l.amount)>0)return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(nd.hold)+lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges")));
   return null;
 }
 /* Customer payments 1-6: each has a type, amount, date and note. Falls back to the old Payment 1-3 fields until a client's payments are saved here. */
@@ -5878,7 +5879,7 @@ function lpCustRows(includePaid,ignoreStatus){
     var stPick=Object.keys(f.stSel||{}).filter(function(k){return f.stSel[k];});
     if(!ignoreStatus&&stPick.length&&stPick.indexOf(String(l.status||""))<0)return;
     if(!includePaid&&ps==="Paid")return;
-    out.push({l:l,pdd:pdd,net:net,netD:net===null?null:net+r+c+o,bankDiff:net===null?null:lpNum(l.amount)-(net+r+c+o),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps});
+    out.push({l:l,pdd:pdd,net:net,netD:net===null?null:net+r+c+o+lpNum(nd0.hold),bankDiff:net===null?null:lpNum(l.amount)-(net+r+c+o+lpNum(nd0.hold)),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps});
   });
   out.sort(function(a,b){return String(a.l.ts||"")<String(b.l.ts||"")?1:-1;});
   return out;
