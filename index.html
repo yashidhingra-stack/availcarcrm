@@ -3880,14 +3880,14 @@ function renderDisbLead(l){
         sm("RTO Authority",esc(x.rtoAuth||"—"))+
         sm("RC Charges",dsbHas(nd.rcCharges)?esc(money(dsbNum(nd.rcCharges))):"—")+
         sm("Work to Do",esc(x.workTodo||"—"))+
-        sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
-        sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))));
+        sme("Challan Charges","ch",(x.nd||{}).ch!==undefined?(x.nd||{}).ch:"","num",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
+        sme("Other Charges","oth",(x.nd||{}).oth!==undefined?(x.nd||{}).oth:"","num",esc(money(lpNum(lpPddAmount(l,"Other charges")))));
     }
     return sm("Loan Suraksha",dsbHas(nd.ls)?esc(money(dsbNum(nd.ls))):"—")+
       sm("Processing Fee",dsbHas(nd.pf)?esc(money(dsbNum(nd.pf))):"—")+
       sme("RTO Charges","rto",rtoRaw(l),"num",esc(money(lpNum(lpPddAmount(l,"RTO charges")))))+
-      sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
-      sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))))+
+      sme("Challan Charges","ch",(x.nd||{}).ch!==undefined?(x.nd||{}).ch:"","num",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
+      sme("Other Charges","oth",(x.nd||{}).oth!==undefined?(x.nd||{}).oth:"","num",esc(money(lpNum(lpPddAmount(l,"Other charges")))))+
       sm("Net Disbursement From Bank",nb===null?"—":esc(money(nb)))+
       sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
       sm("Net Disbursement to Client",nc===null?"—":esc(money(nc)));
@@ -3968,8 +3968,8 @@ function renderDisbLead(l){
           '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
           P.hold,
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),pmUser()?null:"num"]),
-          ldRow(["ch","Challan Charges",(lpPddAmount(l,"Challan charges")==null?"":String(lpPddAmount(l,"Challan charges"))),money(lpNum(lpPddAmount(l,"Challan charges"))),dsbAdminEd()]),
-          ldRow(["oth","Other Charges",(lpPddAmount(l,"Other charges")==null?"":String(lpPddAmount(l,"Other charges"))),money(lpNum(lpPddAmount(l,"Other charges"))),dsbAdminEd()]),
+          ldRow(["ch","Challan Charges",(lpPddAmount(l,"Challan charges")==null?"":String(lpPddAmount(l,"Challan charges"))),money(lpNum(lpPddAmount(l,"Challan charges"))),"num"]),
+          ldRow(["oth","Other Charges",(lpPddAmount(l,"Other charges")==null?"":String(lpPddAmount(l,"Other charges"))),money(lpNum(lpPddAmount(l,"Other charges"))),"num"]),
           '<tr><td class="k">RTO Confirmation</td><td><div class="rv"><select data-dsb-rto-confirm aria-label="RTO Confirmation"><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></td></tr>',
           '<tr data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><td class="k">RTO Pendency<span class="req">*</span></td><td><div class="rv"><input type="text" data-dsb-rto-pend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency" aria-label="RTO Pendency"></div></td></tr>',
           '<tr><td class="k"><b>Net Disbursement to Client</b></td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div></td></tr>'
