@@ -3975,7 +3975,7 @@ function renderDisbLead(l){
   } else if(state.ldTab==="pview"){ h+=payViewHtml(l);
   } else if(state.ldTab==="pay"){ h+='<section class="ld-box" aria-label="Customer charges">'+payFormHtml(l)+'</section>';
   } else if(state.ldTab==="calc"){ h+='<section class="ld-box" aria-label="Calculations">'+(l.stage==="Disbursed"?ndCalcHtml(l):'<p class="note">Calculations are available for disbursed files.</p>')+'</section>';
-  } else if(state.ldTab==="pdet"){ h+=pddViewOnly(l)?pddReadHtml(l):'<section class="ld-box" aria-label="PDD details">'+pddDetHtml(l)+'</section>';
+  } else if(state.ldTab==="pdet"){ h+='<section class="ld-box" aria-label="PDD details">'+pddDetHtml(l)+'</section>';
   } else if(state.ldTab==="paydet"){ h+=payReadHtml(l);
   } else if(state.ldTab==="docs"){ h+=ldDocsTab(l); } else { h+=ldFollow(l,today,tom); }
   h+='</div>';
@@ -4024,7 +4024,7 @@ function renderDisbLead(l){
   if((pddV&&state.ldTab==="calc")&&l.stage==="Disbursed")ndWire(l,v);
   if(pddV&&state.ldTab==="pay")payWire(l,v);
   if(pdetOn&&state.ldTab==="pdet")pddDetWire(l,v);
-  if(pdetOn&&state.ldTab==="pdet"&&pddViewOnly(l))pddCtrlWire(l,v);
+  /* PDD type/stage controls are saved together with editable PDD details in pddDetWire. */
   if(payV&&state.ldTab==="pview"){var rh=v.querySelector("#recvHost");if(rh)openCustPay(l.id,rh);}
   var e=document.getElementById("ldE");
   if(e){
