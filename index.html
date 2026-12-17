@@ -3466,15 +3466,15 @@ function lpPddAmount(l,cat){
   var x=ldx(l),nd=x.nd||{},v=null,pm=x.pm||{};
   if(pmUser()){ /* PDD Manager: no RTO charges; his own Challan/Other charges are kept apart (x.pm) and never shown to other users */
     if(cat==="RTO charges")return null;
-    if(cat==="Challan charges")v=pmHas(l,"ch")?pm.ch:nd.ch;
-    else if(cat==="Other charges")v=pmHas(l,"oth")?pm.oth:nd.oth;
+    if(cat==="Challan charges")v=dsbHas(nd.ch)?nd.ch:(pmHas(l,"ch")?pm.ch:null);
+    else if(cat==="Other charges")v=dsbHas(nd.oth)?nd.oth:(pmHas(l,"oth")?pm.oth:null);
     else if(cat==="Net disbursement")v=x.net;
     if(v===null||v===undefined||String(v).trim()==="")return null;
     var pn=parseFloat(v);return isNaN(pn)?null:pn;
   }
   if(cat==="RTO charges")v=rtoRaw(l);
-  else if(cat==="Challan charges")v=nd.ch;
-  else if(cat==="Other charges")v=nd.oth;
+  else if(cat==="Challan charges")v=dsbHas(nd.ch)?nd.ch:(pmHas(l,"ch")?pm.ch:null);
+  else if(cat==="Other charges")v=dsbHas(nd.oth)?nd.oth:(pmHas(l,"oth")?pm.oth:null);
   else if(cat==="Net disbursement")v=x.net;
   if(v===null||v===undefined||String(v).trim()==="")return null;
   var n=parseFloat(v);return isNaN(n)?null:n;
@@ -3664,8 +3664,9 @@ function pddDetWire(l,v){
     var remEl=v.querySelector("[data-pdrem]"),remTx=remEl?remEl.value.trim():"";
     if(remTx){l.hist.unshift({ts:stamp(),text:remTx,type:"note"});addRemark(l,remTx);}
     if(pmUser()){ /* PDD Manager: Challan / Other charges stay in his own store; shared lead details, RTO charges and net disbursement are untouched */
+      /* PDD Manager enters shared Challan / Other charges: publish them in nd so every user role sees the same values. Keep legacy pm values as fallback only. */
+      x.nd=Object.assign({},x.nd||{},{ch:raw("ch"),oth:raw("oth"),rcCharges:raw("rcCharges")});
       x.pm=Object.assign({},x.pm||{},{ch:raw("ch"),oth:raw("oth")});
-      x.nd=Object.assign({},x.nd||{},{rcCharges:raw("rcCharges")});
     }else{
       x.nd=Object.assign({},x.nd||{},{rto:(pddRtoLocked?(x.nd||{}).rto:raw("rto")),oth:raw("oth"),ch:raw("ch"),rcCharges:(x.nd||{}).rcCharges});
       if(!pddRtoLocked){var r=parseFloat(raw("rto"));x.rto=(!isNaN(r)&&r>0)?String(r):"";}dsbSyncNet(l);
@@ -3744,6 +3745,18 @@ function ldSave(l,k,val,q){
     if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("Loan Suraksha must be a valid amount");return false;}
     var dls=ldx(l);state.ldEdit=null;var ols=(dls.nd||{}).ls;
     if(String(ols==null?"":ols)!==val){dls.nd=Object.assign({},dls.nd||{},{ls:val});dsbSyncNet(l);l.hist.unshift({ts:stamp(),text:"Loan Suraksha updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});toast("Saved");}
+    rl();return;
+  }
+  if(k==="rto"){
+    if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("RTO Charges must be a valid amount");return false;}
+    var drto=ldx(l),oldRto=rtoRaw(l);state.ldEdit=null;
+    if(String(oldRto)!==val){
+      drto.nd=Object.assign({},drto.nd||{},{rto:val});
+      l.rto=val;
+      dsbSyncNet(l);
+      l.hist.unshift({ts:stamp(),text:"RTO Charges updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});
+      saveLeads();toast("Saved");
+    }
     rl();return;
   }
   if(k==="hold"){
@@ -3872,7 +3885,7 @@ function renderDisbLead(l){
     return sm("Loan Suraksha",dsbHas(nd.ls)?esc(money(dsbNum(nd.ls))):"—")+
       sm("Processing Fee",dsbHas(nd.pf)?esc(money(dsbNum(nd.pf))):"—")+
       sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
-      sm("RTO Charges",esc(money(lpNum(lpPddAmount(l,"RTO charges")))))+
+      sme("RTO Charges","rto",rtoRaw(l),"num",esc(money(lpNum(lpPddAmount(l,"RTO charges")))))+
       sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
       sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))))+
       sm("Net Disbursement From Bank",nb===null?"—":esc(money(nb)))+
