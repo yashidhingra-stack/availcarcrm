@@ -3512,6 +3512,7 @@ function pddRemarksHtml(l,hidePrevious){
     (hidePrevious?'':'<div class="nd-f nd-rem"><span class="pv-l">Previous remarks</span>'+(ls.length?'<div class="pd-remscroll"><ol class="timeline pd-remlist">'+ls.map(function(z,i){return '<li class="note"><p'+(i===0?' style="font-weight:600"':'')+'>'+esc(z)+'</p></li>';}).join("")+'</ol></div>':'<p class="note">No remarks yet.</p>')+'</div>');
 }
 var RTO_AUTH=["Chandigarh","Haryana","Punjab","Himachal","Kuwy","Gurgaon","Other"];
+var PDD_WORK=["Cancel","Entry","Transfer"]; /* PDD Manager: Work to Do options */
 var RTO_PERSONS=["Varun","Lovely","Ravi","Arvind","Sanjay Chawla","Harish","Honey","Joginder","Other"];
 function rtoPersonOf(l){return String((l.px&&l.px.rtoPerson)||(l.x&&l.x.rtoWork)||"").trim();}
 function rtoPersonList(){var seen={},out=[];RTO_PERSONS.forEach(function(p){if(p!=="Other"){seen[p.toLowerCase()]=1;out.push(p);}});
@@ -3585,7 +3586,7 @@ function pddDetHtml(l){
     ro("Other charges",money(lpNum(lpPddAmount(l,"Other charges"))))+
     ro("Net Disbursement From Bank",dsbNetBase(l)===null?"":money(dsbNetBase(l)))+ro("Net Disbursement To Client",dsbNetVal(l)===null?"":money(dsbNetVal(l)))+'</div>';
   return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+'<h4 class="nd-sub">RTO and charges</h4><div class="pv-fields">'+
-    pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+(pddOnlyUser(userById(state.meUser))?n("rcCharges","RC Charges",filled(nd.rcCharges)):"")+'</div><div class="pv-fields pv-amts">'+
+    pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+(pddOnlyUser(userById(state.meUser))?n("rcCharges","RC Charges",filled(nd.rcCharges)):"")+(pddOnlyUser(userById(state.meUser))?'<div class="nd-f"><label for="pd_workTodo">Work to Do</label><select id="pd_workTodo" data-pdwork><option value="">Select</option>'+PDD_WORK.map(function(o){return '<option'+(o===x.workTodo?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>':"")+'</div><div class="pv-fields pv-amts">'+
     n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth))+
     '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm'+(arvindPdd?' disabled':'')+'><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l,pddOnlyUser(userById(state.meUser)))+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,!arvindPdd):''))+'<div class="nd-foot"><button class="btn primary" id="pdSave">Save PDD details</button></div></section>';
 }
@@ -3637,7 +3638,7 @@ function pddDetWire(l,v){
     for(i=0;i<ks.length;i++){var n=parseFloat(raw(ks[i]));if(!isNaN(n)&&n<0){toast("Amounts cannot be negative");return;}}
     var pdC0=v.querySelector("[data-pdconfirm]"),pdP0=v.querySelector("[data-pdpend]");if(pdC0&&pdC0.value==="Not Confirmed"&&pdP0&&!pdP0.value.trim()){toast("Write the RTO pendency");pdP0.focus();return;}
     var remChk=v.querySelector("[data-pdrem]");if(remChk&&!remChk.value.trim()){toast("Remarks are required");remChk.focus();return;}
-    var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
+    var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var wkEl=v.querySelector("[data-pdwork]");if(wkEl&&wkEl.value!==(x.workTodo||"")){l.hist.unshift({ts:stamp(),text:"Work to Do set to "+(wkEl.value||"—"),type:"system"});x.workTodo=wkEl.value;}var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
     var remEl=v.querySelector("[data-pdrem]"),remTx=remEl?remEl.value.trim():"";
     if(remTx){l.hist.unshift({ts:stamp(),text:remTx,type:"note"});addRemark(l,remTx);}
     x.nd=Object.assign({},x.nd||{},{rto:(pddRtoLocked?(x.nd||{}).rto:raw("rto")),oth:raw("oth"),ch:raw("ch"),rcCharges:(pddOnlyUser(userById(state.meUser))?raw("rcCharges"):(x.nd||{}).rcCharges)});
@@ -3831,6 +3832,15 @@ function renderDisbLead(l){
     (tel?'<a class="icon-btn" href="tel:+91'+l.phone+'" aria-label="Call" title="Call">'+ldi("phone")+'</a><a class="icon-btn" href="https://wa.me/91'+l.phone+'" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">'+ldi("chat")+'</a>':'');
   var dsbUp=(l.stage==="Disbursed"&&!l.cat)?(function(){ /* Disbursement figures follow the requested summary order */
     var nd=x.nd||{},nb=dsbNetBase(l),nc=dsbNetVal(l);
+    if(pddOnlyUser(userById(state.meUser))){ /* PDD Manager: RTO-focused summary; values come from PDD Details below */
+      return sm("Lender",esc(l.lender||"—"))+
+        sm("RTO Person",esc(rtoPersonOf(l)||"—"))+
+        sm("RTO Authority",esc(x.rtoAuth||"—"))+
+        sm("RC Charges",dsbHas(nd.rcCharges)?esc(money(dsbNum(nd.rcCharges))):"—")+
+        sm("Work to Do",esc(x.workTodo||"—"))+
+        sm("Challan Charges",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
+        sm("Other Charges",esc(money(lpNum(lpPddAmount(l,"Other charges")))));
+    }
     return sm("Loan Suraksha",dsbHas(nd.ls)?esc(money(dsbNum(nd.ls))):"—")+
       sm("Processing Fee",dsbHas(nd.pf)?esc(money(dsbNum(nd.pf))):"—")+
       sm("Hold Payment",dsbHas(nd.hold)?esc(money(dsbNum(nd.hold))):"—")+
