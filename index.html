@@ -6366,17 +6366,17 @@ function cpSubModal(key){
   var all=lpCustRows(true,true),isAdv=key.indexOf("adv-")===0;
   var base=all.filter(function(r){return cpFlag(r)===(isAdv?"adv":"fdp");});
   var title,note,list;
-  if(key==="adv-recv"){title="Total received amount \u2013 all bank entries";note="received from bank";list=all.filter(function(r){return cpFileAmts(r).bk>0;});}
+  if(key==="adv-recv"){title="Total received amount \u2013 all bank entries";note="received from bank";list=all.filter(function(r){return !cpNoRecv(r.l)&&cpFileAmts(r).bk>0;});}
   else if(key==="adv-paid"){title="Total paid amount \u2013 all payments to customers";note="paid to customers";list=all.filter(function(r){return cpFileAmts(r).paid>0;});}
   else if(key==="adv-hold"){title="Hold payments \u2013 all customer payment files";note="on hold";list=all.filter(function(r){return lpNum(r.hold)>0;});}
   else if(key==="adv-bal"){title="Balance to pay \u2013 all customer payment files";note="balance to pay";list=all.filter(function(r){var a=cpFileAmts(r);return a.hasNet&&a.bal>0;});}
   else if(key==="adv-pend"){title="Pending payments to customers \u2013 total received \u2212 total paid";note="pending (received from bank \u2212 paid to customers)";list=all.filter(function(r){var a=cpFileAmts(r);return (a.bk>0||a.paid>0)&&a.bk-a.paid!==0;});}
-  else if(key==="netbank"){title="Net disb from bank \u2013 all files";note="net disbursement from bank";list=all.filter(function(r){var v=dsbNetBase(r.l);return v!==null&&isFinite(v);});}
-  else if(key==="adv-netrec"){title="Net receivable \u2013 net disb from bank \u2212 total received";note="net receivable";list=all.filter(function(r){var v=dsbNetBase(r.l);return (v!==null&&isFinite(v)?v:0)-cpFileAmts(r).bk!==0;});}
+  else if(key==="netbank"){title="Net disb from bank \u2013 all files";note="net disbursement from bank";list=all.filter(function(r){return !cpNoRecv(r.l);});}
+  else if(key==="adv-netrec"){title="Net receivable \u2013 net disb from bank \u2212 total received";note="net receivable";list=all.filter(function(r){return !cpNoRecv(r.l)&&cpBankNet(r.l)-cpFileAmts(r).bk!==0;});}
   else if(key==="adv-rto"){title="RTO payment \u2013 all files";note="RTO payment";list=all.filter(function(r){return lpNum(r.ch)>0;});}
   else{title="Full disbursement pending \u2013 Total received amount";note="received from bank";list=base;}
   var T={l:0,bk:0,p:0,h:0,b:0,r:0,nb:0};
-  var body=list.map(function(r){var l=r.l,a=cpFileAmts(r);var nbv=dsbNetBase(l);nbv=(nbv!==null&&isFinite(nbv))?nbv:0;T.nb+=nbv;T.r+=lpNum(r.ch);T.l+=lpNum(l.amount);T.bk+=a.bk;T.p+=a.paid;T.h+=lpNum(r.hold);T.b+=a.hasNet?a.bal:0;
+  var body=list.map(function(r){var l=r.l,a=cpFileAmts(r);var nbv=cpBankNet(l);T.nb+=nbv;T.r+=lpNum(r.ch);T.l+=lpNum(l.amount);T.bk+=a.bk;T.p+=a.paid;T.h+=lpNum(r.hold);T.b+=a.hasNet?a.bal:0;
     return '<tr><td>'+esc(String(lpEntry(l)).split('<br>')[0].replace(/<[^>]*>/g,''))+'</td><td><button type="button" class="name-link" data-cpboxopen="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.vehicle||"\u2014")+'</td><td>'+esc(l.reg||"\u2014")+'</td><td>'+esc(l.lender||"\u2014")+'</td><td>'+esc(l.dealer||"\u2014")+'</td><td>'+esc(money(lpNum(l.amount)))+'</td><td>'+esc(money(a.bk))+'</td><td>'+esc(money(a.paid))+'</td><td>'+esc(money(lpNum(r.hold)))+'</td><td><b>'+(a.hasNet?esc(money(a.bal)):"\u2014")+'</b></td><td>'+esc(money(a.bk-a.paid))+'</td><td>'+esc(money(lpNum(r.ch)))+'</td><td>'+esc(money(nbv))+'</td><td>'+esc(money(nbv-a.bk))+'</td><td>'+esc(l.status||"\u2014")+'</td></tr>';}).join("");
   var focus=key==="netbank"?T.nb:key==="adv-netrec"?T.nb-T.bk:key==="adv-paid"?T.p:key==="adv-hold"?T.h:key==="adv-bal"?T.b:key==="adv-pend"?T.bk-T.p:key==="adv-rto"?T.r:T.bk;
   var h='<div class="page-head"><div><h2>'+esc(title)+'</h2><span>'+list.length+' file'+(list.length===1?'':'s')+' \u00b7 '+esc(money(focus))+' '+note+'</span></div><button class="icon-btn" data-close aria-label="Close">\u2715</button></div>'+
@@ -6387,7 +6387,7 @@ function cpSubModal(key){
 }
 function cpBoxModal(key){
   if(key==="total-pending")return cpDsbModal();
-  if(key==="total")return cpSubModal("netbank");
+  if(key==="total")return cpDsbModal(true);
   if(key.indexOf("adv-")===0||key==="fdp-recv"||key==="netbank")return cpSubModal(key);
   var all=lpCustRows(true,true),title,list,balMode=false,holdMode=false,th=0;
   function bl(r,a){return a.hasNet?(key==="balance"?a.bal:Math.max(0,a.net-a.paid)):0;} /* Customer pending balance excludes hold; hold is shown as its own pending category. */
@@ -6432,14 +6432,14 @@ function cpDsbFiles(){
   var r=getRange("Disbursed");
   return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse");});
 }
-function cpDsbModal(){
+function cpDsbModal(fromNet){
   var list=cpDsbFiles(),sts=["Advance Disbursement","Disburse"];
   var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st;});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
   var cols=["Client","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank"];
   var rows=list.map(function(l){var nd=ldx(l).nd||{};return [l.name||"",l.reg||"",l.lender||"",l.dealer||"",l.status,lpNum(l.amount),lpNum(nd.pf),lpNum(nd.ls),cpBankNet(l)];});
   var tot=[5,6,7,8].map(function(i){return rows.reduce(function(t,r){return t+r[i];},0);});
   var body=rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td>'+esc(i>4?money(v):(v||"\u2014"))+'</td>';}).join("")+'</tr>';}).join("");
-  var m=openPayModal('<h2>Total pending payments</h2><p>'+esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b></p><div class="tscroll"><table class="pm-tbl" style="min-width:1100px"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join("")+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="5">Total ('+rows.length+' files)</th>'+tot.map(function(v){return '<th>'+esc(money(v))+'</th>';}).join("")+'</tr></tfoot></table></div><div class="actions"><button class="btn" data-cpdsbdl>Download Excel</button><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
+  var m=openPayModal('<h2>'+(fromNet?"Net disbursement from bank":"Total pending payments")+'</h2><p>'+(fromNet?rows.length+' files \u00b7 <b>'+esc(money(tot[3]))+'</b>':esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b>')+'</p><div class="tscroll"><table class="pm-tbl" style="min-width:1100px"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join("")+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="5">Total ('+rows.length+' files)</th>'+tot.map(function(v){return '<th>'+esc(money(v))+'</th>';}).join("")+'</tr></tfoot></table></div><div class="actions"><button class="btn" data-cpdsbdl>Download Excel</button><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
   m.querySelector("[data-cpdsbdl]").onclick=function(){
     var ok=false;try{ok=!!(canDownloadLeadCategory()||hierCan("x"));}catch(e){}
     if(!ok){toast("You do not have download permission. Ask Admin");return;}
@@ -6451,6 +6451,7 @@ function cpDsbModal(){
     window.CRM_ALLOW_DL=true;try{XLSX.writeFile(wb,"Total_pending_payments_"+ymd(TODAY)+".xlsx");}finally{window.CRM_ALLOW_DL=false;}
   };
 }
+function cpNoRecv(l){return l.status==="Disbursement Pending";} /* left out of Net received from bank and Net disbursement from bank */
 function cpSubPanels(adv,pend,all){
   all=all||adv;
   function sum(list,fn){return list.reduce(function(t,r){return t+fn(r);},0);}
@@ -6458,15 +6459,16 @@ function cpSubPanels(adv,pend,all){
   var holdPending=sum(all,function(r){return lpNum(r.hold);});
   var rtoPending=sum(all,function(r){return lpNum(r.ch);});
   var dsbFiles=cpDsbFiles(),totalPending=sumAmt(dsbFiles);
-  var received=sum(all,function(r){return cpFileAmts(r).bk;});
+  var received=sum(all,function(r){return cpNoRecv(r.l)?0:cpFileAmts(r).bk;});
   var paid=sum(all,function(r){return cpFileAmts(r).paid;});
   var netClient=sum(all,function(r){var a=cpFileAmts(r);return a.hasNet?a.net:0;});
-  var netBank=sum(all,function(r){var v=dsbNetBase(r.l);return v!==null&&isFinite(v)?v:0;});
+  var nNetBank=all.filter(function(r){return !cpNoRecv(r.l);}).length; /* files without processing fees count too */
+  var netBank=sum(all,function(r){return cpNoRecv(r.l)?0:cpBankNet(r.l);});
   var netToPay=netClient+holdPending,balanceToPay=sum(all,function(r){var a=cpFileAmts(r);return a.hasNet?a.bal:0;});
   var nCustomer=all.filter(function(r){var a=cpFileAmts(r);return a.hasNet&&a.net-a.paid>0;}).length;
   var nHold=all.filter(function(r){return lpNum(r.hold)>0;}).length;
   var nRto=all.filter(function(r){return lpNum(r.ch)>0;}).length;
-  var nReceived=all.filter(function(r){return cpFileAmts(r).bk>0;}).length;
+  var nReceived=all.filter(function(r){return !cpNoRecv(r.l)&&cpFileAmts(r).bk>0;}).length;
   var nPaid=all.filter(function(r){return cpFileAmts(r).paid>0;}).length;
   var aAdv=sum(adv,function(r){return cpFileAmts(r).paid;});
   var aFdp=sum(pend,function(r){return cpFileAmts(r).bk;});
@@ -6486,9 +6488,9 @@ function cpSubPanels(adv,pend,all){
       card('adv-paid','Total paid amount',paid,nPaid,'')+
       card('advance','Advance payment pending',aAdv,adv.length,'adv')+
       card('pending','Full disbursement pending',aFdp,pend.length,'fdp')+
-      card('total','Net disbursement from bank',netBank,all.length,'')+
+      card('total','Net disbursement from bank',dsbFiles.reduce(function(t,l){return t+cpBankNet(l);},0),dsbFiles.length,'')+
       
-      card('adv-netrec','Net receivable',netBank-received,all.filter(function(r){var v=dsbNetBase(r.l);return (v!==null&&isFinite(v)?v:0)-cpFileAmts(r).bk!==0;}).length,'','grid-column:span 2')+
+      card('adv-netrec','Net receivable',netBank-received,all.filter(function(r){return !cpNoRecv(r.l)&&cpBankNet(r.l)-cpFileAmts(r).bk!==0;}).length,'','grid-column:span 2')+
       card('tobepaid','Net disbursement to be paid',netToPay,all.length,'','grid-column:span 2')+
       card('balance','Balance to pay',balanceToPay,all.length,'bal','grid-column:span 2')
     ):'')+
@@ -6503,7 +6505,7 @@ function cpKpiHtml(rows){
     var p=cp.length?sum(cp.filter(cpIsPay)):lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);
     var b=Array.isArray(x.bankReceipts)?sum(x.bankReceipts):lpNum(x.bank&&x.bank.amt);
     if(!b)b=sum(cp.filter(function(e){return e&&e.type==="From bank";}));
-    bk+=b;paid+=p;if(n!==null){net+=cpBankNet(r.l);diff+=b-cpBankNet(r.l);bal+=cpBalanceOf(r.l,n,p);}
+    var skip=cpNoRecv(r.l);if(!skip)bk+=b;paid+=p;if(n!==null){if(!skip){net+=cpBankNet(r.l);diff+=b-cpBankNet(r.l);}bal+=cpBalanceOf(r.l,n,p);}
   });
   function k(t,l,c){return '<div class="kpi'+(c||'')+'"><b'+((l==="Difference"&&diff<0)||(l==="Balance to pay"&&bal<0)?' class="neg"':'')+'>'+t+'</b><span>'+l+'</span></div>';}
   return '<div class="pv-kpis cp-all-kpis" style="margin:10px 0;cursor:pointer" title="Click a box to view details">'+k(esc(money(bk)),"Net received from bank")+k(esc(money(net)),"Net disbursement from bank")+k((diff>0?"+":diff<0?"\u2212":"")+esc(money(Math.abs(diff))),"Difference")+k(esc(money(paid)),"Paid to customer")+k(esc(money(bal)),"Balance to pay"," kpi-bal")+'</div>';
@@ -6512,7 +6514,7 @@ document.addEventListener("click",function(ev){
   var k=ev.target&&ev.target.closest?ev.target.closest(".cp-all-kpis .kpi"):null;if(!k)return;
   var i=[].indexOf.call(k.parentNode.children,k),key=["adv-recv","netbank","","adv-paid","balance"][i];
   if(key){cpBoxModal(key);return;}
-  var body=lpCustRows(true,true).map(function(r){var a=cpFileAmts(r);return a.hasNet&&a.diff?'<tr><td>'+esc(r.l.name||"")+'</td><td>'+esc(money(a.bk))+'</td><td>'+esc(money(cpBankNet(r.l)))+'</td><td>'+(a.diff<0?"−":"")+esc(money(Math.abs(a.diff)))+'</td></tr>':"";}).join("");
+  var body=lpCustRows(true,true).map(function(r){var a=cpFileAmts(r);return !cpNoRecv(r.l)&&a.hasNet&&a.diff?'<tr><td>'+esc(r.l.name||"")+'</td><td>'+esc(money(a.bk))+'</td><td>'+esc(money(cpBankNet(r.l)))+'</td><td>'+(a.diff<0?"−":"")+esc(money(Math.abs(a.diff)))+'</td></tr>':"";}).join("");
   var m=openPayModal('<h2>Difference</h2><div class="tscroll"><table class="pm-tbl"><thead><tr><th>Client</th><th>Received from bank</th><th>Net disbursement from bank</th><th>Difference</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="actions"><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
 });
 function cpFileCols(r){var a=cpFileAmts(r),fl=cpFlag(r),loan=lpNum(r.l.amount);return {adv:fl==="adv"?a.paid:0,fdp:fl==="fdp"?a.bk:0,hold:lpNum(r.hold),bal:(a.hasNet&&a.bal>0)?a.bal:0};}
