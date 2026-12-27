@@ -1086,6 +1086,11 @@ input.is-filled:not([type=checkbox]):not([type=radio]),textarea.is-filled,select
 .cp-dark .sum-card.tot:not(.adv):not(.fdp):not(.bal):not(.hld){background:#1f2937;border-color:#111827}
 .cp-dark .sum-card.tot:not(.adv):not(.fdp):not(.bal):not(.hld) .sum-label,.cp-dark .sum-card.tot:not(.adv):not(.fdp):not(.bal):not(.hld) b,.cp-dark .sum-card.tot:not(.adv):not(.fdp):not(.bal):not(.hld) .sum-files{color:#fff}
 .cp-dark .sum-card.tot:hover{filter:brightness(1.15)}
+</style><style id="no-number-spinners">
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#logout,#logout:hover{background:#f07818!important;border-color:#f07818!important;color:#fff!important}
+#logout:hover{filter:brightness(.93)}
 </style><style id="percentage-input-wheel-fix">
 #pfPct, input[data-dvpctedit-input], input[data-dvbulk-pct] { -moz-appearance:textfield; }
 #pfPct::-webkit-inner-spin-button, #pfPct::-webkit-outer-spin-button,
@@ -1095,7 +1100,7 @@ input[data-dvbulk-pct]::-webkit-inner-spin-button, input[data-dvbulk-pct]::-webk
 <script id="percentage-wheel-guard">
 document.addEventListener("wheel",function(e){
   var t=e.target;
-  if(t&&t.matches&&t.matches('input[type="number"][id="pfPct"], input[data-dvpctedit-input], input[data-dvbulk-pct]')){
+  if(t&&t.matches&&t.matches('input[type="number"]')){
     e.preventDefault();
     t.blur();
   }
@@ -1132,6 +1137,7 @@ document.addEventListener("wheel",function(e){
 :root[data-fest="newyear"]{--accent:#f07818;--side-active:#f07818;--accent-soft:#fff0e2}
 </style>
 
+<style>.pv-kpis .kpi-bal b,.pr-kpis .kpi-bal b,.bal-pos{color:#1f7a46!important}.pv-kpis .kpi-bal b.neg,.pr-kpis .kpi-bal b.neg,.bal-neg{color:#c43d3d!important}.cp-dark .sum-card.bal b.bal-pos,.cp-dark .sum-card.bal b.bal-neg{background:#fff;border-radius:6px;padding:0 8px;align-self:flex-start;width:fit-content}.cp-saved{margin-top:14px;overflow-x:auto}.cp-saved h5{margin:0 0 6px;font-size:14px}.cp-saved table{width:100%}</style>
 </head>
 <body>
 <div class="app">
@@ -1418,7 +1424,7 @@ window.CRM_APPLY_HIER=function(o){
   Object.keys(o).forEach(function(k){
     if(k==="__delLeads"){var a=(mrg.__delLeads&&typeof mrg.__delLeads==="object")?mrg.__delLeads:{},b=o.__delLeads||{},u={};
       Object.keys(a).forEach(function(x){u[x]=a[x];});Object.keys(b).forEach(function(x){if(u[x]===undefined||Math.abs(b[x])>Math.abs(u[x]))u[x]=b[x];});mrg.__delLeads=u;return;}
-    if(k.indexOf("__")===0||(o[k]&&typeof o[k]==="object"))mrg[k]=o[k];});
+    if(o[k]&&mrg[k]&&mrg[k].team&&o[k].team===undefined)o[k].team=mrg[k].team;if(k.indexOf("__")===0||(o[k]&&typeof o[k]==="object"))mrg[k]=o[k];});
   hier=mrg;try{localStorage.setItem(HIER_KEY,JSON.stringify(mrg));}catch(e){}
   try{if(o.__perm&&permAdopt(o.__perm))try{localStorage.setItem(PERM_KEY,JSON.stringify(o.__perm));}catch(e){}}catch(e){}
   if(o.__users){var ar=adoptUsers(o.__users);if(ar){syncOwners();if(ar==="push")saveUsers();}}
@@ -1500,7 +1506,7 @@ function renderNav(){
     {id:"payments",label:"Accounts",icon:"card",kids:[["payments/customer","Customer Payments"],["payments/ledger","My Ledger"],["payments/balance","Account Balance"],["payments/dealerin","Pay In"],["payments/dealer","Pay Out"],["payments/staff","Salaries"],["payments/expense","Expense"]]},
     {id:"office",label:"For Office Use",icon:"db",kids:[["major/staff","Staff Details"],["dealer-details","Dealer Details"],["integration/custom","Custom Attributes"],["hierarchy","Access Control"],["users","User Management"],["dataup","Calling Data"]]},
     {id:"waba",label:"WABA",icon:"chat",route:"waba"},
-    {id:"reports",label:"Reports",icon:"chart",kids:[{group:"Major Reports",id:"rep-major",kids:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]]}]},
+    {id:"reports",label:"Reports",icon:"chart",kids:[{group:"Major Reports",id:"rep-major",kids:[["data/summary","Business summary"],["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]]}]},
     {id:"invoice",label:"Invoices and Quotation",icon:"doc",route:"invoice"},
     {id:"backup",label:"Backup",icon:"db",route:"backup",adminOnly:true}];
   function okR(r){return routeOk(r);}
@@ -1631,7 +1637,7 @@ function bumpToTop(l){
 function pddAutoMove(l,oldStatus){return false;}
 function isApprovedRto(l){return !!l&&(pddSt(l)===PDD_ST[4]);}
 function inCloseNow(l){return inPddNow(l)&&isApprovedRto(l);}
-function pddOpenList(){return PDD_ST.filter(function(x){return x!==PDD_ST[4];});}
+function pddOpenList(){return PDD_ST.filter(function(s){return s!==PDD_ST[4];});} /* closed files are listed only in Closed */
 function inPddNow(l){return !!l&&l.stage==="Disbursed"&&!l.cat&&(l.status==="Disburse"||l.status===RTO_ST)&&(l.pddImp===true||l.pddMoved===true);}
 function pageStages(key){
   if(stages.indexOf(key)>-1)return [key]; /* Login shows only files still at Login; once moved to any other stage they leave it */
@@ -1642,6 +1648,7 @@ function statusDefault(key){return key==="Login"?"Login Pending":(statusOptions(
 function statusOptions(key){
   if(key==="Close")return [];
   if(key==="pdd")return pddOpenList();
+  if(key==="Hold")return HR_OPTS.slice();
   if(key==="Login")return ["Login","Login Pending","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"].filter(function(x){return hierStatusOk(x);}); /* Login Business status filter: only these six */
   if(key==="Disbursed")return ["Disbursement Pending","Advance Disbursement","Disburse"].filter(function(x){return hierStatusOk(x);}); /* Disbursement Business status filter */
   var st=pageStages(key);
@@ -1680,15 +1687,14 @@ function leadRows(key,noSel){
     if(pddDaysMode(key)){if(!pddDaysOk(l))return false;var po=pddOwnersPicked();if(po.length&&po.indexOf(l.owner)<0)return false;if(f.caseBooked&&String(ldx(l).caseBooked||"").trim()!==f.caseBooked)return false;}
     else if(l.date<lr.from||l.date>lr.to)return false;
     if(key==="pdd"&&l.status!=="Disburse"&&l.status!==RTO_ST)return false;
-    if(key==="pdd"&&!inPddNow(l))return false; 
-    if(key==="pdd"&&isApprovedRto(l))return false; /* approved by RTO: shifted to Close */
+    if(key==="pdd"&&(!inPddNow(l)||isApprovedRto(l)))return false; 
     if(key==="Close"&&!inCloseNow(l))return false;
     if(key==="Close"&&l.pddImp&&pddAdminHidden())return false;
     if(key==="pdd"&&l.pddImp&&pddAdminHidden())return false;
     var rtoAll=key==="Disbursed"&&pddOnlyUser(userById(state.meUser)); /* RTO Type menu (PDD Manager login): every disbursement file, including files already in PDD or closed */
     if(!rtoAll&&key==="Disbursed"&&inPddNow(l))return false; /* only files moved to PDD leave Disbursement Business */
     if(!rtoAll&&key!=="pdd"&&key!=="Close"&&key!=="data"&&l.status===RTO_ST&&!(key==="Disbursed"&&!inPddNow(l)))return false;
-    if(!noSel&&state.sel.length&&state.sel.indexOf((key==="pdd"||key==="Close")?pddSt(l):l.status)<0)return false;
+    if(!noSel&&key==="Hold"){if(!hrSelOk(l))return false;}else if(!noSel&&state.sel.length&&state.sel.indexOf((key==="pdd"||key==="Close")?pddSt(l):l.status)<0)return false;
     if(f.product&&l.product!==f.product)return false;
     if(f.lender&&l.lender!==f.lender)return false;
     if(f.year&&String(l.year||"")!==String(f.year))return false;
@@ -1745,7 +1751,7 @@ function cell(l,k,i){
   if(k==="caseBooked")return esc(ldx(l).caseBooked||""); /* place name only, same as Audience, on every page */
   if(k==="caseBookedOLD")return '<input class="cb-in" data-cb="'+l.id+'" list="firmListT" value="'+esc(ldx(l).caseBooked||"")+'" placeholder="Select firm" aria-label="Case booked in for '+esc(l.name)+'">';
   if(k==="amount")return l.amount?money(l.amount):"";
-  if(k==="status")return dotted(l.status)+esc(l.status);
+  if(k==="status"){var sv=isHrFile(l)&&hrCat(l)||l.status;return dotted(sv)+esc(sv);}
   if(k==="name")return '<button class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button>';
   return esc(l[k]||"");
 }
@@ -2141,7 +2147,7 @@ function pddMgrBar(key,owners){
     pddCheckDrop("pddstatus","Lead status","data-pstatus",key==="pdd"?pddOpenList():[PDD_ST[4]],state.sel)+
     '</div>';
 }
-function pddActs(){return '<span class="pdd-acts">'+(pageKey()==="pdd"?'<button class="btn primary" data-gsopen>Share status</button>':'')+'<button class="btn" data-pddclear>Clear</button><button class="btn primary" data-pddxlsx title="Download the filtered PDD files as Excel">'+ic("download")+' Download Excel</button></span>';}
+function pddActs(){return '<span class="pdd-acts">'+'<button class="btn" data-pddclear>Clear</button><button class="btn primary" data-pddxlsx title="Download the filtered PDD files as Excel">'+ic("download")+' Download Excel</button></span>';}
 function downloadPddFilteredExcel(){
   if(!window.XLSX){toast("Excel download unavailable. Please enable internet and try again.");return;}
   var key=pageKey(),rows=leadRows(key),wb=XLSX.utils.book_new();
@@ -2176,10 +2182,9 @@ function renderLeads(){
   if(key==="Login"&&hierMenuOk("docs",userById(state.meUser)))h+='<button class="btn" type="button" data-route="docs/required">'+ic("doc")+' Documents Required</button>';
   h+='<div class="pw"><button class="btn dark" data-pop="status" aria-haspopup="true" aria-expanded="false"><span id="selLabel"></span> '+caret+'</button><div class="pop" id="pop-status" hidden><div class="pop-top"><button data-sel="all">Select all</button><button data-sel="reset">Reset all</button></div><div class="pop-list">'+
     opts.map(function(s){return '<label class="chk"><input type="checkbox" data-status="'+s+'"'+(state.sel.indexOf(s)>-1?" checked":"")+'>'+dotted(s)+s+'</label>';}).join("")+'</div></div></div>';
-  h+='<div class="searchbox pw"'+(key==="Login"||key==="pdd"?' hidden style="display:none"':'')+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
+  h+='<div class="searchbox pw"'+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
     [["name","Name"],["phone","Mobile"],["veh","Vehicle and number"],["lender","Lender"],["dealer","Dealer"]].map(function(x){return '<label class="chk"><input type="checkbox" data-sf="'+x[0]+'"'+(state.sf[x[0]]?" checked":"")+'>'+x[1]+'</label>';}).join("")+'</div></div>';
   if(key==="Disbursed")h+='<button class="btn" type="button" data-copy-disb>Copy filtered leads</button>';
-  if(key==="pdd"&&pddBackAdmin())h+='<button class="btn" type="button" data-pddback>Move listed files to Disbursement</button>';
   if(key==="Close"&&pddDaysMode(key))h+=pddActs();
   if((key==="Audience"||key==="Login")&&canDo("Leads","Add lead"))h+='<button class="btn primary" data-addlead>'+ic("plusS")+' Add new lead</button>';
   h+='<div class="pw"><button class="btn" data-pop="add" aria-haspopup="true" aria-expanded="false">'+ic("plusS")+' Add '+caret+'</button><div class="pop r" id="pop-add" hidden>'+(canDo("Leads","Import leads")?'<button class="menu-item" '+(key==="pdd"?'data-importpdd':'data-importcsv')+'>Import Excel</button>':"")+'<button class="menu-item" data-fpdl>Export Excel</button></div></div><input type="file" id="csvIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="pddIn" accept=".csv,.xlsx,.xls,text/csv" hidden><input type="file" id="wbIn" accept=".xlsx,.xls" hidden>';
@@ -2204,6 +2209,7 @@ function renderLeads(){
   h+='</div></div>';
   if(key==="Audience")h+='<div class="audbar" id="audbar"></div>';
   if(calcOn(key))h+='<div class="sumbar" id="sumbar"></div><section class="card repcard" id="repbox"></section>';
+  if((key==="pdd"||key==="Close")&&pddDaysMode(key))h+='<section class="fpanel"><button class="fp-head" data-panel aria-expanded="'+state.panel+'"><span id="fpLabel">Filter</span> '+caret+'</button><div class="fp-body" id="fpBody"'+(state.panel?"":" hidden")+'><div style="grid-column:1/-1">'+pddMgrBar(key,owners)+'</div></div></section>';
   if(!NOFILTER[key])h+='<section class="fpanel"><button class="fp-head" data-panel aria-expanded="'+state.panel+'"><span id="fpLabel">Filter</span> '+caret+'</button><div class="fp-body" id="fpBody"'+(state.panel?"":" hidden")+'>'+
     '<div class="field"><label for="fpFrom">Date from</label><input type="date" id="fpFrom" value="'+getRange(key).from+'"></div><div class="field"><label for="fpTo">Date to</label><input type="date" id="fpTo" value="'+getRange(key).to+'"></div><div class="field"><button class="btn" data-fpall title="Show files of all dates">All dates</button></div>'+
     (key==="Audience"?monthField()+selectField("owner","Lead owner",owners):
@@ -2212,7 +2218,6 @@ selectField("product","Product",products)+selectField("lender","Lender",lenderOp
     '<div class="field"><label for="f_max">Loan amount to (₹)</label><input type="number" id="f_max" data-f="max" min="0" step="50000" value="'+esc(state.f.max)+'"></div>'))+
     '<div class="field"><button class="btn" data-clearf>Clear filters</button></div></div></section>';
   h+=(NOFILTER[key]?'':'<p class="note" id="note"></p>');
-  if(pddDaysMode(key)&&key==="Close")h+=pddMgrBar(key,owners);
   if(key==="pdd"||key==="Close")h+='<div id="rtoSum"></div>';
   h+='<div id="tbl" style="margin-top:12px"></div>';
   v.innerHTML=h;
@@ -2255,11 +2260,21 @@ async function saveCsv(name,csv,fid){
 var CALC={
  Disbursed:{slug:"login-disbursement",total:"Total disbursement business",cards:["Disbursement Pending","Advance Disbursement","Disburse"],cols:["Disbursement Pending","Advance Disbursement","Disburse"],empty:"No disbursement business files in this period."},
  Login:{slug:"login-business",total:"Total login business",cards:["Login Pending","Login","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"],cols:["Login Pending","Login","Approval Pending","Approved","Approved But Not Disbursed","Partially Hold"],empty:"No login business files in this period."},
- Hold:{slug:"hold",total:"Total hold",cards:["Finally Hold","Approved But Hold","Postponed"],cols:["Finally Hold","Approved But Hold","Postponed"],empty:"No hold files in this period."},
- pdd:{slug:"pdd",total:"Total PDD business",field:"pddSt",cards:pddOpenList(),cols:pddOpenList(),empty:"No PDD files in this period."}};
+ Hold:{slug:"hold",total:"Total hold files",field:"hr",cards:["Interested","Not Interested","Reject"],cols:["Interested","Not Interested","Reject"],empty:"No hold files in this period."},
+ pdd:{slug:"pdd",total:"Total PDD business",field:"pddSt",cards:pddOpenList(),cols:pddOpenList(),empty:"No PDD files in this period."},
+ Close:{slug:"pdd-closed",total:"Total PDD closed business",field:"pddSt",cards:[PDD_ST[4]],cols:[PDD_ST[4]],empty:"No closed PDD files."}};
 function calcOn(key){return !!CALC[key]&&(key!=="Login"||canLoginCalc());}
-function calcValue(l,cfg){return cfg.field==="pddSt"?pddSt(l):l.status;}
-function calcRows(key){var cfg=CALC[key],r=leadRows(key,true);return cfg?r.filter(function(l){return cfg.cols.indexOf(calcValue(l,cfg))>-1;}):r;}
+var HR_OPTS=["Interested","Not Interested","Reject"];
+function isHrFile(l){return !!l&&!l.cat&&(l.stage==="Hold"||l.stage==="Rejected");}
+function hrCat(l){return l.stage==="Rejected"?"Reject":(l.hrMark||"");}
+function hrSelOk(l){var s=state.sel;if(!s.length||HR_OPTS.every(function(x){return s.indexOf(x)>-1;}))return true;return s.indexOf(hrCat(l))>-1||(s.indexOf("__hold")>-1&&l.stage==="Hold");}
+/* Interested / Not Interested keep the file in Hold; Reject moves it to Reject */
+function hrApply(l,v){var old=hrCat(l)||l.status;if(v===hrCat(l))return false;
+  if(v==="Reject"){if(pddStatusLock(l,"Reject"))return false;l.status="Reject";l.stage="Rejected";delete l.hrMark;}
+  else{if(l.stage==="Rejected"){if(pddStatusLock(l,"Finally Hold"))return false;l.status="Finally Hold";l.stage="Hold";}l.hrMark=v;}
+  l.hist.unshift({ts:stamp(),text:"Status changed from "+old+" to "+v,type:"status"});return true;}
+function calcValue(l,cfg){return cfg.field==="pddSt"?pddSt(l):cfg.field==="hr"?hrCat(l):l.status;}
+function calcRows(key){var cfg=CALC[key],r=leadRows(key,true);return cfg&&cfg.field!=="hr"?r.filter(function(l){return cfg.cols.indexOf(calcValue(l,cfg))>-1;}):r;}
 function pbLabel(kind,key){return kind==="all"?CALC[key].total:kind;}
 function sumAmt(a){return a.reduce(function(x,l){return x+l.amount;},0);}
 function downloadPageExcel(){
@@ -2339,7 +2354,7 @@ function gsDialog(text,to,holder){
   if(encodeURIComponent(text).length>6000)toast("Long list: if WhatsApp cuts it off, use Copy and paste it");
 }
 function gsRows(key,by){
-  var rows=calcRows(key),q=(state.repQ||"").trim().toLowerCase();
+  var rows=leadRows(key,true),q=(state.repQ||"").trim().toLowerCase();
   if(q)rows=rows.filter(function(l){return [l.name,l.phone,l.reg,l.vehicle,l.owner,l.dealer,l.lender,ldx(l).caseBooked,l.id].some(function(v){return String(v==null?"":v).toLowerCase().indexOf(q)>-1;});});
   var map={};rows.forEach(function(l){var n=pval(l,by);(map[n]||(map[n]=[])).push(l);});
   return map;
@@ -2366,7 +2381,7 @@ document.addEventListener("click",function(e){
   if(t.hasAttribute("data-gsall")){var am=gsRows(pageKey(),"owner");gsSend(pageKey(),"all","",[].concat.apply([],Object.keys(am).sort().map(function(k){return am[k];})));return;}
   if(t.hasAttribute("data-pshare")){
     var p=state.person;if(!p)return;
-    var list=personBase(p.src).filter(function(x){return pval(x,p.kind)===p.name&&(!p.st||x.status===p.st);});
+    var list=personBase(p.src).filter(function(x){return pval(x,p.kind)===p.name&&(!p.st||(CALC[p.key]?calcValue(x,CALC[p.key]):x.status)===p.st);});
     gsSend(p.key,p.kind,p.name,list);return;
   }
   var by=t.getAttribute("data-gshare"),name=t.getAttribute("data-gsname");
@@ -2389,16 +2404,16 @@ function renderReportCard(key){
   var rg=getRange(key), lbl=pddDaysMode(key)?pddDaysText():state.rlabel[key]||(fmtDate(rg.from)+" to "+fmtDate(rg.to)), first=by==="owner"?"Lead owner":by==="lender"?"Lender":by==="firm"?"Case booked in":"Dealer";
   var csv="\ufeff"+[[first,"Files","Total amount"].concat(cfg.cols.reduce(function(a,c){a.push(c+" files",c+" amount");return a;},[]))].concat(list.map(function(o){return [o.name,o.n,o.total].concat(cfg.cols.reduce(function(a,c){a.push(o.counts[c]||0,o.s[c]||0);return a;},[]));})).concat([["Total",tot.n,tot.total].concat(cfg.cols.reduce(function(a,c){a.push(tot.counts[c]||0,tot.s[c]||0);return a;},[]))]).map(function(r){return r.map(q).join(",");}).join("\r\n");
   state.repCsv=csv; state.repName=cfg.slug+"-by-"+by+"-"+rg.from+"-to-"+rg.to+".xlsx";
-  if(pddDaysMode(key))by=state.repTab="owner";
-  var canGs=key==="Login"||key==="Disbursed"||key==="pdd";
+  
+  var canGs=key==="Login"||key==="Disbursed"||key==="pdd"||key==="Close";
   box.innerHTML=(key==="Login"||key==="Disbursed"?"":'<h3 class="card-title">Report: '+esc(lbl)+' <small>'+tot.n+' file'+(tot.n===1?"":"s")+', '+money(tot.total)+'</small></h3>')+
-   '<div class="repbar"><div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button></div><input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">'+(key==="Login"?'<button class="btn" type="button" data-gsall>Share all</button>':"")+(key==="pdd"&&pddDaysMode(key)?'<button class="btn" data-pddamounts>'+(state.pddAmounts?"Hide amounts":"Show amounts")+'</button>':"")+(key==="pdd"&&pddDaysMode(key)?pddActs():"")+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+(key==="pdd"&&pddDaysMode(key)?pddMgrBar(key,owners):"")+
-   (list.length?'<div class="repscroll"><table class="center striped" style="min-width:'+(pddDaysMode(key)&&!state.pddAmounts?360:(420+cfg.cols.length*230))+'px"><thead><tr><th class="l">'+first+'</th><th>Files</th>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<th>Total amount</th>'+cfg.cols.map(function(c){return '<th>'+c+' files</th><th>'+c+' amount</th>';}).join(""))+(canGs?'<th>Share</th>':"")+'</tr></thead><tbody>'+
-     list.map(function(o){var firstCell=nameLink(by,o.name,"disb");return '<tr><td class="l">'+firstCell+'</td><td><b>'+o.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<td>'+money(o.total)+'</td>'+cfg.cols.map(function(c){return '<td><b>'+((o.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td>'+money(o.s[c]||0)+'</td>';}).join(""))+(canGs?'<td><button class="btn" data-gshare="'+by+'" data-gsname="'+esc(o.name)+'">Share</button></td>':"")+'</tr>';}).join("")+
-     '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+tot.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?"":'<td><b>'+money(tot.total)+'</b></td>'+cfg.cols.map(function(c){return '<td><b>'+((tot.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td><b>'+money(tot.s[c]||0)+'</b></td>';}).join(""))+(canGs?'<td></td>':"")+'</tr></tfoot></table></div>':'<p class="dlnote">'+cfg.empty+'</p>')+
+   '<div class="repbar"><div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button></div><input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">'+(key==="Login"?'<button class="btn" type="button" data-gsall>Share all</button>':"")+(key==="pdd"&&pddDaysMode(key)?'<button class="btn" data-pddamounts>'+(state.pddAmounts?"Hide amounts":"Show amounts")+'</button>':"")+(key==="pdd"&&pddDaysMode(key)?pddActs():"")+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+
+   (list.length?'<div class="repscroll"><table class="center striped" style="min-width:'+(pddDaysMode(key)&&!state.pddAmounts?(360+cfg.cols.length*110):(420+cfg.cols.length*230))+'px"><thead><tr><th class="l">'+first+'</th><th>Files</th>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<th>'+c+'</th>';}).join(""):'<th>Total amount</th>'+cfg.cols.map(function(c){return '<th>'+c+' files</th><th>'+c+' amount</th>';}).join(""))+(canGs?'<th>Share</th>':"")+'</tr></thead><tbody>'+
+     list.map(function(o){var firstCell=nameLink(by,o.name,"disb");return '<tr><td class="l">'+firstCell+'</td><td><b>'+o.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<td><b>'+(o.counts[c]||0)+'</b></td>';}).join(""):'<td>'+money(o.total)+'</td>'+cfg.cols.map(function(c){return '<td><b>'+((o.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td>'+money(o.s[c]||0)+'</td>';}).join(""))+(canGs?'<td><button class="btn" data-gshare="'+by+'" data-gsname="'+esc(o.name)+'">Share</button></td>':"")+'</tr>';}).join("")+
+     '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+tot.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<td><b>'+(tot.counts[c]||0)+'</b></td>';}).join(""):'<td><b>'+money(tot.total)+'</b></td>'+cfg.cols.map(function(c){return '<td><b>'+((tot.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td><b>'+money(tot.s[c]||0)+'</b></td>';}).join(""))+(canGs?'<td></td>':"")+'</tr></tfoot></table></div>':'<p class="dlnote">'+cfg.empty+'</p>')+
    (rq?(found.length?'<h4 class="card-title" style="margin-top:14px">Matching leads <small>'+found.length+(found.length>100?' (showing first 100)':'')+'</small></h4><div class="repscroll" style="max-height:340px"><table class="center striped" style="min-width:1060px"><thead><tr><th class="l">Name</th><th>Mobile</th><th>Vehicle number</th><th>Vehicle</th><th>Lead owner</th><th>Dealer</th><th>Lender</th><th>Case booked in</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+found.slice(0,100).map(function(l){return '<tr><td class="l"><button class="name-link" data-view="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.phone||"")+'</td><td>'+esc(l.reg||"—")+'</td><td>'+esc(l.vehicle||"—")+'</td><td>'+esc(l.owner||"Not set")+'</td><td>'+esc(l.dealer||"Not set")+'</td><td>'+esc(l.lender||"Not set")+'</td><td>'+esc(ldx(l).caseBooked||"Not set")+'</td><td>'+esc(calcOn("pdd")&&key==="pdd"?pddSt(l):l.status)+'</td><td>'+money(l.amount)+'</td></tr>';}).join("")+'</tbody></table></div>':'<p class="dlnote">No leads match "'+esc(state.repQ)+'".</p>'):"")+
    '<textarea class="csvbox" id="repFallback" rows="6" readonly hidden aria-label="Report Excel data"></textarea>';
-  if(pddDaysMode(key)){[box.querySelector("h3.card-title"),box.querySelector(".repbar .seg")].forEach(function(n){if(n)n.parentNode.removeChild(n);});}
+  if(pddDaysMode(key)){[box.querySelector("h3.card-title")].forEach(function(n){if(n)n.parentNode.removeChild(n);});}
 }
 function renderSummary(key){
   if(key==="Audience"){var ab=document.getElementById("audbar");if(ab){
@@ -2411,9 +2426,9 @@ function renderSummary(key){
     return;}
   var box=document.getElementById("sumbar"), cfg=CALC[key]; if(!box||!cfg||!calcOn(key))return;
   var base=calcRows(key);
-  var cards=[["all",cfg.total,base]].concat(cfg.cards.map(function(c){return [c,c,base.filter(function(l){return calcValue(l,cfg)===c;})];}));
+  var cards=[["all",cfg.total,cfg.field==="hr"?base.filter(function(l){return l.stage==="Hold";}):base]].concat(cfg.cards.map(function(c){return [c,c,base.filter(function(l){return calcValue(l,cfg)===c;})];}));
   box.innerHTML=cards.map(function(c){
-    var on=c[0]==="all"?(state.sel.length===0||(state.sel.length===cfg.cols.length&&cfg.cols.every(function(x){return state.sel.indexOf(x)>-1;}))):(state.sel.length===1&&state.sel[0]===c[0]);
+    var on=c[0]==="all"?(state.sel.length===0||state.sel[0]==="__hold"||(state.sel.length===cfg.cols.length&&cfg.cols.every(function(x){return state.sel.indexOf(x)>-1;}))):(state.sel.length===1&&state.sel[0]===c[0]);
     return '<button class="sum-card'+(on?" on":"")+'" data-sum="'+c[0]+'" aria-pressed="'+on+'"><span class="sum-label">'+(c[0]==="all"?"":dotted(c[0]))+c[1]+'</span><b>'+money(sumAmt(c[2]))+'</b><span class="sum-files">'+c[2].length+' file'+(c[2].length===1?"":"s")+'</span></button>';
   }).join("");
   renderReportCard(key);
@@ -2432,7 +2447,7 @@ function nameLink(kind,name,src){
 }
 function personBase(src){
   if(src==="disb")return calcRows(pageKey());
-  if(src==="pend"){var k=state.pbKind;return calcRows(state.pbKey||"Disbursed").filter(function(l){return k==="all"||l.status===k;});}
+  if(src==="pend"){var k=state.pbKind;return calcRows(state.pbKey||"Disbursed").filter(function(l){return k==="all"||calcValue(l,CALC[state.pbKey||"Disbursed"])===k;});}
   if(src==="range")return aLeads();
   return teamLeads();
 }
@@ -2445,7 +2460,7 @@ function renderPerson(){
   var all=personBase(p.src).filter(function(l){return pval(l,p.kind)===p.name;});
   function sum(a){return a.reduce(function(x,l){return x+l.amount;},0);}
   var counts={};all.forEach(function(l){counts[l.status]=(counts[l.status]||0)+1;});
-  var rows=(p.st?all.filter(function(l){return l.status===p.st;}):all).slice().sort(function(a,b){return a.ts<b.ts?1:-1;});
+  var rows=(p.st?all.filter(function(l){return (CALC[p.key]?calcValue(l,CALC[p.key]):l.status)===p.st;}):all).slice().sort(function(a,b){return a.ts<b.ts?1:-1;});
   var shown=rows.slice(0,p.limit);
   var others=["owner","dealer","lender"].filter(function(k){return k!==p.kind;});
   function kpi(v,l,small){return '<div class="kpi'+(small?' amount-kpi':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';}
@@ -2466,20 +2481,16 @@ function renderPerson(){
 }
 function renderPending(){
   var m=document.getElementById("modal"); if(!m)return;
-  var pkey=state.pbKey||"Disbursed", kind=state.pbKind||CALC[pkey].cards[0], rows=calcRows(pkey).filter(function(l){return kind==="all"||calcValue(l,CALC[pkey])===kind;}), by=state.pbTab;
+  var pkey=state.pbKey||"Disbursed", kind=state.pbKind||CALC[pkey].cards[0], rows=calcRows(pkey).filter(function(l){return kind==="all"||calcValue(l,CALC[pkey])===kind;}), by=PKIND[state.pbTab]?state.pbTab:"owner";
   var total=rows.reduce(function(x,l){return x+l.amount;},0), rg=getRange(pkey);
-  var tabs=[["owner","Lead owner"],["dealer","Dealer"],["lender","Lender"],["files","All files"]];
+  var tabs=[["owner","Lead owner"],["dealer","Dealer"],["lender","Lender"],["firm","Case booked in"]];
   var body;
   if(!rows.length)body='<p class="dlnote">No files in this period.</p>';
-  else if(by==="files"){
-    body='<div class="repscroll" style="max-height:380px"><table class="center striped" style="min-width:720px"><thead><tr><th>Date</th><th class="l">Customer</th><th>Lead owner</th><th>Dealer</th><th>Lender</th><th>Amount</th></tr></thead><tbody>'+
-     rows.slice().sort(function(a,b){return b.amount-a.amount;}).map(function(l){return '<tr><td>'+fmtDate(l.date)+'</td><td class="l">'+esc(l.name)+'</td><td>'+esc(l.owner||"Not set")+'</td><td>'+esc(l.dealer||"Not set")+'</td><td>'+esc(l.lender||"Not set")+'</td><td>'+money(l.amount)+'</td></tr>';}).join("")+
-     '</tbody><tfoot><tr><td class="l" colspan="5"><b>Total</b></td><td><b>'+money(total)+'</b></td></tr></tfoot></table></div>';
-  } else {
+  else {
     var map={};
-    rows.forEach(function(l){var nm=l[by]||"Not set",o=map[nm]||(map[nm]={name:nm,n:0,amt:0});o.n++;o.amt+=l.amount;});
+    rows.forEach(function(l){var nm=pval(l,by),o=map[nm]||(map[nm]={name:nm,n:0,amt:0});o.n++;o.amt+=l.amount;});
     var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return b.amt-a.amt;});
-    body='<div class="repscroll" style="max-height:380px"><table class="center striped" style="min-width:480px"><thead><tr><th class="l">'+(by==="owner"?"Lead owner":by==="dealer"?"Dealer":"Lender")+'</th><th>Files</th><th>Amount</th><th>Share</th></tr></thead><tbody>'+
+    body='<div class="repscroll" style="max-height:380px"><table class="center striped" style="min-width:480px"><thead><tr><th class="l">'+PKIND[by]+'</th><th>Files</th><th>Amount</th><th>Share</th></tr></thead><tbody>'+
      list.map(function(o){return '<tr><td class="l">'+nameLink(by,o.name,"pend")+'</td><td>'+o.n+'</td><td>'+money(o.amt)+'</td><td>'+(total?Math.round(o.amt*100/total):0)+'%</td></tr>';}).join("")+
      '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+rows.length+'</b></td><td><b>'+money(total)+'</b></td><td><b>100%</b></td></tr></tfoot></table></div>';
   }
@@ -2499,7 +2510,7 @@ function renderTable(){try{fpSync();}catch(_e){}
   var cs=colState(key), vis=pageCols(key).filter(function(c){return cs[c[0]];});
   var nf=Object.keys(state.f).filter(function(k){return state.f[k]!=="";}).length;
   pddSyncDrops();var pss=document.getElementById("pddStatusSel");if(pss)pss.value=state.sel.length===1?state.sel[0]:(state.sel.length>1?"multi":"");
-  var selLbl=document.getElementById("selLabel");if(selLbl)selLbl.textContent=state.sel.length?state.sel.length+" selected":"Select status";
+  var selLbl=document.getElementById("selLabel");if(selLbl)selLbl.textContent=state.sel[0]==="__hold"?"Total hold files":state.sel.length?state.sel.length+" selected":"Select status";
   var fbl=document.getElementById("fpLabel");if(fbl)fbl.textContent=nf?"Filter ("+nf+")":"Filter";
   var nte=document.getElementById("note"),rg=getRange(key);if(nte)nte.textContent=pddDaysMode(key)?"** Showing: "+pddDaysText()+". Days are counted from the disbursement date to today.":"** Showing "+(state.rlabel[key]?state.rlabel[key]+", ":"")+"records from "+fmtDate(rg.from)+" to "+fmtDate(rg.to)+(key==="Audience"&&!state.lrangeBy[key]?". All records are shown by default; use the Filter dates to narrow this.":(({Login:1,Disbursed:1})[key]?". All records are shown by default; use the Filter dates to narrow this.":". The last 30 days are shown by default; use the calendar to change this."));
   var sortable={ts:1,name:1,status:1,owner:1};
@@ -3795,10 +3806,11 @@ function pddRemarksHtml(l,hidePrevious){
 }
 var RTO_AUTH=["Chandigarh","Haryana","Punjab","Himachal","Kuwy","Gurgaon","Other"];
 var PDD_WORK=["HPT+NOC+TO+HPA","NOC+TO+HPA","HPA+HPT+TO","TO+HPA","HPT+HPA","HPA","ALT+HPT+NOC+TO+HPA"]; /* PDD Manager: Case Type options */
-var RTO_PERSONS=["Varun Jalandhar","AK Services","Ravi CHD","Sanjay Chawla","Harish Delhi","Honey Gurugram","Joginder Himachal","Ravi Zirakpur","Aman","Saggi Enterprises","Bunty","Other"];
+var RTO_PERSONS=["Varun Jalandhar","AK Services","Ravi CHD","Sanjay Chawla","Harish Delhi","Honey Gurugram","Joginder Himachal","Ravi Zirakpur","Aman","Saggi Enterprises","Bunty"];
+function rtoPersons(){var out=RTO_PERSONS.slice(),h={};try{h=hierLoad();}catch(e){}(h.__rtoPersons||[]).forEach(function(n){if(!out.some(function(x){return x.toLowerCase()===n.toLowerCase();}))out.push(n);});return out;}
 var RTO_RENAME={"varun":"Varun Jalandhar","lovely":"AK Services","ravi":"Ravi CHD","rav":"Ravi CHD","harish":"Harish Delhi","honey":"Honey Gurugram","joginder":"Joginder Himachal"}; /* old names already saved on files or imported from sheets show under the new names */
 function rtoPersonOf(l){var v=String((l.px&&l.px.rtoPerson)||(l.x&&l.x.rtoWork)||"").trim();return RTO_RENAME[v.toLowerCase()]||v;}
-function rtoPersonList(){var seen={},out=[];RTO_PERSONS.forEach(function(p){if(p!=="Other"){seen[p.toLowerCase()]=1;out.push(p);}});
+function rtoPersonList(){var seen={other:1},out=[];rtoPersons().forEach(function(p){seen[p.toLowerCase()]=1;out.push(p);});
   leads.forEach(function(l){var p=rtoPersonOf(l);if(p&&p.toLowerCase()!=="arvind"&&!seen[p.toLowerCase()]){seen[p.toLowerCase()]=1;out.push(p);}});return out;}
 function rtoSumHtml(key){ /* separate summary for Open files ("pdd") and Closed files ("Close"), built from the files that page lists (status ticks ignored) */
   key=key||pageKey(); var by={},closed=key==="Close",what=closed?"Closed":"Open",title="RTO person summary - "+what+" files";
@@ -3838,7 +3850,7 @@ document.addEventListener("click",function(e){
   var b=document.getElementById("rtoSum");if(b)b.innerHTML=rtoSumHtml();
 });
 function pddCtrlHtml(l,noShare){ /* PDD type, PDD stage, Upload document, Share to Closure (moved here from Lead Details) */
-  noShare=!!noShare||pddOnlyUser(userById(state.meUser));
+  noShare=!!noShare;
   var curT=pddTp(l), curS=pddSt(l)===PDD_ST[4]?"Open":pddSt(l);
   var dr=state.pddDraft;if(dr&&dr.l===l){curT=dr.t||curT;curS=dr.s||curS;}
   var upF=(l.files||[]).filter(function(f){return f.tag==="PDD Hypo Addition";}).pop();
@@ -3856,6 +3868,8 @@ function pddDetHtml(l){
   var arvindPdd=pddOnlyUser(userById(state.meUser));
   function n(k,label,val){var ro=false;return '<div class="nd-f"><label for="pd_'+k+'">'+label+'</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="pd_'+k+'" data-pd="'+k+'" type="number" min="0" step="any" inputmode="decimal" value="'+esc(val)+'"'+(ro?' readonly aria-readonly="true"':'')+'></div></div>';}
   function pk(k,label,val,list){var v=String(val||"").trim(),isOther=v!==""&&list.indexOf(v)<0||v==="Other";
+    if(k==="work"){if(v==="Other")v="";var names=rtoPersons();if(v&&names.indexOf(v)<0)names.push(v);
+      return '<div class="nd-f"><label for="pd_work_sel">'+label+'</label><select id="pd_work_sel" data-rtosel><option value="">Select</option>'+names.map(function(o){return '<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>';}).join("")+(hierIsAdmin(userById(state.meUser))?'<option value="__add">+ Add RTO person</option>':'')+'</select><input type="hidden" data-pd="work" value="'+esc(v)+'"><div data-rtonewrow hidden style="margin-top:6px"><input type="text" data-rtonew placeholder="New RTO person name" aria-label="New RTO person name"> <button class="btn primary" type="button" data-rtoadd>Add</button></div></div>';}
     return '<div class="nd-f"><label for="pd_'+k+'_sel">'+label+'</label><select id="pd_'+k+'_sel" data-pdsel="'+k+'"><option value="">Select</option>'+list.map(function(o){return '<option'+((o==="Other"?isOther:o===v)?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select><input id="pd_'+k+'" data-pd="'+k+'" type="text" placeholder="Type '+label+'" aria-label="'+label+' (other)" value="'+esc(v==="Other"?"":v)+'" style="margin-top:6px'+(isOther?'':';display:none')+'"></div>';}
   var px0=l.px||{},dsbD=dsbIso(dsbDateVal(l)),insD=dsbIso(px0.insExp);
   function ro(label,val){var s=val===undefined||val===null?"":String(val).trim();return '<div class="pv-ro-i"><span>'+label+'</span><b>'+(s?esc(s):"—")+'</b></div>';}
@@ -3870,7 +3884,7 @@ function pddDetHtml(l){
   return '<section class="nd-card pv-card" aria-label="PDD details">'+((state.leadCtx==="pdd"&&inPddCtx(l))?'':'<h3 class="nd-h">PDD Details</h3>')+(arvindPdd?'<div style="min-height:44px;display:flex;align-items:center"><h4 class="nd-sub" style="margin:0">RTO and charges</h4></div>':'<h4 class="nd-sub">RTO and charges</h4>')+'<div class="pv-fields">'+
     pk("auth","RTO Authority",x.rtoAuth,RTO_AUTH)+pk("work","RTO Person",rtoPersonOf(l),RTO_PERSONS)+(pddOnlyUser(userById(state.meUser))?n("rcCharges","RC Charges",filled(nd.rcCharges)):"")+(pddOnlyUser(userById(state.meUser))?'<div class="nd-f" style="position:relative"><span style="position:absolute;right:0;top:-44px">'+(state.pdEdit===l.id?'<span class="note">Editing</span>':'<button class="btn primary" data-pdedit type="button">'+ldi("pencil")+' Edit</button>')+'</span><label for="pd_workTodo">Case Type</label><select id="pd_workTodo" data-pdwork><option value="">Select</option>'+(x.workTodo&&PDD_WORK.indexOf(x.workTodo)<0?[x.workTodo]:[]).concat(PDD_WORK).map(function(o){return '<option'+(o===x.workTodo?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select></div>':"")+'</div><div class="pv-fields pv-amts">'+
     (arvindPdd?n("ch","Challan Charges",filled(pmHas(l,"ch")?x.pm.ch:nd.ch))+n("oth","Other charges",filled(pmHas(l,"oth")?x.pm.oth:nd.oth)):n("rto","RTO charges",rtoRaw(l))+n("ch","Challan Charges",filled(nd.ch))+n("oth","Other charges",filled(nd.oth)))+
-    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l,pddOnlyUser(userById(state.meUser)))+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,!arvindPdd):''))+'<div class="nd-foot">'+('<button class="btn primary" id="pdSave">Save PDD details</button>'+(arvindPdd&&state.pdEdit===l.id?'<button class="btn" id="pdCancel" type="button">Cancel</button>':''))+'</div></section>';
+    '</div>'+'<div class="pv-fields"><div class="nd-f"><label for="pd_rtoConfirm">RTO Confirmation</label><select id="pd_rtoConfirm" data-pdconfirm><option value="">Select</option><option value="Confirmed"'+(x.rtoConfirm==="Confirmed"?' selected':'')+'>Confirmed</option><option value="Not Confirmed"'+(x.rtoConfirm==="Not Confirmed"?' selected':'')+'>Not Confirmed</option></select></div></div>'+'<div class="pv-fields" data-pendwrap'+(x.rtoConfirm==="Not Confirmed"?'':' hidden')+'><div class="nd-f"><label for="pd_rtoPend">RTO Pendency <span class="req">*</span></label><input id="pd_rtoPend" type="text" data-pdpend value="'+esc(x.rtoPend||"")+'" placeholder="Write the pendency"></div></div>'+pddRemarksHtml(l,pddOnlyUser(userById(state.meUser))||(state.leadCtx==="pdd"&&inPddCtx(l)))+((state.leadCtx==="pdd"&&inPddCtx(l))?pddCtrlHtml(l):((state.leadCtx==="Disbursed"&&l.stage==="Disbursed"&&!l.cat)?pddCtrlHtml(l,!arvindPdd):''))+'<div class="nd-foot">'+('<button class="btn primary" id="pdSave">Save PDD details</button>'+(arvindPdd&&state.pdEdit===l.id?'<button class="btn" id="pdCancel" type="button">Cancel</button>':''))+'</div></section>';
 }
 /* ---------- PDD Details, view only (users who sign in with their user ID, Disbursement Business) ---------- */
 function pddViewOnly(l){var cu=userById(state.meUser);return (state.leadCtx==="Disbursed"||state.leadCtx==="pdd"||state.leadCtx==="Close")&&!!cu&&!hierIsAdmin(cu)&&!pddOnlyUser(cu);} /* PDD Details can be edited only by the PDD Manager (Arvind) and Admin; everyone else sees it view only */
@@ -3890,8 +3904,8 @@ function pddReadHtml(l){
       tile("RTO Authority",x.rtoAuth)+tile("RTO Person",rtoPersonOf(l))+tileH("RTO Confirmation",badge)+(rc==="Not Confirmed"?tile("RTO Pendency",x.rtoPend):"")+'</div>'+
     '<h4 class="pd-h"><i class="pd-dot b"></i>Charges</h4><div class="pd-tiles pd-tiles4">'+
       tileH("RTO charges",mm(r))+tileH("Challan charges",mm(c))+tileH("Other charges",mm(o))+tileH("Total charges",mm(r+c+o),"pd-total")+'</div>'+
-    '<h4 class="pd-h"><i class="pd-dot d"></i>Remarks</h4>'+
-    (ls.length?'<ol class="pd-rem">'+ls.map(function(z,i){return '<li'+(i===0?' class="new"':'')+'>'+esc(z)+'</li>';}).join("")+'</ol>':'<p class="note">No remarks yet.</p>')+
+    ((state.leadCtx==="Close"||inCloseNow(l))?'':'<h4 class="pd-h"><i class="pd-dot d"></i>Remarks</h4>'+
+    (ls.length?'<ol class="pd-rem">'+ls.map(function(z,i){return '<li'+(i===0?' class="new"':'')+'>'+esc(z)+'</li>';}).join("")+'</ol>':'<p class="note">No remarks yet.</p>'))+
     (pddOnlyUser(userById(state.meUser))?pddCtrlHtml(l,true)+'<div class="nd-foot"><button class="btn primary" id="pddCtrlSave">Save PDD type and stage</button></div>':'')+
     '</section>'; /* PDD Manager can update PDD type and stage here; other users retain view-only details */
 }
@@ -3917,7 +3931,7 @@ function pddDetWire(l,v){
     }
   }
   var b=v.querySelector("#pdSave");if(!b)return;
-  var pddUser=userById(state.meUser),pddLockAttrs=(!pddUser||hierIsAdmin(pddUser))?[]:(hierGet(hierarchyFirst(pddUser.name)).lockAttrs||[]),pddRtoLocked=Array.isArray(pddLockAttrs)&&pddLockAttrs.indexOf("rto")>-1;
+  var pddUser=userById(state.meUser),pddLockAttrs=(!pddUser||hierIsAdmin(pddUser))?[]:(hierGet(hierarchyFirst(pddUser.name)).lockAttrs||[]),pddRtoLocked=false;
   if(pddRtoLocked){var pddRtoInput=v.querySelector('[data-pd="rto"]');if(pddRtoInput){pddRtoInput.disabled=true;pddRtoInput.title="RTO charges editing is disabled by Admin";pddRtoInput.setAttribute("aria-disabled","true");}}
   function raw(k){var e=v.querySelector('[data-pd="'+k+'"]');return e?e.value.trim():"";}
   v.querySelectorAll("[data-pdsel]").forEach(function(sl){sl.onchange=function(){
@@ -3930,7 +3944,7 @@ function pddDetWire(l,v){
     for(i=0;i<ks.length;i++){var n=parseFloat(raw(ks[i]));if(!isNaN(n)&&n<0){toast("Amounts cannot be negative");return;}}
     var pdC0=v.querySelector("[data-pdconfirm]"),pdP0=v.querySelector("[data-pdpend]");if(pdC0&&pdC0.value==="Not Confirmed"&&pdP0&&!pdP0.value.trim()){toast("Write the RTO pendency");pdP0.focus();return;}
     var remChk=v.querySelector("[data-pdrem]");if(remChk&&!remChk.value.trim()){toast("Remarks are required");remChk.focus();return;}
-    var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var wkEl=v.querySelector("[data-pdwork]");if(wkEl&&wkEl.value!==(x.workTodo||"")){l.hist.unshift({ts:stamp(),text:"Case Type set to "+(wkEl.value||"—"),type:"system"});x.workTodo=wkEl.value;}var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
+    var x=ldx(l);x.rtoAuth=raw("auth");x.rtoWork=raw("work");if(l.px&&l.px.rtoPerson!==undefined)l.px.rtoPerson=x.rtoWork;var rc=v.querySelector("[data-pdconfirm]");x.rtoConfirm=rc?rc.value:"";var wkEl=v.querySelector("[data-pdwork]");if(wkEl&&wkEl.value!==(x.workTodo||"")){l.hist.unshift({ts:stamp(),text:"Case Type set to "+(wkEl.value||"—"),type:"system"});x.workTodo=wkEl.value;}var pdE=v.querySelector("[data-pdpend]");x.rtoPend=(x.rtoConfirm==="Not Confirmed"&&pdE)?pdE.value.trim():"";l.px=l.px||{};l.px.rtoPerson=raw("work");
     var remEl=v.querySelector("[data-pdrem]"),remTx=remEl?remEl.value.trim():"";
     if(remTx){l.hist.unshift({ts:stamp(),text:remTx,type:"note"});addRemark(l,remTx);}
     if(pmUser()){ /* PDD Manager: Challan / Other charges stay in his own store; shared lead details, RTO charges and net disbursement are untouched */
@@ -4014,7 +4028,7 @@ function ldSave(l,k,val,q){
   if(k==="rcCharges"){
     if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast("RC Charges must be a valid amount");return false;}
     var drc=ldx(l),orc=(drc.nd||{}).rcCharges;state.ldEdit=null;
-    if(String(orc==null?"":orc)!==val){drc.nd=Object.assign({},drc.nd||{},{rcCharges:val});l.hist.unshift({ts:stamp(),text:"RC Charges updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});toast("Saved");}
+    if(String(orc==null?"":orc)!==val){drc.nd=Object.assign({},drc.nd||{},{rcCharges:val});l.hist.unshift({ts:stamp(),text:"RC Charges updated",type:"system"});toast("Saved");}
     rl();return;
   }
   if(k==="rto"||k==="ch"||k==="oth"){
@@ -4093,7 +4107,11 @@ function ldFollow(l,today,tom){
     (l.fu.length?l.fu.map(function(f,i){var od=!f.done&&f.date<today;return '<div class="fu-row'+(f.done?" done":"")+'"><input type="checkbox" data-fu="'+i+'" aria-label="Mark follow-up done"'+(f.done?" checked":"")+'><span class="t">'+esc(f.text)+'</span>'+(od?'<span class="pill Overdue">Overdue</span>':"")+'<time>'+fmtDate(f.date)+'</time></div>';}).join(""):'<p class="fu-empty">No follow-ups yet. Schedule the next step below.</p>')+
     '<div class="fu-add"><input type="date" id="fuDate" value="'+ymd(tom)+'" aria-label="Follow-up date"><input type="text" id="fuText" placeholder="What needs to happen?" aria-label="Follow-up note"><button class="btn" id="addFu">Schedule</button></div></section>'+
     '<section class="card"><h3 class="card-title">Notes</h3><div class="noteform"><textarea id="noteText" rows="3" placeholder="Add a note about this lead" aria-label="Note"></textarea><button class="btn primary" id="addNote">Add note</button></div>'+
-    (notes.length?'<ol class="timeline">'+notes.map(function(e){return '<li class="note"><p>'+esc(e.text)+'</p><time>'+esc(dmy(e.ts))+'</time></li>';}).join("")+'</ol>':'<p class="fu-empty">No notes yet.</p>')+'</section></div>';
+    (function(){var all=notes.map(function(e){return {ts:e.ts,text:e.text};});
+      if(hierIsAdmin(userById(state.meUser)))(l.chg||[]).forEach(function(c){if(/^(legacyRemarksRecovered|lastStatus|fu|note|remarks?)$/i.test(c.f)||c.b==="(updated)")return;var lab={pddMoved:"Moved to PDD",date:"Entry date",hrMark:"Hold status"}[c.f]||c.f,val=function(v){return v==="true"?"Yes":v||"-";};all.push({ts:c.ts,text:c.by+" changed "+lab+": "+val(c.a)+" \u2192 "+val(c.b)});});
+      all.sort(function(a,b){return String(a.ts)<String(b.ts)?1:String(a.ts)>String(b.ts)?-1:0;});
+      var seen={};all=all.filter(function(e){var k=e.ts+"|"+e.text;return seen[k]?false:(seen[k]=1);});
+      return all.length?'<ol class="timeline">'+all.map(function(e){return '<li class="note"><p>'+esc(e.text)+'</p><time>'+esc(dmy(e.ts))+'</time></li>';}).join("")+'</ol>':'<p class="fu-empty">No notes yet.</p>';})()+'</section></div>';
 }
 
 function fmtSize(b){return b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";}
@@ -4163,7 +4181,7 @@ function renderDisbLead(l){
         sm("RTO Person",esc(rtoPersonOf(l)||"—"))+
         sm("RTO Authority",esc(x.rtoAuth||"—"))+
         sm("RTO Set Received",esc(x.rtoRcvd||"—"))+
-        sm("RC Charges",dsbHas(nd.rcCharges)?esc(money(dsbNum(nd.rcCharges))):"—")+
+        (pmUser()?sm("RC Charges",dsbHas(nd.rcCharges)?esc(money(dsbNum(nd.rcCharges))):"—"):"")+
         sm("Case Type",esc(x.workTodo||"—"))+
         sme("Challan Charges","ch",(x.nd||{}).ch!==undefined?(x.nd||{}).ch:"","num",esc(money(lpNum(lpPddAmount(l,"Challan charges")))))+
         sme("Other Charges","oth",(x.nd||{}).oth!==undefined?(x.nd||{}).oth:"","num",esc(money(lpNum(lpPddAmount(l,"Other charges")))));
@@ -4383,8 +4401,12 @@ function moveNextKeys(l){
 }
 function moveCurKey(l){if(l.cat)return l.cat;if(inPddNow(l))return isApprovedRto(l)?"Close":"pdd";return l.stage;}
 var MOVE_FLOW=["Audience","Login","Disbursed","pdd","Close"];
+function pddMoveLock(){var u=userById(state.meUser);if(!u||hierIsAdmin(u))return false;var r=roleById(u.roleId);return pddOnlyUser(u)||!!(r&&r.name==="PDD Manager");}
+var PDD_LOCK_MSG="PDD Manager can move files to PDD only";
+function pddStatusLock(l,ns){if(!pddMoveLock()||statusStage[ns]===l.stage)return false;toast(PDD_LOCK_MSG);return true;}
 function moveTargets(l){ /* forward: one step at a time (Audience > Login > Disbursement > PDD > Closed); backward: any earlier step */
   var cur=moveCurKey(l),all=moveCats(),keys;
+  if(inPddNow(l))return isApprovedRto(l)?all.filter(function(c){return c.key==="pdd";}):[];
   if(l.cat)return all.filter(function(c){return c.key!==cur&&c.key!=="Close";}); /* custom-category files keep the full list */
   var ix=MOVE_FLOW.indexOf(cur);
   if(cur==="Hold")keys=["Login","Disbursed","Rejected"];
@@ -4394,7 +4416,7 @@ function moveTargets(l){ /* forward: one step at a time (Audience > Login > Disb
     if(ix+1<MOVE_FLOW.length)keys.push(MOVE_FLOW[ix+1]); /* only the next step forward */
     if(ix>=1&&ix<=3)keys.push("Hold","Rejected"); /* Login, Disbursement and PDD can also go to Hold / Reject */
   }
-  return all.filter(function(c){return keys.indexOf(c.key)>-1&&(c.key!=="Close"||(inPddNow(l)&&!isApprovedRto(l)));});
+  return all.filter(function(c){return keys.indexOf(c.key)>-1&&(c.key!=="Close"||(inPddNow(l)&&!isApprovedRto(l)))&&(!pddMoveLock()||c.key==="pdd"||c.key==="Close");});
 }
 function openMoveCat(id){
   var l=id?lead(+id):curLead(); if(!l)return; state.mvId=l.id;
@@ -4416,8 +4438,9 @@ function loginMoveMissing(l,owner){
   return [["Lead Owner",owner||l.owner],["Bank Executive",x.bankExec],["Dealer Name",l.dealer],["Entry Date",l.ts||l.date],["Case booked in",x.caseBooked],["Date of Birth",x.dob],["Vehicle Make",make],["Vehicle",l.vehicle],["Vehicle Number",l.reg]]
     .filter(function(f){var v=String(f[1]==null?"":f[1]).trim();return v===""||v==="\u2014"||v==="-";}).map(function(f){return f[0];});
 }
+function toDisb(ns){return ns==="Disburse"||ns==="Disbursed";} /* mandatory details are asked only for this move */
 function loginLeaveBlocked(l,ns,owner){
-  if(l.cat||l.stage!=="Login"||LOGIN_KEEP.indexOf(ns)>-1||statusStage[ns]==="Login")return false;
+  if(l.cat||l.stage!=="Login"||!toDisb(ns))return false;
   var m=loginMoveMissing(l,owner);if(!m.length)return false;
   toast("Fill the mandatory details first: "+m.join(", "));return true;
 }
@@ -4427,20 +4450,22 @@ function submitMoveCat(){
   var l=lead(state.mvId); if(!l)return; ensure(l);
   var no=document.getElementById("mvOwner"), ck=document.getElementById("mvCat").value, ns=document.getElementById("mvStatus").value;
   var newOwner=no?no.value:"";
+  if(pddMoveLock()&&ck&&ck!=="pdd"&&!(ck==="Close"&&inPddNow(l))){toast(PDD_LOCK_MSG);return;}
   if(!newOwner){toast("Select a lead owner");if(no)no.focus();return;}
   if(!ck){toast("Select a category");document.getElementById("mvCat").focus();return;}
   if(!ns){toast("Select a status");document.getElementById("mvStatus").focus();return;}
   if(l.stage==="Login"&&!l.cat&&LOGIN_KEEP.indexOf(ns)>-1&&(ck==="Disbursed"||ck==="Hold"))ck="Login"; /* stays in Login Business */
-  if(l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&(ck==="pdd"||(ck==="Disbursed"&&(ns==="Disbursed"||ns==="Disbursement Pending")))){var dmiss=dsbMissing(l);if(dmiss.length){toast("Fill the mandatory details first: "+dmiss.join(", "));return;}}
-  if(!l.cat&&l.stage==="Login"&&ck!=="Login"){var lm=loginMoveMissing(l,newOwner);if(lm.length){toast("Fill the mandatory details first: "+lm.join(", "));return;}}
+  if(l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&(ck==="pdd"||(ck==="Disbursed"&&toDisb(ns)))){var dmiss=dsbMissing(l);if(dmiss.length){toast("Fill the mandatory details first: "+dmiss.join(", "));return;}}
+  if(!l.cat&&l.stage==="Login"&&ck==="Disbursed"&&toDisb(ns)){var lm=loginMoveMissing(l,newOwner);if(lm.length){toast("Fill the mandatory details first: "+lm.join(", "));return;}}
   var fromCtx=mandCtxOf(l); /* moving a file forward needs its mandatory details; moving back is always allowed */
-  if(fromCtx&&MAND_ORDER[ck]!==undefined&&MAND_ORDER[ck]>MAND_ORDER[fromCtx]){var mvMiss=mandMissing(l,true);if(mvMiss.length){toast("Fill the mandatory details first: "+mvMiss.join(", "));return;}}
-  if(!l.cat&&l.status!=="Disburse"&&ck==="Disbursed"&&(ns==="Disbursed"||ns==="Disbursement Pending")&&disbGate(l,submitMoveCat))return;
+  if(fromCtx&&(toDisb(ns)||ck==="pdd"||ck==="Close")&&MAND_ORDER[ck]!==undefined&&MAND_ORDER[ck]>MAND_ORDER[fromCtx]){var mvMiss=mandMissing(l,true);if(mvMiss.length){toast("Fill the mandatory details first: "+mvMiss.join(", "));return;}}
+  if(!l.cat&&l.status!=="Disburse"&&ck==="Disbursed"&&toDisb(ns)&&disbGate(l,submitMoveCat))return;
   var priorOwner=l.owner;
   if(priorOwner!==newOwner){l.owner=newOwner;l.hist.unshift({ts:stamp(),text:"Lead owner changed from "+(priorOwner||"Unassigned")+" to "+newOwner,type:"owner"});}
   var c=moveCats().filter(function(x){return x.key===ck;})[0], old=l.status, oldCat=l.cat;
   if(!c){toast(DENY);return;}
   if(c.built)delete l.cat; else l.cat=ck;
+  delete l.hrMark;
   if(ck==="pdd"||ck==="Close"){ /* PDD Status / Closed: lead stays a disbursed file; the chosen option is its PDD status (Closed = File Approved In RTO) */
     if(ck==="Close")ns=PDD_ST[4];
     l.status="Disburse"; l.stage="Disbursed"; l.pddSt=ns; l.pddMoved=true; ns="Disburse";
@@ -4532,6 +4557,7 @@ var ST_ALLOWED={Audience:["Open","Follow Up","Call not picked","Call Invalid","I
  Disbursed:["Disbursement Pending","Advance Disbursement","Disburse"]};
 var ST_LABEL={"Disburse":"Disbursed"};
 function ldStatusList(l){
+  if(isHrFile(l))return HR_OPTS.slice();
   var st=l.cat?null:(l.stage==="Login"||l.stage==="Hold"||l.stage==="Rejected")?["Login","Hold","Rejected"]:[l.stage];
   var fromPdd=(state.listRoute==="leads/pdd"||state.listRoute==="leads/Close")&&!l.cat&&l.stage==="Disbursed";
   var allow=l.cat?null:(l.stage==="Login"||l.stage==="Hold"||l.stage==="Rejected")?ST_ALLOWED.Login:ST_ALLOWED[l.stage];
@@ -4540,7 +4566,7 @@ function ldStatusList(l){
 }
 function ldStatusBlock(l){
   if(state.leadCtx==="Close"&&l.stage==="Disbursed"&&!l.cat)return '<div class="rc-ok" role="status">RC APPROVED IN RTO</div>';
-  var pd=inPddCtx(l), opts=pd?PDD_ST:ldStatusList(l), cur=pd?pddSt(l):l.status;
+  var pd=inPddCtx(l), opts=pd?PDD_ST:ldStatusList(l), cur=pd?pddSt(l):isHrFile(l)?hrCat(l):l.status;
   var ownSel='<div class="field" style="max-width:320px;margin-bottom:12px"><label for="ldOwner">Lead owner</label><select id="ldOwner">'+(function(){var ol=moveOwnerOptions();if(l.owner&&ol.indexOf(l.owner)<0)ol.push(l.owner);return ol.map(function(o){return '<option value="'+esc(o)+'"'+(o===l.owner?' selected':'')+'>'+esc(o)+'</option>';}).join("");})()+'</select></div>';
   var noteH='<div class="st-note field"><label for="ldNote2">Note<span class="req">*</span></label><textarea id="ldNote2" rows="3" required></textarea></div>';
   if(pd){
@@ -4557,22 +4583,25 @@ function submitLeadStatus(rcFlag){
   var pdSel=document.getElementById("pddStage"); if(!r&&!pdSel&&!inPddCtx(l))return;
   var tx=nt.value.trim(), ns=r?r.value:"", old=l.status;
   if(!tx){toast(nt.id==="ldNote2"?"Note is required":"Remarks are required");nt.focus();nt.style.borderColor="#c43d3d";return;}
-  var mmiss=mandMissing(l);if(mmiss.length){toast("Fill the mandatory details first: "+mmiss.join(", "));return;}
+  var mmiss=(inPddCtx(l)||(toDisb(ns)&&ns!==old))?mandMissing(l):[];if(mmiss.length){toast("Fill the mandatory details first: "+mmiss.join(", "));return;}
   if(ns&&ns!==old&&loginLeaveBlocked(l,ns,(document.getElementById("ldOwner")||{}).value))return;
-  if(!l.cat&&(ns==="Disburse"||ns==="Disbursement Pending")&&old!==ns&&!inPddCtx(l)&&disbGate(l,function(){submitLeadStatus(rcFlag);}))return;
+  if(!l.cat&&toDisb(ns)&&old!==ns&&!inPddCtx(l)&&disbGate(l,function(){submitLeadStatus(rcFlag);}))return;
   var ownEl=document.getElementById("ldOwner");
   if(ownEl&&ownEl.value&&ownEl.value!==l.owner){var po0=l.owner;l.owner=ownEl.value;l.hist.unshift({ts:stamp(),text:"Lead owner changed from "+(po0||"Unassigned")+" to "+l.owner,type:"owner"});saveLeads();}
   if(inPddCtx(l)){
     state.pddDraft=null;
     if(rcFlag&&!((l.files||[]).some(function(f){return f.tag==="PDD Hypo Addition";}))){toast("Upload the document first");return;}
     var po=pddSt(l), pt=pddTp(l), tEl=document.getElementById("pddType"), nt2=tEl?tEl.value:pt;
-    ns=rcFlag?PDD_ST[4]:(pdSel?pdSel.value:po);
+    ns=rcFlag||po===PDD_ST[4]?PDD_ST[4]:(pdSel?pdSel.value:po);
     if(nt2!==pt){l.pddType=nt2;l.hist.unshift({ts:stamp(),text:"PDD type changed from "+pt+" to "+nt2,type:"status"});}
     if(ns!==po){l.pddSt=ns;l.hist.unshift({ts:stamp(),text:"PDD stage changed from "+po+" to "+ns,type:"status"});}
     l.hist.unshift({ts:stamp(),text:tx,type:"note"});addRemark(l,tx);saveLeads();
     renderLead();toast(ns===PDD_ST[4]?"RC approved - file moved to Close":((ns!==po||nt2!==pt)?"PDD status updated":"Note added"));return;
   }
+  if(isHrFile(l)&&HR_OPTS.indexOf(ns)>-1){
+    var hc=hrApply(l,ns);l.hist.unshift({ts:stamp(),text:tx,type:"note"});addRemark(l,tx);saveLeads();renderLead();toast(hc?"Status updated":"Note added");return;}
   var movedPdd=false;
+  if(ns!==old&&pddStatusLock(l,ns))return;
   if(ns!==old){
     var _ws=l.stage;l.status=ns;l.stage=statusStage[ns];keepInLogin(l,ns,_ws);
     l.pdd=l.stage==="Disbursed"?(l.pdd==="—"||!l.pdd?"Pending":l.pdd):"—";
@@ -4619,8 +4648,10 @@ document.addEventListener("click",function(e){var t=e.target;if(t&&t.id==="pddUp
 function changeStatus(ns){
   var l=curLead(); if(!l)return; ensure(l);
   var old=l.status; if(ns===old)return;
+  if(isHrFile(l)&&HR_OPTS.indexOf(ns)>-1){if(hrApply(l,ns)){saveLeads();toast("Status updated");}renderLead();return;}
+  if(pddStatusLock(l,ns)){renderLead();return;}
   if(loginLeaveBlocked(l,ns)){renderLead();return;}
-  if(!l.cat&&(ns==="Disburse"||ns==="Disbursement Pending")&&disbGate(l,function(){changeStatus(ns);})){renderLead();return;}
+  if(!l.cat&&toDisb(ns)&&disbGate(l,function(){changeStatus(ns);})){renderLead();return;}
   var _ws=l.stage;l.status=ns; l.stage=statusStage[ns];keepInLogin(l,ns,_ws);
   l.pdd=l.stage==="Disbursed"?(l.pdd==="—"?"Pending":l.pdd):"—";
   l.hist.unshift({ts:stamp(),text:"Status changed from "+old+" to "+ns,type:"status"});
@@ -5020,7 +5051,7 @@ function routeOk(r){
     if(k==="data")return canDo("Major Reports","Data");
     return canMod("Major Reports");
   }
-  if(r==="data/report")return canDo("Major Reports","Leads report");
+  if(r==="data/summary"||r==="data/report")return canDo("Major Reports","Leads report");
   if(r==="data/analysis")return canDo("Major Reports","Analysis");
   if(r==="data/download")return hierIsAdmin(userById(state.meUser))&&canDo("Major Reports","Download data"); /* Admin only */
   if(r==="major/staff")return canDo("Major Reports","Staff details");
@@ -5816,7 +5847,7 @@ function repeatRule(ph){
 function catLeads(c){
   if(!c.built)return leads.filter(function(l){return inTeam(l)&&l.cat===c.key;}).length;
   if(c.key==="data"||c.key==="channel")return teamLeads().length;
-  if(c.key==="pdd")return leads.filter(function(l){return inTeam(l)&&inPddNow(l);}).length;
+  if(c.key==="pdd")return leads.filter(function(l){return inTeam(l)&&inPddNow(l)&&!isApprovedRto(l);}).length;
   var st=pageStages(c.key);return leads.filter(function(l){return inTeam(l)&&!l.cat&&st.indexOf(l.stage)>-1&&!(c.key==="Disbursed"&&inPddNow(l));}).length;
 }
 function renderCategory(){
@@ -6221,7 +6252,8 @@ function cpHoldTotal(l){var h=0;lpPays(l).forEach(function(e){if(lpType(e)==="cu
 function cpRtoTotal(l){return lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges"));}
 /* "net" already has RTO, Challan, Other and the PDD Hold Payment taken off: only hold recorded over and above that is subtracted here */
 function cpHoldExtra(l){return Math.max(0,cpHoldTotal(l)-lpNum((ldx(l).nd||{}).hold));}
-function cpBalanceOf(l,net,paid){return net-cpHoldTotal(l)-cpRtoTotal(l);}
+function cpBankNet(l){var n=dsbNetBase(l);return n===null?cpCalc(l).base:n;} /* same figure as the upper section */
+function cpBalanceOf(l,net,paid){return cpBankNet(l)-lpNum(paid)-cpHoldTotal(l)-cpRtoTotal(l);}
 function cpFlag(r){var a=cpFileAmts(r);if(a.bk<=0&&a.paid>0)return "adv";if(a.bk>0&&a.paid<=0)return "fdp";return "";} /* nothing received from bank = advance payment pending; bank received but nothing paid to client = full disbursement pending */
 function cpFlagLabel(k){return k==="adv"?"Advance payment pending":k==="fdp"?"Full disbursement pending":"";}
 function cpPtypeOk(r,t){if(!t)return true;if(t==="rto")return r.ch>0;if(t==="hold")return lpNum(r.hold)>0;if(r.net===null)return false;if(t==="full")return r.paid>0&&r.bal<=0;if(t==="partial")return r.paid>0&&r.bal>0;return true;}
@@ -6242,7 +6274,7 @@ function lpCustRows(includePaid,ignoreStatus){
     var stPick=Object.keys(f.stSel||{}).filter(function(k){return f.stSel[k];});
     if(!ignoreStatus&&stPick.length&&stPick.indexOf(String(l.status||""))<0)return;
     if(!includePaid&&ps==="Paid")return;
-    var _row={l:l,pdd:pdd,net:net,netD:net===null?null:net+r+c+o+lpNum(nd0.hold),bankDiff:net===null?null:lpNum(l.amount)-(net+r+c+o+lpNum(nd0.hold)),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps};
+    var _row={l:l,pdd:pdd,net:net,netD:net===null?null:cpBankNet(l),bankDiff:net===null?null:cpFileAmts({l:l}).bk-cpBankNet(l),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps};
     if(!ignoreStatus&&!cpPtypeOk(_row,f.ptype))return;
     out.push(_row);
   });
@@ -6257,7 +6289,7 @@ function cpFileAmts(r){
   var p=cp.length?sum(cp.filter(cpIsPay)):lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);
   var b=Array.isArray(x.bankReceipts)?sum(x.bankReceipts):lpNum(x.bank&&x.bank.amt);
   if(!b)b=sum(cp.filter(function(e){return e&&e.type==="From bank";}));
-  return {bk:b,net:n===null?0:n,hasNet:n!==null,diff:n===null?0:b-n,paid:p,bal:n===null?0:cpBalanceOf(r.l,n,p)};
+  return {bk:b,net:n===null?0:n,hasNet:n!==null,diff:n===null?0:b-cpBankNet(r.l),paid:p,bal:n===null?0:cpBalanceOf(r.l,n,p)};
 }
 function cpSigned(v){return (v>0?"+":v<0?"\u2212":"")+money(Math.abs(v));}
 function cpGroupKey(l,group){return group==="owner"?(l.owner||"Unassigned"):group==="dealer"?(l.dealer||"Unassigned"):group==="lender"?(l.lender||"Unassigned"):(ldx(l).caseBooked||"Not set");}
@@ -6354,6 +6386,8 @@ function cpSubModal(key){
   m.querySelectorAll("[data-cpboxopen]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-cpboxopen");closeAll();if(typeof openLeadPay==="function")openLeadPay(id);else{var c=state.lp.cf;c.q=(lead(id)||{}).name||"";renderPayments();}};});
 }
 function cpBoxModal(key){
+  if(key==="total-pending")return cpDsbModal();
+  if(key==="total")return cpSubModal("netbank");
   if(key.indexOf("adv-")===0||key==="fdp-recv"||key==="netbank")return cpSubModal(key);
   var all=lpCustRows(true,true),title,list,balMode=false,holdMode=false,th=0;
   function bl(r,a){return a.hasNet?(key==="balance"?a.bal:Math.max(0,a.net-a.paid)):0;} /* Customer pending balance excludes hold; hold is shown as its own pending category. */
@@ -6371,10 +6405,38 @@ function cpBoxModal(key){
     return '<tr><td>'+esc(String(lpEntry(l)).split('<br>')[0].replace(/<[^>]*>/g,''))+'</td><td><button type="button" class="name-link" data-cpboxopen="'+l.id+'">'+esc(l.name)+'</button></td><td>'+esc(l.vehicle||"\u2014")+'</td><td>'+esc(l.reg||"\u2014")+'</td><td>'+esc(l.lender||"\u2014")+'</td><td>'+esc(l.dealer||"\u2014")+'</td><td>'+esc(money(lpNum(l.amount)))+'</td><td>'+esc(money(lpNum(r.hold)))+'</td><td>'+esc(money(lpNum(r.ch)))+'</td><td>'+(a.hasNet?esc(money(a.net)):"\u2014")+'</td><td>'+esc(money(a.paid))+'</td><td><b>'+(a.hasNet?esc(money(bl(r,a))):"\u2014")+'</b></td><td>'+(cpFlag(r)?'<span class="pill '+(cpFlag(r)==="adv"?"advp":"fdp")+'">'+cpFlagLabel(cpFlag(r))+'</span>':esc(l.status||"\u2014"))+'</td></tr>';}).join("");
   var summaryText=key==="total-pending"?esc(money(tb+th+trto))+' total pending':key==="customer-pending"?esc(money(tb))+' pending to customers':key==="hold"?esc(money(th))+' on hold':key==="rto"?esc(money(trto))+' RTO payments':key==="advance"?esc(money(tp))+' paid to customers (bank amount not received yet)':key==="pending"?esc(money(trc))+' received from bank (nothing paid to customers yet)':key==="total"||key==="tobepaid"?esc(money(list.reduce(function(t,r){var a=cpFileAmts(r);return t+(a.hasNet?a.net:0)+(key==="tobepaid"?lpNum(r.hold):0);},0)))+(key==="tobepaid"?' net to be paid (net disb to client + hold)':' net payable to customers'):esc(money(tl))+' loan amount';
   var h='<div class="page-head"><div><h2>'+esc(title)+'</h2><span>'+list.length+' file'+(list.length===1?'':'s')+' · '+summaryText+' · '+esc(money(tp))+' paid · '+esc(money(tb))+' customer balance</span></div><button class="icon-btn" data-close aria-label="Close">✕</button></div>'+
-   (list.length?'<div class="tscroll"><table class="pm-tbl" style="min-width:1200px"><thead><tr><th>Date</th><th>Client name</th><th>Vehicle model</th><th>Vehicle number</th><th>Lender</th><th>Dealer</th><th>Loan amount</th><th>Hold</th><th>RTO payment</th><th>Net after PDD</th><th>Paid</th><th>Balance to customer</th><th>Status</th></tr></thead><tbody>'+body.map(function(row){return row;}).join('')+'</tbody><tfoot><tr><th colspan="6">Total ('+list.length+' files)</th><th>'+esc(money(tl))+'</th><th>'+esc(money(th))+'</th><th>'+esc(money(trto))+'</th><th></th><th>'+esc(money(tp))+'</th><th>'+esc(money(tb))+'</th><th></th></tr></tfoot></table></div>':'<p class="note">No files in this category.</p>')+
+   (list.length?'<div class="tscroll"><table class="pm-tbl" style="min-width:1200px"><thead><tr><th>Date</th><th>Client name</th><th>Vehicle model</th><th>Vehicle number</th><th>Lender</th><th>Dealer</th><th>Loan amount</th><th>Hold</th><th>RTO payment</th><th>Net after PDD</th><th>Paid</th><th>Balance to customer</th><th>Status</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="6">Total ('+list.length+' files)</th><th>'+esc(money(tl))+'</th><th>'+esc(money(th))+'</th><th>'+esc(money(trto))+'</th><th></th><th>'+esc(money(tp))+'</th><th>'+esc(money(tb))+'</th><th></th></tr></tfoot></table></div>':'<p class="note">No files in this category.</p>')+
    '<div class="actions"><button class="btn primary" data-close>Close</button></div>';
   var m=openPayModal(h);m.classList.add("wide");
   m.querySelectorAll("[data-cpboxopen]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-cpboxopen");closeAll();if(typeof openLeadPay==="function")openLeadPay(id);else{var c=state.lp.cf;c.q=(lead(id)||{}).name||"";renderPayments();}};});
+}
+// IMPORTANT: this listener must stay inside the main CRM closure.
+// cpBoxModal and its helpers are private to this closure, not window globals.
+document.addEventListener("click",function(ev){
+  var target=ev.target;
+  var card=target&&target.closest?target.closest("[data-cpbox]"):null;
+  if(!card)return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  var key=card.getAttribute("data-cpbox")||"";
+  try{
+    cpBoxModal(key);
+  }catch(err){
+    console.error("Customer payment summary popup failed:",err);
+    if(typeof toast==="function")toast("Unable to open payment details: "+(err&&err.message?err.message:"Unknown error"));
+  }
+},true);
+/* Total Pending Payments = Advance Disbursement amount + Disburse amount, taken from the Disbursement Business menu
+   (loan amount; same files and date range as that menu; files moved to PDD are not in it). */
+function cpDsbFiles(){
+  var r=getRange("Disbursed");
+  return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse");});
+}
+function cpDsbModal(){
+  var list=cpDsbFiles(),sts=["Advance Disbursement","Disburse"];
+  var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st;});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
+  var body=list.map(function(l){return '<tr><td>'+esc(l.name||"")+'</td><td>'+esc(l.reg||"\u2014")+'</td><td>'+esc(l.lender||"\u2014")+'</td><td>'+esc(l.dealer||"\u2014")+'</td><td>'+esc(l.status)+'</td><td>'+esc(money(lpNum(l.amount)))+'</td></tr>';}).join("");
+  var m=openPayModal('<h2>Total pending payments</h2><p>'+esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b></p><div class="tscroll"><table class="pm-tbl"><thead><tr><th>Client</th><th>Vehicle number</th><th>Lender</th><th>Dealer</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="actions"><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
 }
 function cpSubPanels(adv,pend,all){
   all=all||adv;
@@ -6382,7 +6444,7 @@ function cpSubPanels(adv,pend,all){
   var customerPending=sum(all,function(r){var a=cpFileAmts(r);return a.hasNet?Math.max(0,a.net-a.paid):0;});
   var holdPending=sum(all,function(r){return lpNum(r.hold);});
   var rtoPending=sum(all,function(r){return lpNum(r.ch);});
-  var totalPending=customerPending+holdPending+rtoPending;
+  var dsbFiles=cpDsbFiles(),totalPending=sumAmt(dsbFiles);
   var received=sum(all,function(r){return cpFileAmts(r).bk;});
   var paid=sum(all,function(r){return cpFileAmts(r).paid;});
   var netClient=sum(all,function(r){var a=cpFileAmts(r);return a.hasNet?a.net:0;});
@@ -6397,12 +6459,12 @@ function cpSubPanels(adv,pend,all){
   var aFdp=sum(pend,function(r){return cpFileAmts(r).bk;});
   var cf=state.lp.cf||(state.lp.cf={}),showAll=!!cf.showAllSummary;
   function card(key,label,amt,n,cls,style){
-    return '<button type="button" class="sum-card'+(cls?' '+cls:'')+'" data-cpbox="'+key+'" title="Click to view details"'+(style?' style="'+style+'"':'')+'><span class="sum-label">'+label+'</span><b>'+money(amt)+'</b><span class="sum-files">'+n+' file'+(n===1?'':'s')+'</span></button>';
+    return '<button type="button" class="sum-card'+(cls?' '+cls:'')+'" data-cpbox="'+key+'" title="Click to view details"'+(style?' style="'+style+'"':'')+'><span class="sum-label">'+label+'</span><b'+(key==='balance'&&amt?' class="'+(amt<0?'bal-neg':'bal-pos')+'"':'')+'>'+money(amt)+'</b><span class="sum-files">'+n+' file'+(n===1?'':'s')+'</span></button>';
   }
   var html='<section class="nd-card cp-pending-summary" aria-label="Customer payment summary boxes">'+
     '<div class="cp-pending-head"><span>Customer payment summary</span><div class="cp-summary-actions"><button type="button" class="btn cp-summary-show" data-cpshowall aria-pressed="'+showAll+'">Show</button><button type="button" class="btn cp-summary-hide" data-cphideall aria-pressed="'+(!showAll)+'">Hide</button></div></div>'+
     '<div class="cp-pending-content"><div class="sumbar cp-dark" style="margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">'+
-    card('total-pending','Total Pending Payments',totalPending,all.filter(function(r){var a=cpFileAmts(r);return (a.hasNet&&a.net-a.paid>0)||lpNum(r.hold)>0||lpNum(r.ch)>0;}).length,'bal')+
+    card('total-pending','Total Pending Payments',totalPending,dsbFiles.length,'bal')+
     card('customer-pending','Pending Payments to Customer',customerPending,nCustomer,'')+
     card('hold','Hold Payments',holdPending,nHold,'hld')+
     card('rto','RTO Payment (RTO + Challan + Other)',rtoPending,nRto,'rtp')+
@@ -6411,9 +6473,8 @@ function cpSubPanels(adv,pend,all){
       card('adv-paid','Total paid amount',paid,nPaid,'')+
       card('advance','Advance payment pending',aAdv,adv.length,'adv')+
       card('pending','Full disbursement pending',aFdp,pend.length,'fdp')+
-      card('netbank','Net disb from bank',netBank,all.length,'')+
-      card('total','Net disb to client',netClient,all.length,'')+
-      card('netbank','Net disb from bank',netBank,all.length,'','grid-column:span 2')+
+      card('total','Net disbursement from bank',netBank,all.length,'')+
+      
       card('adv-netrec','Net receivable',netBank-received,all.filter(function(r){var v=dsbNetBase(r.l);return (v!==null&&isFinite(v)?v:0)-cpFileAmts(r).bk!==0;}).length,'','grid-column:span 2')+
       card('tobepaid','Net disbursement to be paid',netToPay,all.length,'','grid-column:span 2')+
       card('balance','Balance to pay',balanceToPay,all.length,'bal','grid-column:span 2')
@@ -6429,11 +6490,18 @@ function cpKpiHtml(rows){
     var p=cp.length?sum(cp.filter(cpIsPay)):lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);
     var b=Array.isArray(x.bankReceipts)?sum(x.bankReceipts):lpNum(x.bank&&x.bank.amt);
     if(!b)b=sum(cp.filter(function(e){return e&&e.type==="From bank";}));
-    bk+=b;paid+=p;if(n!==null){net+=n;diff+=b-n;bal+=cpBalanceOf(r.l,n,p);}
+    bk+=b;paid+=p;if(n!==null){net+=cpBankNet(r.l);diff+=b-cpBankNet(r.l);bal+=cpBalanceOf(r.l,n,p);}
   });
-  function k(t,l,c){return '<div class="kpi'+(c||'')+'"><b'+(l==="Difference"&&diff<0?' class="neg"':'')+'>'+t+'</b><span>'+l+'</span></div>';}
-  return '<div class="pv-kpis cp-all-kpis" style="margin:10px 0">'+k(esc(money(bk)),"Net received from bank")+k(esc(money(net)),"Net disbursement to client")+k((diff>0?"+":diff<0?"\u2212":"")+esc(money(Math.abs(diff))),"Difference")+k(esc(money(paid)),"Paid to customer")+k(esc(money(bal)),"Balance to pay"," kpi-bal")+'</div>';
+  function k(t,l,c){return '<div class="kpi'+(c||'')+'"><b'+((l==="Difference"&&diff<0)||(l==="Balance to pay"&&bal<0)?' class="neg"':'')+'>'+t+'</b><span>'+l+'</span></div>';}
+  return '<div class="pv-kpis cp-all-kpis" style="margin:10px 0;cursor:pointer" title="Click a box to view details">'+k(esc(money(bk)),"Net received from bank")+k(esc(money(net)),"Net disbursement from bank")+k((diff>0?"+":diff<0?"\u2212":"")+esc(money(Math.abs(diff))),"Difference")+k(esc(money(paid)),"Paid to customer")+k(esc(money(bal)),"Balance to pay"," kpi-bal")+'</div>';
 }
+document.addEventListener("click",function(ev){
+  var k=ev.target&&ev.target.closest?ev.target.closest(".cp-all-kpis .kpi"):null;if(!k)return;
+  var i=[].indexOf.call(k.parentNode.children,k),key=["adv-recv","netbank","","adv-paid","balance"][i];
+  if(key){cpBoxModal(key);return;}
+  var body=lpCustRows(true,true).map(function(r){var a=cpFileAmts(r);return a.hasNet&&a.diff?'<tr><td>'+esc(r.l.name||"")+'</td><td>'+esc(money(a.bk))+'</td><td>'+esc(money(cpBankNet(r.l)))+'</td><td>'+(a.diff<0?"−":"")+esc(money(Math.abs(a.diff)))+'</td></tr>':"";}).join("");
+  var m=openPayModal('<h2>Difference</h2><div class="tscroll"><table class="pm-tbl"><thead><tr><th>Client</th><th>Received from bank</th><th>Net disbursement from bank</th><th>Difference</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="actions"><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
+});
 function cpFileCols(r){var a=cpFileAmts(r),fl=cpFlag(r),loan=lpNum(r.l.amount);return {adv:fl==="adv"?a.paid:0,fdp:fl==="fdp"?a.bk:0,hold:lpNum(r.hold),bal:(a.hasNet&&a.bal>0)?a.bal:0};}
 function cpMenuClose(){var o=document.getElementById("cpNameMenu");if(o)o.remove();}
 function cpNameMenu(btn,id){
@@ -6486,7 +6554,7 @@ function lpDuesHtml(){
   var fileRows=rows;
   var tbl=fileRows.length?'<div class="tscroll"><table class="pm-tbl cp-lead-table" style="min-width:2200px"><thead><tr>'+cols.map(function(c){return '<th data-cpcol="'+c[0]+'"'+(f.cols[c[0]]?'':' style="display:none"')+'>'+esc(c[1])+'</th>';}).join('')+'<th>Action</th></tr></thead><tbody>'+fileRows.slice(0,500).map(function(r,ri){var l=r.l;var vals={};
     cpLeadCols.forEach(function(c){var k=c[0],v="";try{v=k==='name'?'<button class="name-link" data-cpsum="'+l.id+'" title="Show received and paid amounts">'+esc(l.name)+'</button>':k==='sno'?String(ri+1):cell(l,k,ri);}catch(e){v="";}vals[k]=(v===""||v==null)?'\u2014':v;});
-    var fa0=cpFileAmts(r);vals.recv=m(fa0.bk);vals.custpaid=m(fa0.paid);vals.bank=r.netD===null?'\u2014':m(r.netD);vals.diff=r.bankDiff===null?'\u2014':m(r.bankDiff);vals.charges=m(r.ch);vals.net=r.net===null?'\u2014':m(r.net);vals.paid=m(r.paid);vals.hold=m(lpNum(r.hold));vals.balance=r.bal===null?'\u2014':m(r.bal);
+    var fa0=cpFileAmts(r);vals.recv=m(fa0.bk);vals.custpaid=m(fa0.paid);vals.bank=r.netD===null?'\u2014':m(r.netD);vals.diff=r.bankDiff===null?'\u2014':m(r.bankDiff);vals.charges=m(r.ch);vals.net=r.net===null?'\u2014':m(r.net);vals.paid=m(r.paid);vals.hold=m(lpNum(r.hold));vals.balance=r.bal===null?'\u2014':'<span class="'+(r.bal<0?'bal-neg':r.bal>0?'bal-pos':'')+'">'+m(r.bal)+'</span>';
     vals.pstatus=(cpFlag(r)?'<span class="pill '+(cpFlag(r)==='adv'?'advp':'fdp')+'">'+cpFlagLabel(cpFlag(r))+'</span>':'<span class="pill '+(r.ps==='Paid'?'Disbursed':r.ps==='Pending'?'Pending':'Login')+'">'+r.ps+'</span>');
     return '<tr>'+cols.map(function(c){return '<td data-cpcol="'+c[0]+'"'+(f.cols[c[0]]?'':' style="display:none"')+'>'+vals[c[0]]+'</td>';}).join('')+'<td><div class="act"><button class="icon-btn" data-cpay="'+l.id+'" title="View customer payment" aria-label="View customer payment">'+ic('eye')+'</button><button class="icon-btn" data-ledit2="'+l.id+'" title="Edit lead" aria-label="Edit lead">'+ic('pencil')+'</button><button class="icon-btn" data-lmove="'+l.id+'" title="Move lead" aria-label="Move lead">'+ldi('swap')+'</button><button class="icon-btn" data-del="'+l.id+'" title="Delete lead" aria-label="Delete lead">'+ic('trash')+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'+(fileRows.length>500?'<p class="note">Showing first 500 matching files.</p>':''):'<p class="note">No advance or full disbursement pending files. Choose All months or clear filters.</p>';
   return '<section class="nd-card" aria-label="Customer leads">'+cards+filt+'</section>'+rep+'<section class="nd-card" aria-label="Customer leads"><h3 class="nd-h">Customer payment files</h3>'+tbl+'<div class="foot"><span class="tc">Total count: '+fileRows.length+'</span></div></section>';
@@ -6495,7 +6563,7 @@ function cpDateIso(v){var s=String(v||"").trim(),m=s.match(/^(\d{2})-(\d{2})-(\d
 function openCustPay(id,host){
   var l=lead(id);if(!l)return;ensure(l);
   var rows=lpCustRows().filter(function(r){return r.l.id===id;})[0]||{net:lpNet(l),netD:null,ch:0};
-  var net=lpNet(l),ch=rows.ch||0,netD=net===null?null:net+ch,x=ldx(l),savedCp=Array.isArray(x.cpay)?x.cpay.slice():[],cur=[];
+  var net=lpNet(l),ch=rows.ch||0,netD=net===null?null:cpBankNet(l),x=ldx(l),savedCp=Array.isArray(x.cpay)?x.cpay.slice():[],cur=[];
   if(!savedCp.length){var nd=x.nd||{};savedCp=[nd.p1,nd.p2,nd.p3].map(function(v){return lpNum(v)>0?{type:"Partial payment",amt:lpNum(v),date:"",note:""}:null;}).filter(Boolean);}
   var bank=x.bank&&typeof x.bank==="object"?x.bank:{amt:"",date:"",note:""},bankReceipts=Array.isArray(x.bankReceipts)?x.bankReceipts.slice(): (lpNum(bank.amt)>0?[{amt:lpNum(bank.amt),date:bank.date||"",note:bank.note||""}]:[]);
   var bankEditIx=null;var mig=0;savedCp=savedCp.filter(function(e){if(e&&e.type==="From bank"){mig+=lpNum(e.amt);return false;}return !!e;});
@@ -6507,12 +6575,12 @@ function openCustPay(id,host){
   var pddCharges=lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges"));
   var holdAmt=(rows&&rows.hold!==undefined)?lpNum(rows.hold):lpNum((x.nd||{}).hold)+cpHoldEntries(l);
   var h=(host?'<div class="pv-head"><h3 class="nd-h">Received Details</h3></div>':'<h2>Payments: '+esc(l.name)+'</h2><p class="dlnote">'+sub+'</p>')+
-   '<div class="pv-kpis"><div class="kpi"><b id="cpBankReceived">'+mm(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0))+'</b><span>Net received from bank</span></div><div class="kpi"><b id="cpNetClient">'+mm(net)+'</b><span>Net disbursement to client</span></div><div class="kpi"><b id="cpDifference"'+(net!==null&&bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net<0?' class="neg"':'')+'>'+(net===null?'—':(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net>0?'+':bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net<0?'−':'')+mm(Math.abs(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-net)))+'</b><span>Difference</span></div><div class="kpi"><b id="cpPaid">—</b><span>Paid to customer</span></div><div class="kpi"><b id="cpHold">'+mm(holdAmt)+'</b><span>Hold payments</span></div><div class="kpi"><b>'+mm(pddCharges)+'</b><span>RTO charges</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div></div>';
+   '<div class="pv-kpis"><div class="kpi"><b id="cpBankReceived">'+mm(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0))+'</b><span>Net received from bank</span></div><div class="kpi"><b id="cpNetClient">'+mm(netD)+'</b><span>Net disbursement from bank</span></div><div class="kpi"><b id="cpDifference"'+(net!==null&&bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD<0?' class="neg"':'')+'>'+(net===null?'—':(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD>0?'+':bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD<0?'−':'')+mm(Math.abs(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD)))+'</b><span>Difference</span></div><div class="kpi"><b id="cpPaid">—</b><span>Paid to customer</span></div><div class="kpi"><b id="cpHold">'+mm(holdAmt)+'</b><span>Hold payments</span></div><div class="kpi"><b>'+mm(pddCharges)+'</b><span>RTO charges</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div></div>';
   h+='<section class="cp-pd cp-pd-wide" aria-label="Payment details" style="margin-bottom:16px"><div class="cp-statement-heading"><h4 class="pv-bh"><span class="pv-step">1</span>Payment details</h4><button type="button" class="btn primary" id="cpAddToggle" aria-expanded="false">+ Add payment</button></div><div id="cpPayDetails"></div></section>';
   h+='<div id="cpEntry" class="cp-modal" data-closed data-mode="bank"><div class="cp-dlg" role="dialog" aria-modal="true" aria-label="Add payment"><div class="cp-dlg-head"><h4>Add payment</h4><button type="button" class="cp-dlg-x" id="cpDlgClose" aria-label="Close">&times;</button></div><div class="cp-dlg-tabs" role="tablist"><button type="button" role="tab" data-cpmode="bank" class="on">Received from bank</button><button type="button" role="tab" data-cpmode="cust">Payments to customers</button></div><div class="pv-block pv-bank" aria-label="Received from bank"><h4 class="pv-bh"><span class="pv-step">A</span>Received from bank <small class="pv-tag">Optional</small><span class="pv-head-actions"><select id="cpBankType" class="btn" aria-label="Received from bank type"><option value="Partial payment">Partial payment</option><option value="Full payment">Full payment</option></select><button type="button" class="cp-del" id="cpBankDel" title="Delete receipt">'+ic("trash")+'</button></span></h4><div class="pv-fields pv-f1">'+
    '<div class="nd-f"><label for="cpBank">Amount</label><div class="nd-in"><span aria-hidden="true">₹</span><input id="cpBank" type="number" min="0" step="any" inputmode="decimal" value=""></div></div>'+
    '<div class="nd-f"><label for="cpBankD">Date received</label><div class="cp-date-wrap"><input id="cpBankD" type="text" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy" value="'+fmtDate(ymd(TODAY))+'"><button type="button" class="cp-cal-btn" data-cal-for="cpBankPicker" aria-label="Choose bank receipt date" title="Choose date">&#128197;</button><input id="cpBankPicker" class="cp-native-date" type="date" tabindex="-1" aria-hidden="true"></div></div>'+
-   '<div class="nd-f"><label for="cpBankA">In A/C</label><input id="cpBankA" type="text" list="cpAccList" placeholder="Bank account"></div><div class="nd-f"><label for="cpBankN">Notes</label><input id="cpBankN" type="text" value="" placeholder="Notes"></div></div>'+'<div class="pv-box-save"><button type="button" class="btn primary" id="cpBankSave">Save</button></div></div>';
+   '<div class="nd-f"><label for="cpBankA">In A/C</label><input id="cpBankA" type="text" list="cpAccList" placeholder="Bank account"></div><div class="nd-f"><label for="cpBankN">Notes</label><input id="cpBankN" type="text" value="" placeholder="Notes"></div></div>'+'<div class="pv-box-save"><button type="button" class="btn primary" id="cpBankSave">Save</button></div>'+'<div class="cp-saved"><h5>Saved receipts</h5>'+(bankReceipts.length?'<table class="pm-tbl"><thead><tr><th>Date</th><th>In A/C</th><th>Notes</th><th>Amount</th></tr></thead><tbody>'+bankReceipts.map(function(e){return '<tr><td>'+(e.date?esc(fmtDate(e.date)):"—")+'</td><td>'+esc(e.acc||"—")+'</td><td>'+esc(e.note||"—")+'</td><td>'+esc(money(lpNum(e.amt)))+'</td></tr>';}).join("")+'</tbody></table>':'<p class="note">No receipts saved yet.</p>')+'</div></div>';
   function cpRowHtml(i,e){e=e||{};var ty=(CP_TYPES.indexOf(e.type)>-1?e.type:"Partial payment");
     return '<div class="cp-row cp-card" data-cprow="'+i+'">'+
      '<select data-cpt hidden aria-label="Payment '+(i+1)+' type">'+CP_TYPES.map(function(t){return '<option'+(t===ty?" selected":"")+(t==="Full payment"&&net===null?" disabled":"")+'>'+t+'</option>';}).join("")+'</select>'+
@@ -6529,6 +6597,29 @@ function openCustPay(id,host){
    '<div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'</div>';
   if(host){host.innerHTML=h;var kt=document.getElementById("payKpiTop"),kb=host.querySelector(".pv-kpis");if(kt&&kb)kt.appendChild(kb);}
   var m=host||openPayModal(h);if(!host)m.classList.add("wide");
+  (function(){
+    var box=document.querySelector("#payKpiTop .pv-kpis")||m.querySelector(".pv-kpis");if(!box)return;
+    var panel=document.createElement("div");panel.className="nd-card";panel.hidden=true;panel.style.cssText="margin:8px 0;padding:12px";box.parentNode.insertBefore(panel,box.nextSibling);
+    var open=-1;
+    function line(k,v){return '<div style="display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';}
+    function entries(list){var t=list.filter(function(e){return e&&lpNum(e.amt)>0;}).map(function(e){return line([e.date?fmtDate(e.date):"No date",e.type,e.note,e.acc].filter(Boolean).join(" · "),money(lpNum(e.amt)));}).join("");return t||'<p class="note">No entries saved yet.</p>';}
+    function detail(i){
+      var got=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0),paid=savedCp.filter(cpIsPay),loan=lpNum(l.amount),nb=cpBankNet(l);
+      if(i===0)return entries(bankReceipts);
+      if(i===1)return line("Loan amount",money(loan))+line("Less processing fees and other bank deductions",money(loan-nb))+line("Net disbursement from bank",money(nb));
+      if(i===2)return net===null?'<p class="note">Not available yet.</p>':line("Net received from bank",money(got))+line("Less net disbursement from bank",money(netD))+line("Difference",(got<netD?"−":"")+money(Math.abs(got-netD)));
+      if(i===3)return entries(paid);
+      if(i===4)return line("Hold payments",money(holdAmt));
+      if(i===5)return ["RTO charges","Challan charges","Other charges"].map(function(c){return line(c,money(lpNum(lpPddAmount(l,c))));}).join("");
+      var tp=paid.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);
+      return line("Net disbursement from bank",money(nb))+line("Less paid to customer",money(tp))+line("Less hold payments",money(cpHoldTotal(l)))+line("Less RTO charges",money(cpRtoTotal(l)))+line("Balance to pay",money(cpBalanceOf(l,net,tp)));
+    }
+    [].slice.call(box.querySelectorAll(".kpi")).forEach(function(k,i){
+      k.style.cursor="pointer";k.tabIndex=0;k.setAttribute("role","button");k.title="Click to view details";
+      k.onclick=function(){if(open===i){open=-1;panel.hidden=true;return;}open=i;panel.innerHTML='<h4 style="margin:0 0 6px">'+esc(k.querySelector("span").textContent)+'</h4>'+detail(i);panel.hidden=false;};
+      k.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();k.click();}};
+    });
+  })();
   function q(sel,r){return r.querySelector(sel);}
   function trs(){return [].slice.call(m.querySelectorAll(".cp-row[data-cprow]"));}
   function wireCalendar(scope){
@@ -6549,15 +6640,15 @@ function openCustPay(id,host){
     rs.forEach(function(r){var ei=r.getAttribute("data-edit-saved");if(ei!==null)editingSaved[+ei]=true;if(q("[data-cpt]",r).value==="Full payment"&&net!==null)full=r;});
     other=savedCp.reduce(function(a,e,k){return a+(editingSaved[k]||!cpIsPay(e)?0:lpNum(e&&e.amt));},0);
     rs.forEach(function(r){var a=q("[data-cpa]",r);a.readOnly=(r===full);if(r!==full&&cpIsPayType(q("[data-cpt]",r).value))other+=lpNum(a.value);});
-    if(full){var fa=q("[data-cpa]",full);var bankNow=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)+lpNum(m.querySelector("#cpBank").value);var v=Math.max(0,(net!==null?net-cpHoldExtra(l)-cpRtoTotal(l):bankNow-pddCharges)-other);fa.value=v>0?String(Math.round(v*100)/100):"0";}
+    if(full){var fa=q("[data-cpa]",full);var bankNow=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);var v=Math.max(0,(net!==null?net-cpHoldExtra(l)-cpRtoTotal(l):bankNow-pddCharges)-other);fa.value=v>0?String(Math.round(v*100)/100):"0";}
     var tot=savedCp.reduce(function(a,e,k){return a+(editingSaved[k]||!cpIsPay(e)?0:lpNum(e&&e.amt));},0);rs.forEach(function(r){var a=lpNum(q("[data-cpa]",r).value);if(cpIsPayType(q("[data-cpt]",r).value))tot+=a;sub[q("[data-cpt]",r).value]+=a;
       var tv=q("[data-cpt]",r).value;if(r===rs[0]){var cpS=m.querySelector("#cpCustType");if(cpS&&cpS.value!==tv)cpS.value=tv;}r.querySelectorAll("[data-cptpill]").forEach(function(pb){var on=pb.getAttribute("data-cptpill")===tv;pb.classList.toggle("on",on);pb.setAttribute("aria-checked",on?"true":"false");});
       var tt=r.querySelector(".cpc-title");if(tt)tt.textContent="Payment "+(parseInt(r.getAttribute("data-cprow"),10)+1);});
     var cpPaidEl=document.getElementById("cpPaid");if(cpPaidEl)cpPaidEl.textContent=money(tot);
-    var netClientEl=m.querySelector("#cpNetClient");if(netClientEl)netClientEl.textContent=net===null?"—":money(net);
-    var bk=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)+lpNum(m.querySelector("#cpBank").value);
+    var netClientEl=m.querySelector("#cpNetClient");if(netClientEl)netClientEl.textContent=net===null?"—":money(cpBankNet(l));
+    var bk=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);
     var bankEl=document.getElementById("cpBankReceived");if(bankEl)bankEl.textContent=money(bk);
-    var diffNow=net===null?null:bk-net,diffEl=m.querySelector("#cpDifference");if(diffEl){diffEl.textContent=diffNow===null?"—":(diffNow>0?"+":diffNow<0?"−":"")+money(Math.abs(diffNow));diffEl.classList.toggle("neg",diffNow!==null&&diffNow<0);}
+    var diffNow=netD===null?null:bk-netD,diffEl=m.querySelector("#cpDifference");if(diffEl){diffEl.textContent=diffNow===null?"—":(diffNow>0?"+":diffNow<0?"−":"")+money(Math.abs(diffNow));diffEl.classList.toggle("neg",diffNow!==null&&diffNow<0);}
     var balNow=net===null?null:cpBalanceOf(l,net,tot),b=document.getElementById("cpBal");if(b){b.textContent=balNow===null?"—":money(balNow);b.classList.toggle("neg",balNow!==null&&balNow<0);}
     var pend=netD===null?null:netD-bk;
     var pe=document.getElementById("cpPend"),pl=document.getElementById("cpPendL");if(pe){pe.textContent=cpPendVal(pend);pe.classList.toggle("neg",pend!==null&&pend<0);}if(pl)pl.textContent=cpPendLabel(pend);
@@ -6567,12 +6658,17 @@ function openCustPay(id,host){
       /* Account Statement credit is sourced from the Net Disbursement to Client field,
          not the separate receipts from bank. It is an automatic, non-editable entry. */
       
-      if(!ptf())bankReceipts.forEach(function(e,k){if(e&&lpNum(e.amt)>0)entries.push({kind:"bank",ix:k,date:e.date||"",note:e.note||"",amount:lpNum(e.amt),label:"Received from bank"});});
-      savedCp.forEach(function(e,k){if(editingSaved[k]||!e||lpNum(e.amt)<=0||!cpIsPay(e)||(ptf()&&e.type!==ptf()))return;entries.push({kind:"customer",ix:k,date:e.date||"",note:e.note||"",amount:lpNum(e.amt),label:e.note||""});});
+      /* Bank receipts are tracked in the received-from-bank panel, not as account-statement movements. */
+      savedCp.forEach(function(e,k){if(editingSaved[k]||!e||lpNum(e.amt)<=0||!cpIsPay(e)||(ptf()&&e.type!==ptf()))return;entries.push({kind:"customer",ix:k,date:e.date||"",note:e.note||"",amount:lpNum(e.amt),label:e.note||"",part:"Payment"+(e.type?" ("+e.type+")":"")+(e.note?" \u2013 "+e.note:"")});});
       entries.sort(function(a,b){return String(a.date).localeCompare(String(b.date))||(a.kind===b.kind?a.ix-b.ix:(a.kind==="bank"?-1:1));});
-      var opening=net===null?null:net-cpHoldExtra(l)-cpRtoTotal(l),running=opening||0;
-      var openRow=opening===null?"":'<tr><td class="cp-num-cell"></td><td>'+(dsbDateVal(l)?esc(fmtDate(dsbDateVal(l))):"\u2014")+'</td><td><b>Balance to pay</b></td><td class="r">\u2014</td><td class="r">\u2014</td><td class="r"><b>'+esc(money(opening))+'</b></td></tr>';
-      stmt.innerHTML=openRow+(entries.length?entries.map(function(e,i){var isBank=e.kind==="bank",isCredit=e.kind==="netclient",debit=(isCredit||isBank)?0:e.amount,credit=isCredit?e.amount:0;debitTotal+=debit;creditTotal+=credit;running+=credit-debit;var actions=e.kind==="customer"?'<div class="cp-stmt-actions"><button type="button" class="btn cp-stmt-edit" data-cpstatementedit="'+e.kind+'|'+e.ix+'">Edit</button><button type="button" class="btn cp-stmt-delete" data-cpstatementdelete="'+e.kind+'|'+e.ix+'">Delete</button></div>':'—';return '<tr><td class="cp-num-cell">'+((e.kind==="customer"||isBank)?icoBtns(e.kind,e.ix):'<span class="cp-ico-grp cp-ico-sp"></span>')+'<span>'+(i+1)+'</span></td><td>'+(e.date?esc(fmtDate(e.date)):"—")+'</td><td>'+(isBank?'<b>Received from bank</b>'+(e.note?' \u2013 '+esc(e.note):''):esc(e.note||"—"))+'</td><td class="r">'+(debit?esc(money(debit)):'—')+'</td><td class="r">'+(credit?esc(money(credit)):(isBank?'<span style="color:var(--ok,#1a7f37)" title="Received from bank (information only, not part of the running balance)">'+esc(money(e.amount))+'</span>':'—'))+'</td><td class="r"><b>'+esc(money(running))+'</b></td></tr>';}).join(""):(openRow?"":'<tr><td colspan="6" class="note">No transactions saved yet.</td></tr>'));
+      if(!entries.length)entries.push({kind:"auto-pay",ix:-1,date:"",note:"Payments",amount:0});
+      var chg=[["RTO charges","RTO charges"],["Challan charges","Challan charges"],["Other charges","Other charges"]].map(function(c){return {kind:"auto-rto",ix:-2,date:dsbDateVal(l)||"",part:c[0],amount:lpNum(lpPddAmount(l,c[1]))};}).filter(function(e,i){return i===0||e.amount>0;});
+      entries=chg.concat(entries);
+      var holdAll=lpNum((ldx(l).nd||{}).hold)+cpHoldExtra(l);
+      entries.push({kind:"auto-hold",ix:999999,date:"",part:"Hold payments",amount:holdAll});
+      var opening=netD,running=opening||0;creditTotal=opening||0;
+      var openRow=opening===null?"":'<tr><td class="cp-num-cell"></td><td>'+(dsbDateVal(l)?esc(fmtDate(dsbDateVal(l))):"\u2014")+'</td><td><b>Net disbursement from bank</b></td><td class="r">\u2014</td><td class="r">'+esc(money(opening))+'</td><td class="r"><b>'+esc(money(opening))+'</b></td></tr>';
+      stmt.innerHTML=openRow+(entries.length?entries.map(function(e,i){var isBank=e.kind==="bank",isCredit=e.kind==="netclient",debit=(isCredit||isBank)?0:e.amount,credit=isCredit?e.amount:0;debitTotal+=debit;creditTotal+=credit;running+=credit-debit;var actions=e.kind==="customer"?'<div class="cp-stmt-actions"><button type="button" class="btn cp-stmt-edit" data-cpstatementedit="'+e.kind+'|'+e.ix+'">Edit</button><button type="button" class="btn cp-stmt-delete" data-cpstatementdelete="'+e.kind+'|'+e.ix+'">Delete</button></div>':'—';return '<tr><td class="cp-num-cell">'+((e.kind==="customer"||isBank)?icoBtns(e.kind,e.ix):'<span class="cp-ico-grp cp-ico-sp"></span>')+'<span>'+(i+1)+'</span></td><td>'+(e.date?esc(fmtDate(e.date)):"—")+'</td><td>'+(isBank?'<b>Received from bank</b>'+(e.note?' \u2013 '+esc(e.note):''):esc(e.part||e.note||"—"))+'</td><td class="r">'+esc(money(debit))+'</td><td class="r">'+(credit?esc(money(credit)):(isBank?'<span style="color:var(--ok,#1a7f37)" title="Received from bank (information only, not part of the running balance)">'+esc(money(e.amount))+'</span>':'—'))+'</td><td class="r"><b>'+esc(money(running))+'</b></td></tr>';}).join(""):(openRow?"":'<tr><td colspan="6" class="note">No transactions saved yet.</td></tr>'));
       var sd=m.querySelector("#cpStmtDebit"),sc=m.querySelector("#cpStmtCredit"),sb=m.querySelector("#cpStmtBalance");if(sd)sd.textContent=money(debitTotal);if(sc)sc.textContent=money(creditTotal);if(sb)sb.textContent=money(running);
     }
     var pdet=m.querySelector("#cpPayDetails");
@@ -6609,18 +6705,18 @@ function openCustPay(id,host){
     var nr=trs()[n];wireRow(nr);wireCalendar(nr);plusSync();q("[data-cpa]",nr).focus();upd();
   }
   plusSync();
-  m.querySelector("#cpBank").oninput=function(){upd();};
   var shareStmt=m.querySelector("#cpShareWhatsApp");if(shareStmt)shareStmt.onclick=function(){
     var phone=String(l.phone||"").replace(/\D/g,"");if(phone.length===10)phone="91"+phone;
     if(!phone){toast("Customer mobile number is not available");return;}
     var lines=["Account Statement - "+(l.name||"Customer"),"Mobile: "+(l.phone||"—"),"Date | Particulars | Debit | Credit | Balance"],run=0;
-    var tx=[];if(net!==null){run=net-cpHoldExtra(l)-cpRtoTotal(l);lines.push([dsbDateVal(l)?fmtDate(dsbDateVal(l)):"—","Balance to pay","—","—",money(run)].join(" | "));}
+    var tx=[];if(netD!==null){run=netD;lines.push([dsbDateVal(l)?fmtDate(dsbDateVal(l)):"—","Net disbursement from bank","—",money(netD),money(run)].join(" | "));}
+    ["RTO charges","Challan charges","Other charges"].forEach(function(c,i){var a=lpNum(lpPddAmount(l,c));if(i&&!a)return;run-=a;lines.push(["—",c,money(a),"—",money(run)].join(" | "));});
     savedCp.forEach(function(e){if(e&&lpNum(e.amt)>0&&cpIsPay(e))tx.push({date:e.date||"",label:e.note||"",debit:lpNum(e.amt),credit:0,note:e.note||""});});
     tx.sort(function(a,b){return String(a.date).localeCompare(String(b.date));});tx.forEach(function(e){run+=e.credit-e.debit;lines.push([e.date?fmtDate(e.date):"—",e.label,e.debit?money(e.debit):"—",e.credit?money(e.credit):"—",money(run)].join(" | "));});
-    lines.push("Total paid: "+money(tx.reduce(function(a,e){return a+e.debit;},0)));if(net!==null)lines.push("Balance to pay: "+money(run));
+    lines.push("Total paid: "+money(tx.reduce(function(a,e){return a+e.debit;},0)));{var h0=lpNum((ldx(l).nd||{}).hold)+cpHoldExtra(l);run-=h0;lines.push(["—","Hold payments",money(h0),"—",money(run)].join(" | "));}if(net!==null)lines.push("Balance to pay: "+money(run));
     window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(lines.join("\n")),"_blank");
   };
-  m.querySelector("#cpBankType").onchange=function(){var bi=m.querySelector("#cpBank");if(this.value==="Full payment"){if(netD!==null){var received=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);bi.value=String(Math.max(0,netD-received));upd();}}else{bi.value="";upd();bi.focus();}};
+  m.querySelector("#cpBankType").onchange=function(){var bi=m.querySelector("#cpBank");if(this.value==="Full payment"){if(netD!==null){var received=bankReceipts.reduce(function(a,e,k){return a+(k===bankEditIx?0:lpNum(e&&e.amt));},0);bi.value=String(Math.max(0,netD-received));upd();}}else{bi.value="";upd();bi.focus();}};
 
   m.querySelector("#cpBankDel").onclick=function(){m.querySelector("#cpBank").value="";m.querySelector("#cpBankD").value=fmtDate(ymd(TODAY));m.querySelector("#cpBankN").value="";upd();};
   function autoAmt(type){ /* amount still to be recorded against the file's RTO charges or hold */
@@ -6641,11 +6737,13 @@ function openCustPay(id,host){
   function saveBankOnly(){
     var bAmt=lpNum(m.querySelector("#cpBank").value),raw=m.querySelector("#cpBankD").value,bDate=cpDateIso(raw);
     if(bAmt<0){toast("Amount received from bank cannot be negative");return;}
+    if(!bAmt){toast("Enter an amount before saving");return;}
     if(bAmt>0&&!bDate){toast("Enter the bank receipt date in dd-mm-yyyy format");m.querySelector("#cpBankD").focus();return;}
     if(bAmt>0){var receipt={amt:bAmt,date:bDate,note:m.querySelector("#cpBankN").value.trim(),acc:m.querySelector("#cpBankA").value.trim()};if(bankEditIx!==null&&bankReceipts[bankEditIx])bankReceipts[bankEditIx]=receipt;else bankReceipts.push(receipt);bankEditIx=null;m.querySelector("#cpBankSave").textContent="Save";x.bankReceipts=bankReceipts.slice();var bankTotal=bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0);x.bank={amt:bankTotal,date:bDate,note:receipt.note};bank=x.bank;}
     else if(!bankReceipts.length){x.bank={amt:"",date:"",note:""};}
     l.hist.unshift({ts:stamp(),text:"Received from bank saved: "+money(bAmt),type:"system"});
-    saveLeads();toast("Bank receipt saved");if(host)renderLead();else{closeAll();renderPayments();}
+    saveLeads();toast("Bank receipt saved");if(host)renderLead();else{closeAll();renderPayments();openCustPay(id);}
+    var again=document.querySelector("#cpAddToggle");if(again)again.click();
   }
   function saveCustomerPayments(){
     var pending=[],bad=null,added=0,rs=trs();
@@ -6712,13 +6810,14 @@ function lpWire(kind){
   if(kind==="customer"){
     var cf=state.lp.cf;if(state.lp.lead&&lead(state.lp.lead))ndWire(lead(state.lp.lead),v);
     g("cf_q").oninput=function(){var pos=this.selectionStart;cf.q=this.value;clearTimeout(cpSearchT);cpSearchT=setTimeout(function(){renderPayments();var n=document.getElementById("cf_q");if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}},250);};
-    var monthEl=g("cf_month");if(monthEl)monthEl.onchange=function(){cf.month=this.value;renderPayments();};
+    var monthEl=g("cf_month");if(monthEl)monthEl.onchange=function(){cf.custom=this.value==="custom";cf.month=cf.custom?"all":this.value;if(!cf.custom){cf.from="";cf.to="";}renderPayments();};
+    var rst=g("cfReset");if(rst)rst.onclick=function(){cf.custom=false;cf.from="";cf.to="";cf.month="all";renderPayments();};
     var tgb=v.querySelector("#cpBoxesToggle");if(tgb)tgb.onclick=function(){var c=state.lp.cf;c.boxes=!c.boxes;renderPayments();};
     var summaryShow=v.querySelector("[data-cpshowall]"),summaryHide=v.querySelector("[data-cphideall]");if(summaryShow)summaryShow.onclick=function(){cf.showAllSummary=true;renderPayments();};if(summaryHide)summaryHide.onclick=function(){cf.showAllSummary=false;renderPayments();};
     v.querySelectorAll("[data-cpbox]").forEach(function(b){b.onclick=function(){cpBoxModal(b.getAttribute("data-cpbox"));};});
     v.querySelectorAll("[data-cpstatus]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-cpstatus")||"";cf.status=(cf.status===k?"":k);renderPayments();};});
     var ptEl=g("cf_ptype");if(ptEl)ptEl.onchange=function(){cf.ptype=this.value;renderPayments();};
-    g("cfClear").onclick=function(){cf.ptype="";cf.q="";cf.month="all";cf.status="";cf.stSel={};cf.stOpen=false;renderPayments();};
+    g("cfClear").onclick=function(){cf.custom=false;cf.from="";cf.to="";cf.ptype="";cf.q="";cf.month="all";cf.status="";cf.stSel={};cf.stOpen=false;renderPayments();};
     v.querySelectorAll("[data-cpreptab]").forEach(function(b){b.onclick=function(){cf.group=b.getAttribute("data-cpreptab");renderPayments();};});
     v.querySelectorAll("[data-cpreportname]").forEach(function(b){b.onclick=function(){cf.q=b.getAttribute("data-cpreportname");renderPayments();};});
     var stBtn=g("cfStBtn"),stPop=g("cfStPop");
@@ -7089,9 +7188,12 @@ function stWire(){
 /* ---------- Payments > Account balance: bank accounts that can be added, edited and removed ---------- */
 var BANK_KEY="avail_crm_bankaccts_v1",ACE_KEY="avail_crm_acctentries_v1";
 state.bankAccts=[];try{state.bankAccts=JSON.parse(localStorage.getItem(BANK_KEY)||"[]")||[];}catch(e){}
-state.acctEnt={temp:[],exp:[]};try{var _ae=JSON.parse(localStorage.getItem(ACE_KEY)||"null");if(_ae){state.acctEnt.temp=_ae.temp||[];state.acctEnt.exp=_ae.exp||[];}}catch(e){}
+state.acctEnt={temp:[],exp:[]};try{var _ae=JSON.parse(localStorage.getItem(ACE_KEY)||"null");if(_ae){state.acctEnt.temp=_ae.temp||[];state.acctEnt.exp=_ae.exp||[];if(_ae.stmt)state.acctEnt.stmt=_ae.stmt;}}catch(e){}
 function bkSave(){try{localStorage.setItem(BANK_KEY,JSON.stringify(state.bankAccts));localStorage.setItem(ACE_KEY,JSON.stringify(state.acctEnt));}catch(e){toast("Could not save in this browser");}}
 /* Balance to pay across every customer file, whatever filters are set on the Customer payments page */
+function cpPendingToCustomer(){ /* same figure as the "Total Pending Payments" box */
+  return sumAmt(cpDsbFiles());
+}
 function bkBalanceToPay(){
   /* Use the exact Balance value calculated by Customer payments for every disbursed customer file. */
   var keep=state.lp.cf,tot=0;
@@ -7133,43 +7235,74 @@ function bkCss(){if(document.getElementById("bkCss"))return;var s=document.creat
 ":root[data-theme=dark] .bk2-k.t,:root[data-theme=dark] .bk2-k.u{background:#14233f;color:#8fb4f5}:root[data-theme=dark] .bk2-k.a{background:#12301f;color:#6fd39a}:root[data-theme=dark] .bk2-k.h{background:#38240e;color:#f0a95a}:root[data-theme=dark] .bk2-k i{background:rgba(255,255,255,.08)}:root[data-theme=dark] .bk2-ico{background:#38300f;color:#e8b84a}"+
 ".bk2-dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.bk2-box{background:var(--surface);color:var(--ink);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}.bk2-box h3{margin:0 0 12px;font-size:17px}.bk2-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.bk2-f input,.bk2-f select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink)}.bk2-fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.bk2-fg .w{grid-column:1/-1}.bk2-ft{display:flex;gap:8px;justify-content:flex-end}.bk2-box .tscroll{width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto;max-height:190px;margin:10px 0;border:1px solid var(--line);border-radius:8px;-webkit-overflow-scrolling:touch}.bk2-tx{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0;font-size:13px}.bk2-tx th,.bk2-tx td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;word-break:break-word}.bk2-tx th:first-child,.bk2-tx td:first-child{width:105px;white-space:nowrap}.bk2-tx th:last-child,.bk2-tx td:last-child{width:125px;white-space:nowrap;text-align:right}.bk2-tx tbody tr:last-child td{border-bottom:0}.bk2-cr{color:var(--ok);font-weight:600}.bk2-dr{color:var(--bad);font-weight:600}"+
 ".bk2-logo.img{background:none;padding:0;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.bk2-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}.bk2-quick>span{font-size:12px;color:var(--muted);margin-right:4px}.bk2-q{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}.bk2-q:hover{border-color:var(--accent)}.bk2-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bk2-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:11px;font-weight:600;cursor:pointer;line-height:1.15;text-align:center}.bk2-tile.on{border-color:var(--accent);background:var(--accent-soft)}.bk2-tile .ot{width:36px;height:36px;border-radius:9px;background:var(--bg);display:grid;place-items:center;color:var(--muted);font-size:16px}@media(max-width:600px){.bk2-pick{grid-template-columns:repeat(3,minmax(0,1fr))}}";document.head.appendChild(s);}
+function tmDr(e){return e.drcr==="Credit"?0:(parseFloat(e.amt)||0);}
+function tmCr(e){return e.drcr==="Credit"?(parseFloat(e.amt)||0):(parseFloat(e.recv)||0);}
+function tmNet(a){return a.reduce(function(t,e){return t+tmDr(e)-tmCr(e);},0);}
+function tmStmtHtml(){var S=state.acctEnt.stmt;if(!S)return "";
+  return '<section class="nd-card" style="padding:12px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px"><h4 class="nd-h" style="margin:0">Bank statement: '+esc(S.name)+' ('+S.rows.length+' rows)</h4><button type="button" class="btn" id="tm_stmt_del">Remove</button></div><div class="tscroll" style="max-height:60vh;overflow:auto"><table class="pm-tbl"><thead><tr>'+S.cols.map(function(c){return '<th>'+esc(c)+'</th>';}).join("")+'</tr></thead><tbody>'+S.rows.map(function(r){return '<tr>'+S.cols.map(function(c,i){return '<td>'+esc(r[i]||"")+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div></section>';}
+function tmReadStmt(file){
+  if(!window.XLSX){toast("Excel reader is unavailable. Check the internet connection.");return;}
+  var fr=new FileReader();
+  fr.onload=function(ev){try{
+    var wb=XLSX.read(ev.target.result,{type:"array",raw:true}),A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false,blankrows:false});
+    var best=-1,score=0;
+    A.slice(0,60).forEach(function(r,i){var t=r.join(" ").toLowerCase(),n=r.filter(function(c){return String(c).trim();}).length;
+      if(n>=3&&/date/.test(t)&&/(debit|credit|withdraw|deposit|amount|balance)/.test(t)&&n>score){best=i;score=n;}});
+    if(best<0){toast("Could not find the column headings in this file");return;}
+    var width=Math.max.apply(null,A.slice(best).map(function(r){return r.length;})),body=A.slice(best+1),keep=[];
+    for(var c=0;c<width;c++)if(String(A[best][c]||"").trim()||body.some(function(r){return String(r[c]||"").trim();}))keep.push(c);
+    var old=state.acctEnt.stmt;
+    state.acctEnt.stmt={name:file.name,cols:keep.map(function(c){return String(A[best][c]||"").trim()||"Column "+(c+1);}),rows:body.map(function(r){return keep.map(function(c){return String(r[c]==null?"":r[c]);});}).filter(function(r){return r.join("").replace(/[*\-_= ]/g,"");})};
+    bkSave();renderCustomerLedger();
+  }catch(e){toast("Could not read this file");}};
+  fr.readAsArrayBuffer(file);
+}
 function renderCustomerLedger(){
   /* Pending (Customer payments) - temporary entries (added here) - bank total (Account balance) = shortfall */
   var T=state.acctEnt.temp,v=document.getElementById("view");
   function n(x){return parseFloat(x)||0;}
-  var pend=bkBalanceToPay(),
-      temp=T.reduce(function(t,a){return t+n(a.amt);},0),
+  var pend=cpPendingToCustomer(),
+      temp=tmNet(T),
       bank=state.bankAccts.reduce(function(t,a){return t+n(a.bal);},0),
       short=pend-temp-bank;
   function card(c,label,amt,foot){return '<div class="sum-card '+c+'" style="cursor:default"><span class="sum-label">'+label+'</span><b>'+esc(money(amt))+'</b><span class="sum-files">'+foot+'</span></div>';}
-  var rows=T.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.date||"")+'</td><td>'+esc(e.name||e.note||"")+'</td><td>'+esc(e.name?e.note||"":"")+'</td><td style="text-align:right">'+esc(money(n(e.amt)))+'</td><td><span style="white-space:nowrap"><button type="button" class="icon-btn seg-edit" data-tedit="'+i+'" title="Edit" aria-label="Edit">'+ic("pencil")+'</button><button type="button" class="icon-btn seg-del" data-tdel="'+i+'" title="Delete" aria-label="Delete">'+ic("trash")+'</button></span></td></tr>';}).join("");
+  var rows=T.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.date||"")+'</td><td>'+esc(e.name||e.note||"")+'</td><td>'+esc(e.name?e.note||"":"")+'</td><td>'+esc(e.accNo||"")+'</td><td>'+esc(e.cat||"")+'</td><td>'+esc(e.sub||"")+'</td><td style="text-align:right">'+(tmDr(e)?esc(money(tmDr(e))):"—")+'</td><td style="text-align:right">'+(tmCr(e)?esc(money(tmCr(e))):"—")+'</td><td><span style="white-space:nowrap"><button type="button" class="icon-btn seg-edit" data-tedit="'+i+'" title="Edit" aria-label="Edit">'+ic("pencil")+'</button><button type="button" class="icon-btn seg-del" data-tdel="'+i+'" title="Delete" aria-label="Delete">'+ic("trash")+'</button></span></td></tr>';}).join("");
   v.innerHTML='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Customer ledger</h1><p class="note" style="margin:0">Shortfall = pending payments − temporary entries − account balance.</p></div></div></div>'+
    '<section class="nd-card" style="padding:10px;margin:0 0 10px"><div class="sumbar cp-dark" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'+
-   card("adv","Total pending payments",pend,"From Customer payments")+
+   card("adv","Total pending payments",pend,"Customer + hold + RTO pending")+
    card("rtp","Total temporary entries",temp,T.length+(T.length===1?" entry":" entries"))+
    card("bal","Total account balance",bank,"From Account balance")+
    card(short<0?"hld":"pnd",short<0?"Surplus":"Shortfall",Math.abs(short),short<0?"Money available after payments":"Amount still needed")+
    '</div></section>'+
-   '<section class="nd-card" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px"><h4 class="nd-h" style="margin:0">Temporary entries</h4><button type="button" class="btn primary" id="tm_add">+ Add entry</button></div>'+
-   (T.length?'<div class="tscroll"><table class="pm-tbl"><thead><tr><th>#</th><th>Date</th><th>Name</th><th>Narration</th><th style="text-align:right">Amount</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">No temporary entries yet. Use Add entry to create one.</p>')+'</section>';
+   '<section class="nd-card" style="padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px"><h4 class="nd-h" style="margin:0">Temporary entries</h4><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="tm_up">Upload bank statement</button><input type="file" id="tm_file" accept=".xlsx,.xls,.csv" hidden><button type="button" class="btn primary" id="tm_add">+ Add entry</button></span></div>'+
+   (T.length?'<div class="tscroll"><table class="pm-tbl"><thead><tr><th>#</th><th>Date</th><th>Name</th><th>Narration</th><th>Account number</th><th>Category</th><th>Sub category</th><th style="text-align:right">Debit</th><th style="text-align:right">Credit</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note">No temporary entries yet. Use Add entry to create one.</p>')+'</section>'+tmStmtHtml();
   function el(i){return document.getElementById(i);}
   function form(idx){
     var o=idx>-1?T[idx]:{date:ymd(TODAY)};
-    function fd(i,label,ctl){return '<div class="field"><label for="'+i+'">'+label+'</label>'+ctl+'</div>';}
-    openPayModal('<h2>'+(idx>-1?"Edit entry":"Add entry")+'</h2>'+
-      '<div class="row">'+fd("tm_date","Date",'<input id="tm_date" type="date" value="'+exE(o.date)+'">')+fd("tm_amt","Amount",'<input id="tm_amt" type="number" min="0" step="0.01" value="'+exE(o.amt)+'">')+'</div>'+
-      '<div class="row">'+fd("tm_name","Name",'<input id="tm_name" value="'+exE(o.name)+'" placeholder="Party name">')+'</div>'+
-      fd("tm_note","Narration",'<textarea id="tm_note" rows="3" style="width:100%">'+exE(o.note)+'</textarea>')+
+    function fd(i,label,ctl,w){return '<div class="tmf'+(w?' w':'')+'"><label for="'+i+'">'+label+'</label>'+ctl+'</div>';}
+    function inp(i,v,attr){return '<input id="'+i+'" value="'+exE(v)+'" '+(attr||'')+'>';}
+    function list(id,k){var seen={};return '<datalist id="'+id+'">'+T.map(function(e){return e[k];}).filter(function(v){return v&&!seen[v]&&(seen[v]=1);}).map(function(v){return '<option value="'+exE(v)+'">';}).join("")+'</datalist>';}
+    function sec(t,body){return '<fieldset><legend>'+t+'</legend><div class="tmg">'+body+'</div></fieldset>';}
+    openPayModal('<style>.tm-h{margin:-4px 0 12px;padding:14px 16px;border-radius:12px;background:var(--accent-soft)}.tm-h h2{margin:0}.tm-h p{margin:4px 0 0;font-size:13px;color:var(--muted)}.tm-f fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 14px 14px}.tm-f legend{font-weight:700;font-size:13px;color:var(--accent);padding:0 6px}.tmg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.tmf{display:flex;flex-direction:column;gap:4px}.tmf.w{grid-column:1/-1}.tmf label{font-size:12px;font-weight:600}.tmf input,.tmf textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}.tmf input:focus,.tmf textarea:focus{outline:2px solid var(--accent);border-color:transparent}</style>'+
+      '<div class="tm-f"><div class="tm-h"><h2>'+(idx>-1?"Edit entry":"Add entry")+'</h2><p>Date, name and amount are required.</p></div>'+
+      sec("Party",fd("tm_date","Date",inp("tm_date",o.date,'type="date"'))+fd("tm_name","Name",inp("tm_name",o.name,'placeholder="Party name"'))+fd("tm_acc","Account number",inp("tm_acc",o.accNo,'inputmode="numeric" autocomplete="off" placeholder="Account number"'),true))+
+      sec("Amounts",fd("tm_amt","Amount",inp("tm_amt",o.amt,'type="number" min="0" step="0.01" placeholder="\u20b9 0"'))+fd("tm_drcr","Debit / Credit",'<select id="tm_drcr" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)"><option>Debit</option><option'+(o.drcr==="Credit"?" selected":"")+'>Credit</option></select>'))+
+      sec("Details",fd("tm_cat","Category",inp("tm_cat",o.cat,'list="tm_cats" placeholder="Type or choose"'))+fd("tm_sub","Sub category",inp("tm_sub",o.sub,'list="tm_subs" placeholder="Type or choose"'))+fd("tm_note","Narration",'<textarea id="tm_note" rows="3">'+exE(o.note)+'</textarea>',true))+
+      list("tm_cats","cat")+list("tm_subs","sub")+'</div>'+
       '<div class="actions"><button class="btn" data-close>Close</button><button class="btn primary" id="tm_save">Save</button></div>');
     el("tm_save").onclick=function(){
       var date=el("tm_date").value,name=el("tm_name").value.trim(),amt=n(el("tm_amt").value);
       if(!date){toast("Enter the date");return;}if(!name){toast("Enter the name");return;}if(!(amt>0)){toast("Enter the amount");return;}
-      var e={id:o.id||Date.now(),date:date,name:name,note:el("tm_note").value.trim(),amt:amt};
+      var e={id:o.id||Date.now(),date:date,name:name,note:el("tm_note").value.trim(),amt:amt,drcr:el("tm_drcr").value,accNo:el("tm_acc").value.trim(),cat:el("tm_cat").value.trim(),sub:el("tm_sub").value.trim()};
       if(idx>-1)T[idx]=e;else T.push(e);
+      if(n(o.recv)>0)T.push({id:Date.now()+1,date:e.date,name:e.name,note:e.note,amt:n(o.recv),drcr:"Credit",accNo:e.accNo,cat:e.cat,sub:e.sub}); /* keep an older received amount as its own Credit row */
       bkSave();closeAll();toast("Saved");renderCustomerLedger();
     };
   }
   el("tm_add").onclick=function(){form(-1);};
+  el("tm_up").onclick=function(){el("tm_file").click();};
+  el("tm_file").onchange=function(){if(this.files[0])tmReadStmt(this.files[0]);};
+  if(el("tm_stmt_del"))el("tm_stmt_del").onclick=function(){if(!confirm("Remove the uploaded statement?"))return;delete state.acctEnt.stmt;bkSave();renderCustomerLedger();};
   v.querySelectorAll("[data-tedit]").forEach(function(b){b.onclick=function(){form(+b.getAttribute("data-tedit"));};});
   v.querySelectorAll("[data-tdel]").forEach(function(b){b.onclick=function(){
     if(!confirm("Delete this entry?"))return;T.splice(+b.getAttribute("data-tdel"),1);bkSave();renderCustomerLedger();
@@ -7185,7 +7318,7 @@ function renderAccountBalance(){
   var active=A.filter(function(a){return a.status!=="inactive";});
   var totBank=A.reduce(function(t,a){return t+num(a.bal);},0),totHold=A.reduce(function(t,a){return t+num(a.hold);},0),avail=totBank-totHold;
   var last=A.reduce(function(m,a){return a.upd&&(!m||a.upd>m)?a.upd:m;},"");
-  var btp=bkBalanceToPay(),totTemp=sm(T),totExp=sm(X),diff=btp-totTemp-totBank;
+  var btp=bkBalanceToPay(),totTemp=tmNet(T),totExp=sm(X),diff=btp-totTemp-totBank;
   var P2={wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16.5" cy="14" r="1.2"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
   function sv(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P2[n]+'</svg>';}
   function kp(c,icon,l,val,col){return '<div class="bk2-k '+c+'"><i style="color:'+col+'">'+sv(icon)+'</i><div><span>'+l+'</span><b>'+val+'</b></div></div>';}
@@ -7388,7 +7521,7 @@ function renderPayments(){
   if(payout&&state.payDetail&&!dealers.some(function(x){return x===state.payDetail;}))state.payDetail=null;
   var blurb=isClosure?"Dealers and customers whose payments are fully paid.":kind==="customer"?"":kind==="staff"?"Staff salary, paid and pending.":"";
   var list=payout&&!state.payDetail?allDealerSums():null;
-  var tools=kind==="customer"&&lpt?'<div class="tb cp-top-tools">'+cpStDropHtml(state.lp.cf)+'<select id="cf_month" aria-label="Filter by month">'+(function(){var f=state.lp.cf,mo=ymd(TODAY).slice(0,7),opts='<option value="'+mo+'"'+(f.month===mo?' selected':'')+'>Current month</option><option value="all"'+(f.month==='all'?' selected':'')+'>All months</option>',mm={};leads.forEach(function(l){if(l.stage==='Disbursed'&&!l.cat){var d=String(l.ts||l.date||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(d))mm[d]=1;}});Object.keys(mm).sort().reverse().forEach(function(d){if(d!==mo)opts+='<option value="'+d+'"'+(f.month===d?' selected':'')+'>'+d+'</option>';});return opts;})()+'</select><label>From <input type="date" class="btn" data-cprange="from" value="'+esc(state.lp.cf.from||"")+'"></label><label>To <input type="date" class="btn" data-cprange="to" value="'+esc(state.lp.cf.to||"")+'"></label><button type="button" class="btn cp-col-btn" id="cfColumns" aria-expanded="false" aria-controls="cfColumnPop" title="Choose columns">▦ Columns</button></div>':hist?'<div class="tb"><button class="btn" id="payHistCsv">Download Excel</button></div>':payout?'<div class="tb">'+dvBar(false,'<button class="btn" data-dvxls="1">Download Excel</button><button class="btn" data-dvshare="1">Share to dealer</button>')+'</div>':'';
+  var tools=kind==="customer"&&lpt?'<div class="tb cp-top-tools">'+cpStDropHtml(state.lp.cf)+'<select id="cf_month" aria-label="Filter by month">'+(function(){var f=state.lp.cf,mo=ymd(TODAY).slice(0,7),opts='<option value="'+mo+'"'+(f.month===mo?' selected':'')+'>Current month</option><option value="all"'+(f.month==='all'?' selected':'')+'>All months</option>',mm={};leads.forEach(function(l){if(l.stage==='Disbursed'&&!l.cat){var d=String(l.ts||l.date||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(d))mm[d]=1;}});Object.keys(mm).sort().reverse().forEach(function(d){if(d!==mo)opts+='<option value="'+d+'"'+(!f.custom&&f.month===d?' selected':'')+'>'+PAY_MONTHS[+d.slice(5,7)-1]+' '+d.slice(0,4)+'</option>';});opts+='<option value="custom"'+(f.custom?' selected':'')+'>Custom date</option>';return opts;})()+'</select>'+(state.lp.cf.custom?'<label>From <input type="date" class="btn" data-cprange="from" value="'+esc(state.lp.cf.from||"")+'"></label><label>To <input type="date" class="btn" data-cprange="to" value="'+esc(state.lp.cf.to||"")+'"></label>':'')+'<button type="button" class="btn" id="cfReset">Reset</button><button type="button" class="btn cp-col-btn" id="cfColumns" aria-expanded="false" aria-controls="cfColumnPop" title="Choose columns">▦ Columns</button></div>':hist?'<div class="tb"><button class="btn" id="payHistCsv">Download Excel</button></div>':payout?'<div class="tb">'+dvBar(false,'<button class="btn" data-dvxls="1">Download Excel</button><button class="btn" data-dvshare="1">Share to dealer</button>')+'</div>':'';
   var dcalcT=kind==="dealer"&&tab==="dcalc",closureT=kind==="dealer"&&tab==="closure";
   var body=kind==="staff"?stHtml():calc?calcTabHtml():lpt?lpTabHtml(kind):hist?payHistoryTab():dcalcT?dealerCalcHtml():closureT?closureHtml():(payout&&state.payDetail)?dealerDetailHtml(state.payDetail):dvPayout(list);
   document.getElementById("view").innerHTML='<div class="page-head"><div class="ph-title">'+((kind==="dealer"||kind==="dealerin")?'<button class="btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+' Back</button>':'<button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button>')+'<div><h1>'+title+'</h1>'+(blurb?'<p class="note" style="margin:0">'+blurb+'</p>':'')+'</div></div>'+tools+'</div>'+
@@ -8003,6 +8136,52 @@ function openSegDelete(id){
   m.innerHTML='<h2>Delete segment?</h2><p>'+esc(sg.name)+' will be removed. Campaigns already scheduled keep their segment name.</p><div class="actions"><button class="btn" data-close>Keep segment</button><button class="btn primary" data-confirmseg="'+sg.id+'">Delete segment</button></div>';
   m.classList.add("show");showOverlay(true);
 }
+var BS_CATS=[["aud","Audience","#7048e8"],["log","Login business","#1c7ed6"],["hold","Hold","#f08c00"],["rej","Reject","#e03131"],["dsb","Disbursement business","#0ca678"],["pddo","PDD open","#d6336c"],["pddc","PDD closed","#5c940d"]];
+var BS={from:"",to:"",cat:"",metric:"amt",by:"owner"};
+function bsCat(l){
+  if(!l||l.cat)return "";
+  if(l.stage==="Audience")return "aud";if(l.stage==="Login")return "log";if(l.stage==="Hold")return "hold";
+  if(l.stage==="Rejected")return (hrUserKey(userById(state.meUser))||hierIsAdmin(userById(state.meUser)))?"rej":"";
+  if(l.stage!=="Disbursed")return "";
+  if(!inPddNow(l))return "dsb";
+  if(l.pddImp&&pddAdminHidden())return "";
+  return isApprovedRto(l)?"pddc":"pddo";
+}
+function bsCss(){if(document.getElementById("bsCss"))return;var c=document.createElement("style");c.id="bsCss";c.textContent=".bs-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:0 0 14px}.bs-bar label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.bs-bar input,.bs-bar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}.bs-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}.bs-c{border:2px solid transparent;border-radius:14px;padding:14px;color:#fff;background:var(--c);text-align:left;cursor:pointer;font:inherit}.bs-c b{display:block;font-size:20px;margin:4px 0}.bs-c.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--c)}.bs-c:focus-visible{outline:3px solid var(--ink)}.bs-mid{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:center;margin:16px 0}.bs-donut{width:220px;height:220px;border-radius:50%;display:grid;place-items:center;margin:auto}.bs-donut div{width:140px;height:140px;border-radius:50%;background:var(--surface);display:grid;place-content:center;text-align:center}.bs-line{display:grid;grid-template-columns:160px 1fr 130px;gap:10px;align-items:center;margin:7px 0;cursor:pointer}.bs-line i{display:block;height:18px;border-radius:6px;background:var(--c);min-width:2px}.bs-line span:last-child{text-align:right;font-weight:700}.bs-stack{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:140px}.bs-stack i{display:block}@media(max-width:700px){.bs-mid{grid-template-columns:1fr}.bs-line{grid-template-columns:110px 1fr 100px;font-size:12px}}";document.head.appendChild(c);}
+function renderBizSummary(){
+  bsCss();
+  var v=document.getElementById("view"),to=BS.to||ymd(TODAY),amt=BS.metric==="amt";
+  var rows=teamLeads().map(function(l){return {l:l,k:bsCat(l),a:+l.amount||0};}).filter(function(r){var d=r.l.date||"";return r.k&&(!BS.from||d>=BS.from)&&(!d||d<=to);});
+  var T={},all={n:0,a:0};BS_CATS.forEach(function(c){T[c[0]]={n:0,a:0};});
+  rows.forEach(function(r){T[r.k].n++;T[r.k].a+=r.a;all.n++;all.a+=r.a;});
+  function val(x){return amt?x.a:x.n;} function show(n){return amt?money(n):n.toLocaleString("en-IN");}
+  var tot=val(all)||1,max=Math.max.apply(null,BS_CATS.map(function(c){return val(T[c[0]]);}))||1,at=0;
+  var grad=BS_CATS.map(function(c){var a=at;at+=val(T[c[0]])/tot*100;return c[2]+" "+a+"% "+at+"%";}).join(",");
+  function card(k,name,color,x){return '<button type="button" class="bs-c'+(BS.cat===k?" on":"")+'" style="--c:'+color+'" data-bscat="'+k+'" aria-pressed="'+(BS.cat===k)+'">'+name+'<b>'+money(x.a)+'</b>'+x.n.toLocaleString("en-IN")+' files</button>';}
+  var key={owner:function(l){return l.owner;},product:function(l){return l.product;},lender:function(l){return l.lender;},dealer:function(l){return l.dealer;},status:function(l){return l.status;},month:function(l){return String(l.date||"").slice(0,7);}}[BS.by];
+  var G={};rows.forEach(function(r){if(BS.cat&&r.k!==BS.cat)return;var n=key(r.l)||"Not set",g=G[n]||(G[n]={name:n,n:0,a:0,p:{}});g.n++;g.a+=r.a;var q=g.p[r.k]||(g.p[r.k]={n:0,a:0});q.n++;q.a+=r.a;});
+  var groups=Object.keys(G).map(function(k){return G[k];}).sort(function(a,b){return BS.by==="month"?b.name.localeCompare(a.name):val(b)-val(a);});
+  var cats=BS_CATS.filter(function(c){return !BS.cat||c[0]===BS.cat;});
+  function cell(x){return x?'<td class="num">'+show(val(x))+'</td>':'<td class="num">—</td>';}
+  var sel=function(id,cur,o){return '<select id="'+id+'">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===cur?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select>';};
+  v.innerHTML='<div class="page-head"><div><h1>Business summary</h1><p>Files and loan amount till '+esc(fmtDate(to))+', by category. Select a category to filter.</p></div></div>'+
+   '<div class="bs-bar"><label>From<input type="date" id="bsFrom" value="'+BS.from+'"></label><label>Till date<input type="date" id="bsTo" value="'+to+'"></label><label>Show charts by'+sel("bsMetric",BS.metric,[["amt","Amount"],["n","Files"]])+'</label><label>Break down by'+sel("bsBy",BS.by,[["owner","Lead owner"],["product","Product"],["lender","Lender"],["dealer","Dealer"],["status","Status"],["month","Month"]])+'</label><button type="button" class="btn" id="bsReset">Reset</button><button type="button" class="btn primary" id="bsXls">Download Excel</button></div>'+
+   '<div class="bs-cards">'+card("","All business","#343a75",all)+BS_CATS.map(function(c){return card(c[0],c[1],c[2],T[c[0]]);}).join("")+'</div>'+
+   '<div class="bs-mid"><div class="bs-donut" style="background:conic-gradient('+grad+')" role="img" aria-label="Share by category"><div><b>'+show(val(all))+'</b><small>'+(amt?"total amount":"total files")+'</small></div></div><div>'+BS_CATS.map(function(c){var x=val(T[c[0]]);return '<div class="bs-line" data-bscat="'+c[0]+'" style="--c:'+c[2]+'" title="'+Math.round(x/tot*100)+'% of total"><span>'+c[1]+'</span><span><i style="width:'+(x/max*100)+'%"></i></span><span>'+show(x)+'</span></div>';}).join("")+'</div></div>'+
+   '<div class="table-wrap" style="overflow:auto;max-height:60vh"><table><thead><tr><th>Name</th><th class="num">Files</th><th class="num">Amount</th>'+cats.map(function(c){return '<th class="num" style="border-bottom:4px solid '+c[2]+'">'+c[1]+'</th>';}).join("")+'<th>Mix</th></tr></thead><tbody>'+
+   (groups.map(function(g){return '<tr><td>'+esc(g.name)+'</td><td class="num">'+g.n+'</td><td class="num">'+money(g.a)+'</td>'+cats.map(function(c){return cell(g.p[c[0]]);}).join("")+'<td><div class="bs-stack">'+cats.map(function(c){var q=g.p[c[0]];return q?'<i style="background:'+c[2]+';width:'+(val(q)/(val(g)||1)*100)+'%" title="'+c[1]+': '+show(val(q))+'"></i>':"";}).join("")+'</div></td></tr>';}).join("")||'<tr><td colspan="'+(cats.length+4)+'">No files in this date range.</td></tr>')+'</tbody></table></div>';
+  function el(i){return document.getElementById(i);}
+  v.querySelectorAll("[data-bscat]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-bscat");BS.cat=BS.cat===k?"":k;renderBizSummary();};});
+  [["bsFrom","from"],["bsTo","to"],["bsMetric","metric"],["bsBy","by"]].forEach(function(x){el(x[0]).onchange=function(){BS[x[1]]=this.value;renderBizSummary();};});
+  el("bsReset").onclick=function(){BS={from:"",to:"",cat:"",metric:"amt",by:"owner"};renderBizSummary();};
+  el("bsXls").onclick=function(){
+    if(!window.XLSX){toast("Excel export needs the internet connection");return;}
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(BS_CATS.map(function(c){return {Category:c[1],Files:T[c[0]].n,Amount:T[c[0]].a};}).concat([{Category:"Total",Files:all.n,Amount:all.a}])),"Categories");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(groups.map(function(g){var o={Name:g.name,Files:g.n,Amount:g.a};cats.forEach(function(c){var q=g.p[c[0]]||{n:0,a:0};o[c[1]+" files"]=q.n;o[c[1]+" amount"]=q.a;});return o;})),"Breakdown");
+    XLSX.writeFile(wb,"Business_Summary_"+to+".xlsx");
+  };
+}
 function renderReport(){
   var tn0=teamNames(),rows=owners.filter(function(o){return !tn0||tn0[o];}).map(function(o){var m=leads.filter(function(l){return l.owner===o;}),d=m.filter(function(l){return l.stage==="Disbursed";}),r=m.filter(function(l){return l.stage==="Rejected";});
     return {o:o,n:m.length,d:d.length,a:d.reduce(function(s,l){return s+l.amount;},0),r:m.length?Math.round(r.length/m.length*100):0};});
@@ -8265,7 +8444,7 @@ function hierarchyScopeFor(u){
 /* ---------- Access Control (fresh Hierarchy): Admin allots menus, sub-menus, actions and attributes to each user ---------- */
 var AC_ACTS=[["a","Add"],["e","Edit"],["d","Delete"],["x","Excel import/download"]];
 var AC_GLOBAL={a:"canAdd",e:"canEdit",d:"canDelete",x:"canDownload"};
-var AC_ATTRS=[["name","Lead name"],["phone","Mobile number"],["email","Email"],["owner","Lead owner"],["product","Product"],["status","Status"],["rto","RTO charges"],["ch","Challan charges"],["oth","Other charges"],["cx_","Custom attributes"]];
+var AC_ATTRS=[["name","Lead name"],["phone","Mobile number"],["email","Email"],["owner","Lead owner"],["product","Product"],["status","Status"],["ch","Challan charges"],["oth","Other charges"],["cx_","Custom attributes"]];
 var AC_PRESETS={full:{canEdit:true,canAdd:true,canDelete:true,canDownload:true},edit:{canEdit:true,canAdd:true,canDelete:false,canDownload:false},view:{canEdit:false,canAdd:false,canDelete:false,canDownload:false}};
 function acGlobalOn(c,a){var f=c[AC_GLOBAL[a]];return a==="x"?f===true:f!==false;}
 function acPageOn(c,key,a){var p=c.acts&&c.acts[key];return !p||p[a]!==false;}
@@ -8974,6 +9153,7 @@ function render(){
   else if(r==="dataup"){renderDataUp();try{duRefresh().then(function(){if(state.route==="dataup"&&!state.du.sel&&!document.querySelector("#modal.show"))renderDataUp();});}catch(_d){}}
   else if(r.indexOf("lead/")===0)renderLead();
   else if(r.indexOf("leads/")===0)renderLeads();
+  else if(r==="data/summary")renderBizSummary();
   else if(r==="data/report")renderLeadsReport();
   else if(r==="data/analysis")renderAnalysis();
   else if(r==="data/download")renderDownload();
@@ -9189,6 +9369,7 @@ document.addEventListener("click",function(e){
     var sc3=document.querySelectorAll("[data-status]"),q3;for(q3=0;q3<sc3.length;q3++)sc3[q3].checked=state.sel.indexOf(sc3[q3].dataset.status)>-1;
     state.page=1;renderTable();return;}
   if(d.sum){
+    if(d.sum==="all"&&pageKey()==="Hold"){state.sel=["__hold"];[].forEach.call(document.querySelectorAll("[data-status]"),function(c){c.checked=false;});state.page=1;renderTable();return;}
     state.sel=d.sum==="all"?(CALC[pageKey()]?CALC[pageKey()].cols.slice():[]):[d.sum];
     var sc=document.querySelectorAll("[data-status]"),q2;for(q2=0;q2<sc.length;q2++)sc[q2].checked=state.sel.indexOf(sc[q2].dataset.status)>-1;
     state.page=1;renderTable();openPending(d.sum);return;}
@@ -9239,8 +9420,9 @@ document.addEventListener("click",function(e){
   if(d.save){
     var l=leads.filter(function(x){return x.id===+d.save;})[0], ns=document.getElementById("dStatus").value;
     var oldSt=l.status;
+    if(ns!==oldSt&&pddStatusLock(l,ns))return;
     if(ns!==oldSt&&loginLeaveBlocked(l,ns))return;
-    if(!l.cat&&(ns==="Disburse"||ns==="Disbursement Pending")&&oldSt!==ns&&disbGate(l,function(){var b=document.querySelector('[data-save="'+l.id+'"]');if(b)b.click();}))return;
+    if(!l.cat&&toDisb(ns)&&oldSt!==ns&&disbGate(l,function(){var b=document.querySelector('[data-save="'+l.id+'"]');if(b)b.click();}))return;
     var _ws=l.stage;l.status=ns;l.stage=statusStage[ns];keepInLogin(l,ns,_ws);l.note=document.getElementById("dNote").value;
     l.pdd=l.stage==="Disbursed"?(l.pdd==="—"?"Pending":l.pdd):"—";
     var mv2=pddAutoMove(l,oldSt);
@@ -9666,6 +9848,7 @@ async function doPush(list){
 }
 window.CRM_SYNC={
   waSend:function(body){
+    if(TEST_MODE)return Promise.reject(new Error("WhatsApp sending is off in the test file"));
     if(!sb)return Promise.reject(new Error("Not signed in"));
     return sb.auth.getSession().then(function(r){
       var tok=r.data&&r.data.session&&r.data.session.access_token;if(!tok)throw new Error("Please sign in again");
@@ -9857,6 +10040,8 @@ function start(){
   /* ===== TEST MODE: set to false ONLY in the real CRM file. While true, this copy can read and log in, but every save/delete to Supabase is blocked. ===== */
   if(TEST_MODE){
     var _realSb=sb;
+    var off=function(){return Promise.resolve({data:null,error:{message:'Blocked in the test file'}});};
+    _realSb.auth.updateUser=off;
     var blocked=function(){var p=Promise.resolve({data:[],error:null,count:0,status:200}),px=new Proxy(function(){},{get:function(t,k){if(k==='then')return p.then.bind(p);if(k==='catch')return p.catch.bind(p);if(k==='finally')return p.finally.bind(p);return function(){return px;};},apply:function(){return px;}});return px;};
     var WRITE={insert:1,update:1,upsert:1,delete:1};
     /* TEST_DISB_LIMIT: only this many Disbursed (and therefore PDD) files are shown; all other Disbursed files are hidden in this copy only */
@@ -9866,9 +10051,10 @@ function start(){
     sb=new Proxy(_realSb,{get:function(t,k){
       if(k==='rpc')return function(){console.warn('TEST MODE: rpc blocked');return blocked();};
       if(k==='from')return function(tb){var q=t.from(tb);return new Proxy(q,{get:function(qt,m){if(tb==='leads'&&m==='select')return function(){return wrapQ(qt.select.apply(qt,arguments));};if(WRITE[m])return function(){console.warn('TEST MODE: blocked '+m+' on '+tb);return blocked();};var v=qt[m];return typeof v==='function'?v.bind(qt):v;}});};
+      if(k==='functions')return {invoke:off};
       var v=t[k];return typeof v==='function'?v.bind(t):v;}});
     document.addEventListener('DOMContentLoaded',function(){});
-    var bar=document.createElement('div');bar.id='testModeBar';bar.textContent='TEST MODE \u2013 only 2 disbursement files shown \u2013 changes are NOT saved to the live CRM';
+    var bar=document.createElement('div');bar.id='testModeBar';bar.textContent='TEST MODE \u2013 changes are NOT saved to the live CRM';
     bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b42318;color:#fff;text-align:center;font:600 13px system-ui,sans-serif;padding:6px 10px;pointer-events:none';
     document.body.appendChild(bar);
   }
@@ -9966,10 +10152,11 @@ function renderEmi(){
       <button type="button" class="btn" data-emi-tab="rate" aria-selected="false">Calculate Rate</button>
     </div>
     <section class="emi-panel" id="emiCalcPanel">
-      <h2>Calculate EMI</h2><p class="note">Enter the loan amount, annual interest rate and loan tenure.</p>
+      <h2>Calculate EMI</h2><p class="note">Enter the loan amount, reducing or flat rate, and loan tenure.</p>
       <div class="emi-fields">
         <label class="field"><span>Loan amount (₹)</span><input id="emiPrincipal" type="number" min="1" step="any" placeholder="e.g. 500000"></label>
-        <label class="field"><span>Annual interest rate (%)</span><input id="emiRate" type="number" min="0" step="any" placeholder="e.g. 10.5"></label>
+        <label class="field"><span>Reducing rate % p.a.</span><input id="emiRate" type="number" min="0" step="any" placeholder="e.g. 14"></label>
+        <label class="field"><span>Flat rate % p.a.</span><input id="emiFlat" type="number" min="0" step="any" placeholder="e.g. 8"></label>
         <label class="field"><span>Loan tenure</span><div class="emi-tenure"><input id="emiTenure" type="number" min="1" step="1" placeholder="e.g. 5"><select id="emiTenureUnit"><option value="years">Years</option><option value="months">Months</option></select></div></label>
       </div><button class="btn primary" type="button" id="emiDoCalc">Calculate EMI</button>
       <div class="emi-results" id="emiResults" hidden><div class="emi-main-result"><small>Monthly EMI</small><strong id="emiOut">—</strong></div><div><small>Total interest</small><b id="emiInterest">—</b></div><div><small>Total payment</small><b id="emiTotal">—</b></div></div>
@@ -9981,7 +10168,7 @@ function renderEmi(){
         <label class="field"><span>Monthly EMI (₹)</span><input id="ratePayment" type="number" min="1" step="any" placeholder="e.g. 11000"></label>
         <label class="field"><span>Loan tenure</span><div class="emi-tenure"><input id="rateTenure" type="number" min="1" step="1" placeholder="e.g. 5"><select id="rateTenureUnit"><option value="years">Years</option><option value="months">Months</option></select></div></label>
       </div><button class="btn primary" type="button" id="rateDoCalc">Calculate Rate</button>
-      <div class="emi-results" id="rateResults" hidden><div class="emi-main-result"><small>Annual interest rate</small><strong id="rateOut">—</strong></div><div><small>Total interest</small><b id="rateInterest">—</b></div><div><small>Total payment</small><b id="rateTotal">—</b></div></div>
+      <div class="emi-results" id="rateResults" hidden><div class="emi-main-result"><small>Reducing rate % p.a.</small><strong id="rateOut">—</strong></div><div class="emi-main-result"><small>Flat rate % p.a.</small><strong id="rateFlatOut">—</strong></div><div><small>Total interest</small><b id="rateInterest">—</b></div><div><small>Total payment</small><b id="rateTotal">—</b></div></div>
       <p class="emi-error" id="rateError" hidden></p>
     </section>
   </section>`;
@@ -9992,9 +10179,13 @@ function renderEmi(){
   var q=function(id){return document.getElementById(id)}, moneyFmt=function(n){return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n)};
   v.querySelectorAll("[data-emi-tab]").forEach(function(btn){btn.addEventListener("click",function(){var mode=btn.getAttribute("data-emi-tab");q("emiCalcPanel").hidden=mode!=="emi";q("rateCalcPanel").hidden=mode!=="rate";v.querySelectorAll("[data-emi-tab]").forEach(function(b){var on=b===btn;b.classList.toggle("primary",on);b.setAttribute("aria-selected",on?"true":"false");});});});
   function months(id,unit){var n=Number(q(id).value);return Number.isFinite(n)&&n>0?Math.round(n*(q(unit).value==="years"?12:1)):0;}
+  var lastRate="emiRate";["emiRate","emiFlat"].forEach(function(id){q(id).addEventListener("input",function(){lastRate=id;q(id==="emiRate"?"emiFlat":"emiRate").value="";});});
+  function redRate(p,e,n){if(e*n<=p)return 0;var lo=0,hi=1;for(var i=0;i<100;i++){var r=(lo+hi)/2;if(p*r/(1-Math.pow(1+r,-n))>e)hi=r;else lo=r;}return lo*1200;}
+  function flatRate(p,e,n){return (e*n-p)/p*1200/n;}
   function emiFor(p,annual,n){var r=annual/1200;if(!r)return p/n;var f=Math.pow(1+r,n);return p*r*f/(f-1);}
-  q("emiDoCalc").addEventListener("click",function(){var p=Number(q("emiPrincipal").value),r=Number(q("emiRate").value),n=months("emiTenure","emiTenureUnit");if(!(p>0)||!(r>=0)||!n){toast("Enter a valid loan amount, rate and tenure");return;}var e=emiFor(p,r,n),tot=e*n;q("emiOut").textContent=moneyFmt(e);q("emiInterest").textContent=moneyFmt(tot-p);q("emiTotal").textContent=moneyFmt(tot);q("emiResults").hidden=false;});
+  q("emiDoCalc").addEventListener("click",function(){var p=Number(q("emiPrincipal").value),r=Number(q(lastRate).value),n=months("emiTenure","emiTenureUnit");if(!(p>0)||!(r>=0)||!n){toast("Enter a valid loan amount, rate and tenure");return;}var e=lastRate==="emiFlat"?(p+p*r*n/1200)/n:emiFor(p,r,n),tot=e*n;if(lastRate==="emiFlat")q("emiRate").value=redRate(p,e,n).toFixed(2);else q("emiFlat").value=flatRate(p,e,n).toFixed(2);q("emiOut").textContent=moneyFmt(e);q("emiInterest").textContent=moneyFmt(tot-p);q("emiTotal").textContent=moneyFmt(tot);q("emiResults").hidden=false;});
   q("rateDoCalc").addEventListener("click",function(){var p=Number(q("ratePrincipal").value),pay=Number(q("ratePayment").value),n=months("rateTenure","rateTenureUnit"),err=q("rateError");q("rateResults").hidden=true;err.hidden=true;if(!(p>0)||!(pay>0)||!n){err.textContent="Enter a valid loan amount, EMI and tenure.";err.hidden=false;return;}if(pay*n<p){err.textContent="This EMI and tenure do not repay the entered loan amount.";err.hidden=false;return;}if(Math.abs(pay*n-p)<0.005){var annual=0;}else{var lo=0,hi=1;for(var i=0;i<100;i++){var mid=(lo+hi)/2;if(emiFor(p,mid*1200,n)>pay)hi=mid;else lo=mid;}annual=(lo+hi)/2*1200;}var total=pay*n;q("rateOut").textContent=annual.toFixed(2)+"% p.a.";q("rateInterest").textContent=moneyFmt(total-p);q("rateTotal").textContent=moneyFmt(total);q("rateResults").hidden=false;});
+  q("rateDoCalc").addEventListener("click",function(){var p=Number(q("ratePrincipal").value),e=Number(q("ratePayment").value),n=months("rateTenure","rateTenureUnit");if(p>0&&n&&e*n>=p){q("rateOut").textContent=redRate(p,e,n).toFixed(2)+"%";q("rateFlatOut").textContent=flatRate(p,e,n).toFixed(2)+"%";}});
 }
 (function(){
   var st=document.createElement("style");
@@ -10050,7 +10241,7 @@ function hierMenuOfRoute(r){
   if(r==="integration/forms")return "forms";
   if(r==="integration/custom"||r==="dealer-details"||r==="channelwise"||r==="users"||r==="hierarchy"||r==="major/staff"||r==="major/dealers"||r==="chlist")return "office";
   if(r==="dataup")return hrUserKey(userById(state.meUser))?"leads":"office"; /* Hold/Reject users get it under Leads */
-  if(r==="data/report"||r==="data/analysis"||r==="data/download")return "reports";
+  if(r==="data/summary"||r==="data/report"||r==="data/analysis"||r==="data/download")return "reports";
   if(r==="waba")return "waba";
   if(h==="payments")return "payments";
   if(r==="settings/category")return "settings/category";
@@ -10061,7 +10252,7 @@ var HSUBS={
   leads:[["leads/Audience","Audience"],["leads/Login","Login business"],["leads/Hold","Hold/Reject"],["leads/Disbursed","Disbursement Business"],["leads/pdd","Open files"],["leads/Close","Closed files"]],
   "pdd-status":[["leads/pdd","Open files"],["leads/Close","Closed files"]],
   office:[["major/staff","Staff Details"],["dealer-details","Dealer Details"],["integration/custom","Custom Attributes"],["users","User Management"],["dataup","Calling Data"]],
-  reports:[["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
+  reports:[["data/summary","Business summary"],["data/report","Leads report"],["data/analysis","Analysis"],["leads/data","Data"]],
   payments:[["payments/customer","Customer Payments"],["payments/ledger","My Ledger"],["payments/balance","Account Balance"],["payments/dealerin","Pay In"],["payments/dealer","Pay Out"],["payments/staff","Salaries"],["payments/expense","Expense"]]};
 function hierSubOk(r,u){
   if(!u||hierIsAdmin(u)||pddOnlyUser(u))return true; /* PDD Manager (Arvind): menus are fixed in code, saved Access Control menu lists do not hide them */
@@ -10101,13 +10292,13 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
   }
   document.addEventListener("click",guard,true);
   document.addEventListener("change",guard,true);
-  var _ls2=ldSave;ldSave=function(l,k){var u=userById(state.meUser);if(u&&!hierIsAdmin(u)){var la=hierGet(hierarchyFirst(u.name)).lockAttrs;if(Array.isArray(la)&&la.indexOf(String(k).indexOf("cx_")===0?"cx_":k)>-1){toast("This field is locked for you. Ask Admin");return false;}}return _ls2.apply(this,arguments);};
+  var _ls2=ldSave;ldSave=function(l,k){var u=userById(state.meUser);if(u&&!hierIsAdmin(u)){var la=hierGet(hierarchyFirst(u.name)).lockAttrs;if(Array.isArray(la)&&la.indexOf(String(k).indexOf("cx_")===0?"cx_":k)>-1&&k!=="rto"){toast("This field is locked for you. Ask Admin");return false;}}return _ls2.apply(this,arguments);};
 })();
 /* ---- PDD Manager (Arvind): the only things he can change are the PDD Status fills: PDD Details, PDD type/stage, RTO confirmation and remarks. Lead fields, move, delete and add are locked. ---- */
 (function(){
   function me(){try{return pddOnlyUser(userById(state.meUser));}catch(e){return false;}}
   var st=document.createElement("style");
-  st.textContent="body.pdd-only [data-ldbox],body.pdd-only [data-ldboxsave],body.pdd-only [data-ledit],body.pdd-only [data-ledit2],body.pdd-only [data-lmove],body.pdd-only [data-del],body.pdd-only [data-addlead]{display:none!important}";
+  st.textContent="body.pdd-only [data-ldbox],body.pdd-only [data-ldboxsave],body.pdd-only [data-ledit],body.pdd-only [data-ledit2],body.pdd-only [data-del],body.pdd-only [data-addlead]{display:none!important}";
   document.head.appendChild(st);
   var MSG="You can only edit PDD Status details";
   var _ac=applyChrome;applyChrome=function(){var r=_ac.apply(this,arguments);document.body.classList.toggle("pdd-only",me());return r;};
@@ -10139,9 +10330,285 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
   }
   /* demo lead seeding removed for the live CRM */
   document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest||!me())return;
+    var mvb=t.closest("[data-lmove]");if(mvb&&inPddNow(lead(+mvb.getAttribute("data-lmove"))))return;
     if(t.closest("[data-ldbox],[data-ldboxsave],[data-ledit],[data-ledit2],[data-lmove],[data-del],[data-addlead],[data-ldquickfu]")){e.preventDefault();e.stopPropagation();toast(MSG);}
   },true);
 })();
+/* ===== Flat rate EMI, change log, team leader, RTO lock removal ===== */
+(function(){
+var SKIP={hist:1,chg:1,id:1,seedId:1,ts:1,updated_at:1};
+var NAMES={amount:'Loan amount',owner:'Lead owner',status:'Status',stage:'Stage',rto:'RTO charges',ch:'Challan charges',oth:'Other charges',pf:'Processing fees',ls:'Loan Suraksha',hold:'Hold payment',name:'Name',phone:'Mobile',roi:'Rate of interest',emi:'EMI',tenure:'Tenure',dealer:'Dealer',lender:'Lender'};
+function flat(o,p,out,d){Object.keys(o||{}).forEach(function(k){if(!d&&SKIP[k])return;var v=o[k],key=p?p+'.'+k:k;
+  if(v&&typeof v==='object'&&!Array.isArray(v)&&d<4)return flat(v,key,out,d+1);
+  if(v==null||v===false||(Array.isArray(v)&&!v.length))v='';out[key]=typeof v==='object'?JSON.stringify(v):String(v);});return out;}
+var base={},applying=false;
+function rebase(){base={};fullLeads().forEach(function(l){base[l.id]=flat(l,'',{},0);});}
+var apply=window.CRM_APPLY_LEADS;
+window.CRM_APPLY_LEADS=function(){applying=true;try{return apply.apply(this,arguments);}finally{applying=false;rebase();}};
+var save=saveLeads;
+saveLeads=function(){
+  var u=userById(state.meUser);
+  if(u&&!applying)fullLeads().forEach(function(l){var old=base[l.id],now=flat(l,'',{},0);base[l.id]=now;if(!old)return;
+    Object.keys(Object.assign({},old,now)).forEach(function(k){var a=old[k]||'',b=now[k]||'';if(a===b)return;
+      var f=k.split('.').pop();if(f==='rcCharges')return;var long=(a+b).length>120||/^[\[{]/.test(a||b);
+      (l.chg=l.chg||[]).unshift({ts:stamp(),by:u.name,f:NAMES[f]||f,a:long?'':a,b:long?'(updated)':b});});
+    if(l.chg)l.chg=l.chg.slice(0,100);});
+  return save.apply(this,arguments);};
+/* team leader */
+function cfg(u){return hierGet(hierarchyFirst(u.name));}
+var scope=hierarchyScopeFor;
+hierarchyScopeFor=function(u){var s=scope(u);return u?s.concat(cfg(u).team||[]):s;};
+function summary(u){var keys=[hierarchyFirst(u.name)].concat(cfg(u).team||[]),all=0,n=0,files='';
+  var rows=keys.map(function(k){var m=fullLeads().filter(function(l){return hierarchyFirst(l.owner)===k;}),t=0;
+    m.forEach(function(l){var a=lpNum(l.amount);t+=a;files+='<tr><td><a href="#" data-tlopen="'+l.id+'">'+esc(l.name)+'</a></td><td>'+esc(l.owner||'')+'</td><td>'+esc(l.stage||'')+'</td><td>'+esc(money(a))+'</td></tr>';});
+    all+=t;n+=m.length;return '<tr><td>'+esc(k)+'</td><td>'+m.length+'</td><td>'+esc(money(t))+'</td></tr>';}).join('');
+  return '<div class="tscroll"><table class="pm-tbl"><thead><tr><th>User</th><th>Files</th><th>Amount</th></tr></thead><tbody>'+rows+'<tr><th>Total</th><th>'+n+'</th><th>'+esc(money(all))+'</th></tr></tbody></table></div><div class="tscroll" style="max-height:300px;overflow:auto;margin-top:10px"><table class="pm-tbl"><thead><tr><th>File</th><th>Owner</th><th>Stage</th><th>Amount</th></tr></thead><tbody>'+files+'</tbody></table></div>';}
+var rh=renderHierarchy;
+renderHierarchy=function(){rh.apply(this,arguments);var sel=userById(state.acUser);if(!hierIsAdmin(userById(state.meUser))||!sel)return;
+  var me=hierarchyFirst(sel.name),team=cfg(sel).team||[],seen={};seen[me]=1;
+  var boxes=users.filter(function(u){var k=hierarchyFirst(u.name);if(!u.active||hierIsAdmin(u)||seen[k])return false;seen[k]=1;return true;}).map(function(u){var k=hierarchyFirst(u.name);return '<label class="hchip"><input type="checkbox" data-tl="'+esc(k)+'"'+(team.indexOf(k)>-1?' checked':'')+'> '+esc(u.name)+'</label>';}).join('');
+  document.getElementById('view').insertAdjacentHTML('beforeend','<h3 style="margin:18px 0 6px">Team leader: users under '+esc(sel.name)+'</h3><p class="note">Tick users to make '+esc(sel.name)+' their team leader. The leader sees their files and amounts.</p><div class="hwrap">'+boxes+'</div>'+(team.length?summary(sel):''));};
+document.addEventListener('change',function(e){var t=e.target;if(!t.getAttribute||t.getAttribute('data-tl')===null)return;var sel=userById(state.acUser);if(!sel||!hierIsAdmin(userById(state.meUser)))return;
+  var c=cfg(sel);c.team=[].map.call(document.querySelectorAll('[data-tl]:checked'),function(x){return x.getAttribute('data-tl');});
+  if(c.team.length&&sel.ownOnly){sel.ownOnly=false;saveUsers();}hierSave();renderHierarchy();});
+var btn=document.createElement('button');btn.className='btn primary';btn.textContent='My Team';btn.style.cssText='position:fixed;right:14px;bottom:40px;z-index:900;display:none';document.body.appendChild(btn);
+var had=0;setInterval(function(){var u=userById(state.meUser);btn.style.display=u&&(cfg(u).team||[]).length?'':'none';if(u&&had!==u.id){had=u.id;rebase();}if(!u)had=0;},1000);
+btn.onclick=function(){var o=xPop('tlPop','<h2>My Team</h2>'+summary(userById(state.meUser))+'<div class="actions"><button class="btn" id="tlClose">Close</button></div>');
+  o.onclick=function(e){var id=e.target.getAttribute('data-tlopen');if(id){e.preventDefault();o.remove();openLead(+id);}else if(e.target.id==='tlClose')o.remove();};};
+})();
+/* ===== diary items 12-13 ===== */
+(function(){
+var rl=renderLead;
+renderLead=function(){var r=rl.apply(this,arguments),l=curLead();
+  if(l&&inPddCtx(l)){var d=pddDisbDate(l);document.querySelectorAll('#view [data-fu]').forEach(function(x){var f=l.fu[+x.getAttribute('data-fu')];if(f&&f.date<d)x.closest('.fu-row').style.display='none';});}
+  return r;};
+})();
+/* ===== RTO charges are hidden from the PDD user; RC charges are hidden from everyone else ===== */
+(function(){
+function hide(){if(!state.meUser)return;var pm=pmUser(),w=pm?'RTO':'RC',label=new RegExp('^\\s*'+w+' charges( to customer)?\\s*(\\(₹\\))?\\s*$','i'),hist=new RegExp(w+' charges updated','i');
+  document.querySelectorAll('#view td,#view th,#view label,#view span,#view small,#view dt,#modal td,#modal label,#modal span,#modal small').forEach(function(e){
+    if(e.children.length||!label.test(e.textContent))return;var box=e.closest('tr,.nd-f,.kpi,label')||e.parentNode;if(e.nodeName!=='TH'&&box.style.display!=='none')box.style.display='none';});
+  document.querySelectorAll('#view li,#modal li').forEach(function(li){if(hist.test(li.textContent)&&li.style.display!=='none')li.style.display='none';});}
+new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
+})();
+/* ===== Audience / new lead hidden fields, larger share popup ===== */
+(function(){
+var st=document.createElement('style');st.textContent='.modal.bigshare{width:min(960px,calc(100% - 16px));height:calc(100% - 24px)}.modal.bigshare .repscroll{max-height:none!important}.modal.bigshare .sh-preview{max-height:42vh}.modal.bigshare .actions{position:sticky;bottom:-20px;background:var(--surface);padding:12px 0;flex-wrap:wrap;z-index:5}.modal.bigshare .actions .btn,.modal.bigshare [data-gshare]{padding:10px 18px;font-size:15px}';document.head.appendChild(st);
+var rx=/^\s*(IDV( Value)?|Ins(urance|\.)? Expiry( Date)?|RTO Set Received|(RTO|RC) Charges)\s*(\(₹\))?\s*\*?\s*$/i;
+function hide(root){root.querySelectorAll('td,label,span,small,dt,div').forEach(function(e){
+  var t=e.firstChild;if(!t||t.nodeType!==3||!rx.test(t.nodeValue))return;var box=e.closest('tr,.field,.nd-f,.kpi,label')||e.parentNode;if(box!==root&&box.style.display!=='none')box.style.display='none';});}
+function run(){var m=document.getElementById('modal'),v=document.getElementById('view');if(!state.meUser)return;
+  var big=!!m.querySelector('#shPreview,[data-gshare]');if(m.classList.contains('bigshare')!==big)m.classList.toggle('bigshare',big);
+  if(m.querySelector('#aStatus'))hide(m);
+  if(String(state.route).indexOf('lead/')===0){var l=curLead();if(l&&l.stage==='Audience'&&!l.cat)hide(v);}}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
+})();
+/* ===== PDD Open / Closed: arrow to close or open the filter options ===== */
+(function(){
+var shut=false;
+function run(){var bar=document.querySelector('#view .pddbar');if(!bar||bar.closest('.fpanel'))return;
+  var b=bar.previousElementSibling;
+  if(!b||!b.hasAttribute('data-ftoggle')){b=document.createElement('button');b.type='button';b.className='btn';b.setAttribute('data-ftoggle','');b.style.margin='0 0 8px';
+    b.onclick=function(){shut=!shut;run();};bar.parentNode.insertBefore(b,bar);}
+  var t=shut?'\u25BC':'\u25B2',tip=shut?'Show filters':'Hide filters';if(b.textContent!==t){b.textContent=t;b.title=tip;b.setAttribute('aria-label',tip);}
+  b.setAttribute('aria-expanded',String(!shut));var d=shut?'none':'';if(bar.style.display!==d)bar.style.display=d;}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
+})();
+/* ===== diary changes ===== */
+(function(){
+var css=document.createElement('style');css.textContent='[data-pddamounts]{display:none!important}';document.head.appendChild(css);
+function table(key,title,first,get){var rows=leadRows(key,true),by={},st=[];
+  rows.forEach(function(l){var n=get(l);if(!n)return;var s=pddSt(l);if(st.indexOf(s)<0)st.push(s);var o=by[n]||(by[n]={t:0});o.t++;o[s]=(o[s]||0)+1;});
+  st.sort(function(a,b){return PDD_ST.indexOf(a)-PDD_ST.indexOf(b);});
+  return '<section class="nd-card" style="margin:10px 0"><h3 class="nd-h">'+title+'</h3><div class="tscroll"><table class="pm-tbl"><thead><tr><th>'+first+'</th><th>Total files</th>'+st.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'</tr></thead><tbody>'+Object.keys(by).sort().map(function(n){return '<tr><td>'+esc(n)+'</td><td>'+by[n].t+'</td>'+st.map(function(s){return '<td>'+(by[n][s]||0)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section>';}
+var G={owner:['Lead owner',function(l){return l.owner;}],dealer:['Dealer',function(l){return l.dealer;}],caseb:['Case booked in',function(l){return ldx(l).caseBooked;}],lender:['Lender',function(l){return l.lender;}]},pick='owner';
+rtoSumHtml=function(key){key=key||pageKey();return table(key,'RTO person wise: files by stage','RTO person',rtoPersonOf);};
+document.addEventListener('change',function(e){if(e.target.hasAttribute&&e.target.hasAttribute('data-sumby')){pick=e.target.value;renderTable();}});
+var gp=gsPicker;
+gsPicker=function(by){gp(by);var map=gsRows(pageKey(),by);document.querySelectorAll('#modal [data-gshare]').forEach(function(b){var n=b.getAttribute('data-gsname');if(!map[n])return;
+  b.insertAdjacentHTML('afterend',' <button class="btn" data-gsfiles>Open</button>');
+  b.nextElementSibling.onclick=function(){var td=b.parentNode;if(td.querySelector('div'))return;td.insertAdjacentHTML('beforeend','<div>'+map[n].map(function(l){return '<a href="#" data-gsgo="'+l.id+'">'+esc(l.name)+'</a>';}).join('<br>')+'</div>');};});};
+document.addEventListener('click',function(e){var id=e.target.getAttribute&&e.target.getAttribute('data-gsgo');if(id){e.preventDefault();closeAll();openLead(+id);}});
+function pmMove(l){if(!pddEligible(l)){toast('You can only move disbursed files to PDD');return;}
+  if(dsbMissing(l).length||mandMissing(l,true).length){toast('Fill the mandatory details before moving to PDD');return;}
+  var o=xPop('pmPop','<h2>Move to PDD</h2><p>'+esc(l.name)+'</p><div class="actions"><button class="btn" data-no>Cancel</button><button class="btn primary" data-yes>Move to PDD</button></div>');
+  o.onclick=function(e){if(e.target.hasAttribute('data-no'))o.remove();else if(e.target.hasAttribute('data-yes')){o.remove();ensure(l);l.pddMoved=true;if(!l.pddSt)l.pddSt='Open';if(!l.pdd||l.pdd==='—')l.pdd='Pending';l.hist.unshift({ts:stamp(),text:'Lead moved to PDD Status by PDD manager',type:'status'});saveLeads();toast('Moved to PDD');render();}};}
+var mv=openMoveCat;openMoveCat=function(id){var ml=id?lead(+id):curLead();if(ml&&inPddNow(ml)&&!isApprovedRto(ml)){toast('Use Share to Closure to close this file');return;}if(pmUser()){var l=id?lead(+id):curLead();if(!l)return;if(!inPddNow(l)){pmMove(l);return;}var r=mv.apply(this,arguments),o=document.getElementById('mvOwner');if(o)o.disabled=true;return r;}return mv.apply(this,arguments);};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-addlead]');if(t&&pmUser()){e.preventDefault();e.stopImmediatePropagation();toast('Not allowed for PDD user');}},true);
+var rl=renderLead;
+renderLead=function(){var r=rl.apply(this,arguments),l=curLead(),v=document.getElementById('view');if(!l||l.cat)return r;
+  if(pmUser()&&pddEligible(l)){v.insertAdjacentHTML('afterbegin','<button class="btn primary" data-pmmove style="margin:0 0 10px">Move to PDD</button>');v.querySelector('[data-pmmove]').onclick=function(){pmMove(l);};}
+  if(l.stage==='Audience')v.querySelectorAll('td.k').forEach(function(td){if(/^\s*(IDV Value|Insurance Expiry|Ins\. Expiry|RTO Set Received|RTO Charges)/i.test(td.textContent))td.parentNode.style.display='none';});
+  return r;};
+})();
+
+/* ===== Closed files are read only until moved back to Open ===== */
+(function(){
+function closed(l){return !!l&&!l.cat&&inCloseNow(l);} /* closed files are view only; only Open files can be edited */
+function deny(){toast('This file is closed. Move it to Open to make changes');}
+var pv=pddViewOnly;pddViewOnly=function(l){return closed(l)||pv.apply(this,arguments);};
+var pc=pddCtrlHtml;pddCtrlHtml=function(l){if(closed(l))return '';var h=pc.apply(this,arguments);
+  return inCloseNow(l)?h.replace(/<select id="pddStage">[\s\S]*?<\/select>/,'<select id="pddStage" disabled><option value="'+PDD_ST[4]+'">'+PDD_ST[4]+'</option></select>'):h;};
+var pdh=pddDetHtml;pddDetHtml=function(l){return closed(l)?pddReadHtml(l):pdh.apply(this,arguments);};
+var sv=ldSave;ldSave=function(l){if(closed(l)){deny();return false;}return sv.apply(this,arguments);};
+var qf=ldQuickFu;ldQuickFu=function(l){if(closed(l)){deny();return;}return qf.apply(this,arguments);};
+var cs=changeStatus;changeStatus=function(){if(closed(curLead())){deny();renderLead();return;}return cs.apply(this,arguments);};
+var ss=submitLeadStatus;submitLeadStatus=function(){if(closed(curLead())){deny();return;}return ss.apply(this,arguments);};
+var rl=renderLead;renderLead=function(){var r=rl.apply(this,arguments),l=curLead(),v=document.getElementById('view');
+  if(!l||l.cat||!inPddNow(l))return r;
+  if(state.ldPay&&String(state.listRoute||'').indexOf('payments')===0)return r; /* payment entry from Accounts still works */
+  if(!inCloseNow(l))v.querySelectorAll('[data-lmove]').forEach(function(b){b.style.display='none';});
+  if(!closed(l))return r;
+  if(state.ldTab!=='docs')v.insertAdjacentHTML('beforeend','<div style="margin-top:12px">'+ldDocsTab(l)+'</div>');
+  v.querySelectorAll('input,select,textarea').forEach(function(e){e.disabled=true;});
+  v.querySelectorAll('[data-ldbox],[data-ldboxsave],[data-ledit],[data-ledit2],[data-del],[data-docup],[data-docrm],[data-pdedit],[data-ldquickfu],#pdSave,#pdCancel,#addFu,#addNote,#ldSubmit,#pddCtrlSave,.st-grid,.st-sub,.st-note,.noteform,.fu-add,.nd-foot').forEach(function(e){e.style.display='none';});
+  return r;};
+document.addEventListener('change',function(e){var t=e.target;if(!t.hasAttribute||!t.hasAttribute('data-rtosel'))return;var box=t.closest('.nd-f'),add=t.value==='__add';
+  box.querySelector('[data-rtonewrow]').hidden=!add;if(add)box.querySelector('[data-rtonew]').focus();else box.querySelector('[data-pd="work"]').value=t.value;});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-rtoadd]');if(!t||!hierIsAdmin(userById(state.meUser)))return;
+  var box=t.closest('.nd-f'),inp=box.querySelector('[data-rtonew]'),n=inp.value.trim().replace(/\s+/g,' ');if(!n||n.toLowerCase()==='other'){toast('Type the RTO person name');inp.focus();return;}
+  var same=rtoPersons().filter(function(x){return x.toLowerCase()===n.toLowerCase();})[0],sel=box.querySelector('[data-rtosel]');
+  if(same)n=same;else{var h=hierLoad();h.__rtoPersons=(h.__rtoPersons||[]).concat([n]);hierSave();var o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.querySelector('[value="__add"]'));}
+  sel.value=n;box.querySelector('[data-pd="work"]').value=n;box.querySelector('[data-rtonewrow]').hidden=true;inp.value='';toast(same?'Already in the list, selected':'RTO person added');});
+/* list rows: no edit / delete for closed files; PDD Manager sees the move button only on PDD Status files */
+new MutationObserver(function(){if(!state.meUser)return;document.querySelectorAll('#view [data-lmove]').forEach(function(b){var l=lead(+b.getAttribute('data-lmove'));if(!l)return;
+  if((pageKey()==='pdd'||(inPddNow(l)&&!isApprovedRto(l))||(pmUser()&&!inPddNow(l)))&&b.style.display!=='none')b.style.display='none';
+  if(inCloseNow(l)&&pageKey()!=='pdd')b.parentNode.querySelectorAll('[data-ledit2],[data-del]').forEach(function(x){if(x.style.display!=='none')x.style.display='none';});});}).observe(document.body,{childList:true,subtree:true});
+})();
+/* ===== Excel downloads of customer files (entries template) ===== */
+/* ===== Excel downloads of customer files use the "Entries in CRM" template (29 columns) ===== */
+var TPL_HEAD=["Case Book In","Month","Name","Lendor","Vehicle No","Dealer","Lead Owner","Net Disburse from Bank","In Bank Acc","Date","Difference","RTO Charges","Hold Amt","Net Disbursement to Client","Balance to Pay","Total Paid to customer","RC Charges","From Bank","Date","Remarks"];
+function tplHead(n){ /* n = number of partial payment column groups */
+  var h=TPL_HEAD.slice(0,16),i;
+  for(i=1;i<=n;i++)h.push("Partial Payment-"+i+" Date","Partial Payment-"+i+" Amount","Partial Payment-"+i+" From Bank");
+  return h.concat(TPL_HEAD.slice(16));
+}
+function tplPaid(l){var x=ldx(l),nd=x.nd||{},cp=Array.isArray(x.cpay)?x.cpay:[];
+  return (cp.length?cp.filter(cpIsPay):[nd.p1,nd.p2,nd.p3].map(function(v){return {amt:v};})).filter(function(e){return e&&lpNum(e.amt)>0;});}
+function tplCol(i){return i<26?String.fromCharCode(65+i):tplCol(Math.floor(i/26)-1)+String.fromCharCode(65+i%26);}
+function tplDate(v){var m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(Date.UTC(+m[1],m[2]-1,+m[3])):"";}
+function tplRow(l,n,slots){ /* n = Excel row number */
+  var x=ldx(l),nd=x.nd||{},disb=l.stage==="Disbursed";
+  var cp=Array.isArray(x.cpay)?x.cpay:[];
+  var bank=Array.isArray(x.bankReceipts)?x.bankReceipts:(x.bank&&lpNum(x.bank.amt)?[x.bank]:cp.filter(function(e){return e&&e.type==="From bank";}));
+  bank=bank.filter(function(e){return e&&lpNum(e.amt)>0;});
+  var paid=tplPaid(l);
+  function sum(a){return a.reduce(function(t,e){return t+lpNum(e.amt);},0);}
+  var net=disb?cpBankNet(l):"",got=bank.length?sum(bank):"",rto=cpRtoTotal(l),hold=cpHoldTotal(l),tot=sum(paid);
+  var lastBank=bank.map(function(e){return String(e.date||"");}).sort().pop();
+  var when=(disb&&dsbDateVal(l))||l.date||"",d=tplDate(when);
+  var client=disb?net-rto-hold:"";
+  function f(formula,result){return disb?{formula:formula,result:result}:"";}
+  var row=[x.caseBooked||"",d?d.toLocaleString("en-GB",{month:"short",timeZone:"UTC"})+"-"+d.getUTCFullYear():"",l.name||"",l.lender||"",l.reg||"",l.dealer||"",l.owner||"",
+    net,got,tplDate(lastBank),got===""?"":f("I"+n+"-H"+n,got-net),rto,hold,f("H"+n+"-L"+n+"-M"+n,client),f("N"+n+"-P"+n,client-tot),
+    ""];
+  var cells=[];
+  for(var i=0;i<slots;i++){
+    var e=paid[i];
+    row.push(e?tplDate(e.date):"",e?lpNum(e.amt):"",e?e.acc||"":"");
+    cells.push(tplCol(17+i*3)+n);
+  }
+  row[15]={formula:"SUM("+cells.join(",")+")",result:tot};
+  row.push(dsbHas(nd.rcCharges)?lpNum(nd.rcCharges):"","","",leadRemarkText(l)||"");
+  return row;
+}
+/* Customer Payments layout (29 columns; more partial payments add more groups) */
+var CP_HEAD=["Case Book In","Month","Name","Lendor","Vehicle No","Dealer","Lead Owner","Net Disburse from Bank","RTO Charges","Hold Amt","Net Disbursement to Client","Received from Bank","In Bank Acc","Date","Balance to Pay","Total Paid to customer","RC Charges","From Bank","Date","Remarks"];
+function cpTplHead(n){
+  var h=CP_HEAD.slice(0,16),i;
+  for(i=1;i<=n;i++)h.push("Partial Payment-"+i+" Amount","Partial Payment-"+i+" From Bank","Partial Payment-"+i+" Date");
+  return h.concat(CP_HEAD.slice(16));
+}
+function cpTplRow(l,n,slots){
+  var base=tplRow(l,n,slots),x=ldx(l),disb=l.stage==="Disbursed";
+  var cp=Array.isArray(x.cpay)?x.cpay:[];
+  var bank=Array.isArray(x.bankReceipts)?x.bankReceipts:(x.bank&&lpNum(x.bank.amt)?[x.bank]:cp.filter(function(e){return e&&e.type==="From bank";}));
+  var accs=[];bank.forEach(function(e){var a=e&&lpNum(e.amt)>0?String(e.acc||""):"";if(a&&accs.indexOf(a)<0)accs.push(a);});
+  var net=base[7],got=base[8],when=base[9],rto=base[11],hold=base[12],tot=base[15].result;
+  var client=disb?{formula:"H"+n+"-I"+n+"-J"+n,result:net-rto-hold}:"";
+  var bal=disb?{formula:"K"+n+"-P"+n,result:net-rto-hold-tot}:"";
+  var row=base.slice(0,7).concat([net,rto,hold,client,got,accs.join(", "),when,bal,""]),cells=[],i;
+  for(i=0;i<slots;i++){
+    var at=16+i*3;
+    row.push(base[at+1],base[at+2],base[at]); /* amount, from bank, date */
+    cells.push(tplCol(16+i*3)+n);
+  }
+  row[15]={formula:"SUM("+cells.join(",")+")",result:tot};
+  return row.concat(base.slice(16+slots*3));
+}
+function tplLoadExcel(ok){
+  if(window.ExcelJS){ok();return;}
+  toast("Preparing Excel file...");
+  var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+  sc.onload=ok;sc.onerror=function(){toast("Excel download unavailable. Please check the internet and try again.");};
+  document.head.appendChild(sc);
+}
+function tplDownload(rows,name,sumTable,after,cpLayout){
+  var allowed=!!window.CRM_ALLOW_DL;try{allowed=allowed||hierCan("x");}catch(e){}
+  if(!allowed){toast("You do not have download permission. Ask Admin");return;}
+  tplLoadExcel(function(){
+    var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1",{views:[{state:"frozen",ySplit:1}]});
+    var thin={style:"thin"},box={top:thin,left:thin,bottom:thin,right:thin};
+    function style(c,size){c.font={name:"Arial",size:size};c.border=box;c.alignment={horizontal:"left"};}
+    var slots=rows.reduce(function(m,l){return Math.max(m,tplPaid(l).length);},3),head=cpLayout?cpTplHead(slots):tplHead(slots);
+    function money(i){return (cpLayout?[7,8,9,10,11,14,15]:[7,8,10,11,12,13,14,15]).indexOf(i)>-1||/ Amount$|^RC Charges$/.test(head[i]);}
+    head.forEach(function(h,i){
+      var c=ws.getCell(1,i+1),col=tplCol(i);c.value=h;style(c,15);
+      var bg=cpLayout&&i<12?"FFFFFF00":col==="H"?"FFEEECE1":col==="O"?"FFF2F2F2":"";
+      if(bg)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:bg}};
+      ws.getColumn(i+1).width=Math.max(i?13:16,Math.ceil(h.length*1.35)+2);
+    });
+    var data=rows.map(function(l,k){return (cpLayout?cpTplRow:tplRow)(l,k+2,slots);});
+    data.forEach(function(r,k){r.forEach(function(v,i){
+      var c=ws.getCell(k+2,i+1);c.value=v===""?null:v; /* truly empty, so formulas do not show #VALUE! */style(c,12);
+      if(v instanceof Date)c.numFmt="dd/mm/yyyy";else if(money(i))c.numFmt="#,##0;-#,##0;0";
+    });});
+    if(data.length){
+      var last=data.length+1,t=last+2;
+      (cpLayout?["H","I","J","K","L","O","P"]:["H","L","M","O","P"]).forEach(function(col){
+        var i=col.charCodeAt(0)-65,total=data.reduce(function(a,r){var v=r[i];v=v&&v.result!==undefined?v.result:v;return a+(typeof v==="number"?v:0);},0);
+        var c=ws.getCell(col+t);c.value={formula:"SUM("+col+"2:"+col+last+")",result:total};c.font={name:"Arial",size:14};c.numFmt="#,##0;-#,##0;0";
+      });
+    }
+    if(sumTable){var s=wb.addWorksheet("RTO person summary");Array.prototype.forEach.call(sumTable.rows,function(tr){s.addRow(Array.prototype.map.call(tr.cells,function(c){return c.textContent;}));});s.columns.forEach(function(c){c.width=22;});}
+    wb.xlsx.writeBuffer().then(function(buf){
+      var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      a.download=name.replace(/[^a-z0-9_-]+/gi,"_")+".xlsx";document.body.appendChild(a);
+      window.CRM_ALLOW_DL=true;try{a.click();}finally{window.CRM_ALLOW_DL=false;}
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+      toast("Excel download started");if(after)after();
+    }).catch(function(e){toast("Could not create the Excel file: "+e.message);});
+  });
+}
+/* category pages (Login, Disbursement, Hold/Reject, etc.) */
+downloadPageExcel=function(){
+  if(!hierCan("x")){toast("Only Admin can download category reports");return;}
+  var key=pageKey(),rows=leadRows(key);
+  if(!rows.length){toast("No files to download for the selected filters");return;}
+  var r=getRange(key);tplDownload(rows,String(catName(key)||stageName[key]||"Leads")+"_"+r.from+"_to_"+r.to);
+};
+/* PDD Open / Closed. The PDD Manager keeps the earlier list, so payment figures are not shared with that login. */
+var tplOldPdd=downloadPddFilteredExcel;
+downloadPddFilteredExcel=function(){
+  if(pmUser())return tplOldPdd.apply(this,arguments);
+  var key=pageKey(),rows=leadRows(key);
+  if(!rows.length){toast("No files to download for the selected filters");return;}
+  var d=document.createElement("div");d.innerHTML=rtoSumHtml(key);
+  window.CRM_ALLOW_DL=true;try{tplDownload(rows,(key==="Close"?"PDD_Closed_files_":"PDD_Open_files_")+ymd(TODAY),d.querySelector("table"));}finally{window.CRM_ALLOW_DL=false;}
+};
+downloadPddGroupExcel=function(kind,value){
+  var rows=calcRows("pdd").filter(function(l){return String((kind==="firm"?ldx(l).caseBooked:l[kind])||"Not set")===String(value);});
+  if(!rows.length){toast("No PDD files found in the selected filters.");return;}
+  tplDownload(rows,"PDD_"+kind+"_"+value+"_"+ymd(TODAY));
+};
+/* Customer Payments */
+cpExportExcel=function(){
+  var ok=false;try{ok=!!(canDownloadLeadCategory()||hierCan("x"));}catch(e){}
+  if(!ok){toast("You do not have download permission. Ask Admin");return;}
+  var f=state.lp.cf,rows=lpCustRows(true).filter(function(r){return (!f.from&&!f.to)||cpTx(r.l,f).any;}).map(function(r){return r.l;});
+  if(!rows.length){toast("No files to download for the selected filters");return;}
+  window.CRM_ALLOW_DL=true;try{tplDownload(rows,"customer-payments-"+ymd(TODAY),null,null,true);}finally{window.CRM_ALLOW_DL=false;}
+};
 })();
 </script>
 <script>
@@ -10513,6 +10980,7 @@ function hierAdminMe(){return hierIsAdmin(userById(state.meUser));}
  var mo=new MutationObserver(showFab);mo.observe(document.body,{childList:true,subtree:true});showFab();if(signedIn()&&typeof window.render==='function'){window.render();}
 })();
 </script>
+
 
 </body>
 </html>
