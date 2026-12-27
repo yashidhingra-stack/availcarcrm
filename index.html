@@ -6435,8 +6435,21 @@ function cpDsbFiles(){
 function cpDsbModal(){
   var list=cpDsbFiles(),sts=["Advance Disbursement","Disburse"];
   var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st;});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
-  var body=list.map(function(l){return '<tr><td>'+esc(l.name||"")+'</td><td>'+esc(l.reg||"\u2014")+'</td><td>'+esc(l.lender||"\u2014")+'</td><td>'+esc(l.dealer||"\u2014")+'</td><td>'+esc(l.status)+'</td><td>'+esc(money(lpNum(l.amount)))+'</td></tr>';}).join("");
-  var m=openPayModal('<h2>Total pending payments</h2><p>'+esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b></p><div class="tscroll"><table class="pm-tbl"><thead><tr><th>Client</th><th>Vehicle number</th><th>Lender</th><th>Dealer</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="actions"><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
+  var cols=["Client","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank"];
+  var rows=list.map(function(l){var nd=ldx(l).nd||{};return [l.name||"",l.reg||"",l.lender||"",l.dealer||"",l.status,lpNum(l.amount),lpNum(nd.pf),lpNum(nd.ls),cpBankNet(l)];});
+  var tot=[5,6,7,8].map(function(i){return rows.reduce(function(t,r){return t+r[i];},0);});
+  var body=rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td>'+esc(i>4?money(v):(v||"\u2014"))+'</td>';}).join("")+'</tr>';}).join("");
+  var m=openPayModal('<h2>Total pending payments</h2><p>'+esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b></p><div class="tscroll"><table class="pm-tbl" style="min-width:1100px"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join("")+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="5">Total ('+rows.length+' files)</th>'+tot.map(function(v){return '<th>'+esc(money(v))+'</th>';}).join("")+'</tr></tfoot></table></div><div class="actions"><button class="btn" data-cpdsbdl>Download Excel</button><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
+  m.querySelector("[data-cpdsbdl]").onclick=function(){
+    var ok=false;try{ok=!!(canDownloadLeadCategory()||hierCan("x"));}catch(e){}
+    if(!ok){toast("You do not have download permission. Ask Admin");return;}
+    if(!rows.length){toast("No files to download");return;}
+    if(!window.XLSX){toast("Excel export needs the internet connection");return;}
+    var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([cols].concat(rows,[["Total","","","",""].concat(tot)]));
+    ws["!cols"]=cols.map(function(c){return {wch:Math.max(18,c.length+2)};});
+    XLSX.utils.book_append_sheet(wb,ws,"Pending payments");
+    window.CRM_ALLOW_DL=true;try{XLSX.writeFile(wb,"Total_pending_payments_"+ymd(TODAY)+".xlsx");}finally{window.CRM_ALLOW_DL=false;}
+  };
 }
 function cpSubPanels(adv,pend,all){
   all=all||adv;
