@@ -463,7 +463,7 @@ td select{border:1px solid var(--line);background:var(--surface);border-radius:8
 .pop.wide{min-width:310px}
 .pop select{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
 .repcard{margin-bottom:12px}
-.repq{flex:1;min-width:220px;max-width:420px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.repq{flex:1 1 100%;width:100%;min-width:220px;max-width:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
 .repbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg-btn{border:0;background:var(--surface);padding:7px 14px}
@@ -1184,7 +1184,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-9</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-12</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -1504,7 +1504,6 @@ function renderNav(){
     {id:"emi",label:"EMI Calculator",icon:"card",route:"emi"},
     {id:"rto-type",label:"RTO Type",icon:"folder",pddOnly:true,kids:[["leads/Disbursed","All disbursement files"]]} /* PDD Manager login only: every disbursement file, before PDD Status */,
     {id:"pdd-status",label:"PDD Status",icon:"folder",kids:[["leads/pdd","Open files"],["leads/Close","Closed files"]]},
-    {id:"docs",label:"Documents Required",icon:"doc",route:"docs/required",pddOnly:true},
     {id:"payments",label:"Accounts",icon:"card",kids:[["payments/customer","Customer Payments"],["payments/ledger","My Ledger"],["payments/balance","Account Balance"],["payments/dealerin","Pay In"],["payments/dealer","Pay Out"],["payments/staff","Salaries"],["payments/expense","Expense"]]},
     {id:"office",label:"For Office Use",icon:"db",kids:[["major/staff","Staff Details"],["dealer-details","Dealer Details"],["integration/custom","Custom Attributes"],["hierarchy","Access Control"],["users","User Management"],["dataup","Calling Data"]]},
     {id:"waba",label:"WABA",icon:"chat",route:"waba"},
@@ -1515,7 +1514,7 @@ function renderNav(){
   function flat(kids){var o=[];kids.forEach(function(k){if(k.group)o=o.concat(k.kids);else o.push(k);});return o;}
   function btn(k){return '<button data-route="'+k[0]+'" class="'+(cur===k[0]?"active":"")+'">'+k[1]+'</button>';}
   MENU.forEach(function(n){
-    if(n.pddOnly&&!pddOnlyUser(cu))return;if(pddOnlyUser(cu)&&n.id!=="rto-type"&&n.id!=="pdd-status"&&n.id!=="docs")return; /* PDD Manager (Arvind): RTO Type and PDD Status only */
+    if(n.pddOnly&&!pddOnlyUser(cu))return;if(pddOnlyUser(cu)&&n.id!=="rto-type"&&n.id!=="pdd-status")return; /* PDD Manager (Arvind): RTO Type and PDD Status only */
     if(!hierIsAdmin(cu)&&!hierMenuOk(n.id,cu))return; /* menu hidden for this user on the Hierarchy page */
     if(n.kids){
       var vis=[];
@@ -1688,6 +1687,29 @@ function colState(key){
   if(cpxOn(key))CPX.forEach(function(c){if(cso[c[0]]===undefined)cso[c[0]]=true;});
   return cso;
 }
+function leadSearchHaystack(l){
+  var parts=[],seen=0;
+  function walk(v,depth){
+    if(v===null||v===undefined||depth>4||seen>700)return;
+    if(typeof v==="string"||typeof v==="number"||typeof v==="boolean"){
+      parts.push(String(v));seen++;return;
+    }
+    if(Array.isArray(v)){v.forEach(function(x){walk(x,depth+1);});return;}
+    if(typeof v==="object"){
+      Object.keys(v).forEach(function(k){
+        if(seen>700)return;
+        parts.push(k);walk(v[k],depth+1);
+      });
+    }
+  }
+  walk(l,0);
+  var x=ldx(l)||{},nd=x.nd||{};
+  parts.push("name",l.name,"mobile",l.phone,"vehicle",l.vehicle,l.reg,
+    "case booked in",x.caseBooked,"lender",l.lender,"dealer",l.dealer,
+    "lead owner",l.owner,"loan amount",l.amount,"loan suraksha",nd.ls,
+    "motor insurance",x.motorIns,"calculated loan amount",dsbLoanAmount(l));
+  return parts.join(" ").toLowerCase();
+}
 function leadRows(key,noSel){
   var st=pageStages(key), q=state.q.trim().toLowerCase(), f=state.f, lr=getRange(key), sf=state.sf;
   if(key==="Hold")st=["Hold","Rejected"]; /* Hold/Reject: one common list */
@@ -1720,13 +1742,8 @@ function leadRows(key,noSel){
     if(f.min!==""&&l.amount<+f.min)return false;
     if(f.max!==""&&l.amount>+f.max)return false;
     if(q){
-      var hay=[];
-      if(sf.name)hay.push(l.name);
-      if(sf.phone)hay.push(l.phone);
-      if(sf.veh)hay.push(l.reg,l.vehicle);
-      if(sf.lender)hay.push(l.lender);
-      if(sf.dealer)hay.push(l.dealer);
-      if(hay.join(" ").toLowerCase().indexOf(q)<0)return false;
+      /* Search every lead field, nested/custom column and calculated value. */
+      if(leadSearchHaystack(l).indexOf(q)<0)return false;
     }
     return true;
   });
@@ -2194,10 +2211,10 @@ function renderLeads(){
   var title=key==="Close"?"Closed":key==="Hold"?"Hold/Reject":(catName(key)||stageName[key]||"Leads");
   var opts=key==="Close"&&pddDaysMode(key)?[PDD_ST[4]]:statusOptions(key), caret=ic("caret");
   var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><h1>'+title+'</h1></div><div class="tb">';
-  if(key==="Login"&&hierMenuOk("docs",userById(state.meUser)))h+='<button class="btn" type="button" data-route="docs/required">'+ic("doc")+' Documents Required</button>';
+  if(key==="Login"&&hierMenuOk("leads",userById(state.meUser)))h+='<button class="btn" type="button" data-route="docs/required">'+ic("doc")+' Documents Required</button>';
   h+='<div class="pw"><button class="btn dark" data-pop="status" aria-haspopup="true" aria-expanded="false"><span id="selLabel"></span> '+caret+'</button><div class="pop" id="pop-status" hidden><div class="pop-top"><button data-sel="all">Select all</button><button data-sel="reset">Reset all</button></div><div class="pop-list">'+
     opts.map(function(s){return '<label class="chk"><input type="checkbox" data-status="'+s+'"'+(state.sel.indexOf(s)>-1?" checked":"")+'>'+dotted(s)+s+'</label>';}).join("")+'</div></div></div>';
-  h+='<div class="searchbox pw"'+'><input type="search" id="q" placeholder="Name, mobile or vehicle number" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
+  h+='<div class="searchbox pw"'+'><input type="search" id="q" placeholder="Search name, mobile, vehicle, case booked in, lender, dealer, lead owner, loan amount or any column" value="'+esc(state.q)+'" aria-label="Search leads"><button class="icon-btn" data-pop="sfields" aria-label="Choose search fields" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+'</button><div class="pop r" id="pop-sfields" hidden><div class="pop-top"><strong>Search in</strong></div>'+
     [["name","Name"],["phone","Mobile"],["veh","Vehicle and number"],["lender","Lender"],["dealer","Dealer"]].map(function(x){return '<label class="chk"><input type="checkbox" data-sf="'+x[0]+'"'+(state.sf[x[0]]?" checked":"")+'>'+x[1]+'</label>';}).join("")+'</div></div>';
   if(key==="Disbursed")h+='<button class="btn" type="button" data-copy-disb>Copy filtered leads</button>';
   if(key==="Close"&&pddDaysMode(key))h+=pddActs();
@@ -2405,7 +2422,9 @@ document.addEventListener("click",function(e){
 
 function renderReportCard(key){
   var box=document.getElementById("repbox"), cfg=CALC[key]; if(!box||!cfg)return;
-  var rows=calcRows(key), by=state.repTab, map={}, rq=(state.repQ||"").trim().toLowerCase();
+  var hideReportSearch=(key==="Login"||key==="Disbursed"||key==="pdd"||key==="Close");
+  if(hideReportSearch)state.repQ="";
+  var rows=calcRows(key), by=state.repTab, map={}, rq=hideReportSearch?"":(state.repQ||"").trim().toLowerCase();
   if(rq){rows=rows.filter(function(l){return [l.name,l.phone,l.reg,l.vehicle,l.owner,l.dealer,l.lender,ldx(l).caseBooked,l.id].some(function(v){return String(v==null?"":v).toLowerCase().indexOf(rq)>-1;});});}
   var found=rq?rows.slice().sort(function(a,b){return a.ts<b.ts?1:-1;}):[];
   rows.forEach(function(l){
@@ -2422,7 +2441,7 @@ function renderReportCard(key){
   
   var canGs=key==="Login"||key==="Disbursed"||key==="pdd"||key==="Close";
   box.innerHTML=(key==="Login"||key==="Disbursed"?"":'<h3 class="card-title">Report: '+esc(lbl)+' <small>'+tot.n+' file'+(tot.n===1?"":"s")+', '+money(tot.total)+'</small></h3>')+
-   '<div class="repbar"><div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button>'+(window.CRM_TW_BTN?window.CRM_TW_BTN(key):'')+'</div><input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">'+(key==="Login"?'<button class="btn" type="button" data-gsall>Share all</button>':"")+(key==="pdd"&&pddDaysMode(key)?'<button class="btn" data-pddamounts>'+(state.pddAmounts?"Hide amounts":"Show amounts")+'</button>':"")+(key==="pdd"&&pddDaysMode(key)?pddActs():"")+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+
+   '<div class="repbar">'+(hideReportSearch?"":'<input type="search" id="repQ" class="repq" placeholder="Search name, mobile, vehicle no., owner, dealer, lender, firm" value="'+esc(state.repQ||"")+'" aria-label="Search leads in this report" autocomplete="off">')+'<div class="seg" role="group" aria-label="Group report by"><button class="seg-btn" data-reptab="owner" aria-pressed="'+(by==="owner")+'">Lead owner</button><button class="seg-btn" data-reptab="dealer" aria-pressed="'+(by==="dealer")+'">Dealer</button><button class="seg-btn" data-reptab="lender" aria-pressed="'+(by==="lender")+'">Lender</button><button class="seg-btn" data-reptab="firm" aria-pressed="'+(by==="firm")+'">Case booked in</button>'+(window.CRM_TW_BTN?window.CRM_TW_BTN(key):'')+'</div>'+(key==="Login"?'<button class="btn" type="button" data-gsall>Share all</button>':"")+(key==="pdd"&&pddDaysMode(key)?'<button class="btn" data-pddamounts>'+(state.pddAmounts?"Hide amounts":"Show amounts")+'</button>':"")+(key==="pdd"&&pddDaysMode(key)?pddActs():"")+(canDownloadLeadCategory()?'<button class="btn" id="repDl">Download Excel</button>':"")+'</div>'+
    (list.length?'<div class="repscroll"><table class="center striped" style="min-width:'+(pddDaysMode(key)&&!state.pddAmounts?(360+cfg.cols.length*110):(420+cfg.cols.length*230))+'px"><thead><tr><th class="l">'+first+'</th><th>Files</th>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<th>'+c+'</th>';}).join(""):'<th>Total amount</th>'+cfg.cols.map(function(c){return '<th>'+c+' files</th><th>'+c+' amount</th>';}).join(""))+(canGs?'<th>Share</th>':"")+'</tr></thead><tbody>'+
      list.map(function(o){var firstCell=nameLink(by,o.name,"disb");return '<tr><td class="l">'+firstCell+'</td><td><b>'+o.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<td><b>'+(o.counts[c]||0)+'</b></td>';}).join(""):'<td>'+money(o.total)+'</td>'+cfg.cols.map(function(c){return '<td><b>'+((o.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td>'+money(o.s[c]||0)+'</td>';}).join(""))+(canGs?'<td><button class="btn" data-gshare="'+by+'" data-gsname="'+esc(o.name)+'">Share</button></td>':"")+'</tr>';}).join("")+
      '</tbody><tfoot><tr><td class="l"><b>Total</b></td><td><b>'+tot.n+'</b></td>'+(pddDaysMode(key)&&!state.pddAmounts?cfg.cols.map(function(c){return '<td><b>'+(tot.counts[c]||0)+'</b></td>';}).join(""):'<td><b>'+money(tot.total)+'</b></td>'+cfg.cols.map(function(c){return '<td><b>'+((tot.counts[c]||0).toLocaleString("en-IN"))+'</b></td><td><b>'+money(tot.s[c]||0)+'</b></td>';}).join(""))+(canGs?'<td></td>':"")+'</tr></tfoot></table></div>':'<p class="dlnote">'+cfg.empty+'</p>')+
@@ -3588,10 +3607,10 @@ function dsbNetVal(l){
   if(bank===null)return null;
   return bank-dsbNum(nd.hold)-dsbNum(lpPddAmount(l,"RTO charges"))-dsbNum(lpPddAmount(l,"Challan charges"))-dsbNum(lpPddAmount(l,"Other charges"));
 }
-function dsbLoanAmount(l){ /* Loan Amount = Total Loan Amount - Loan Suraksha */
-  var nd=ldx(l).nd||{},total=dsbNum(l.amount);
+function dsbLoanAmount(l){ /* Loan Amount = Total Loan Amount - Loan Suraksha - Motor Insurance */
+  var x=ldx(l),nd=x.nd||{},total=dsbNum(l.amount);
   if(!(total>0))return null;
-  return total-dsbNum(nd.ls);
+  return Math.max(0,total-dsbNum(nd.ls)-dsbNum(x.motorIns));
 }
 function dsbNetBase(l){ /* Net Disbursement From Bank = calculated Loan Amount - Processing Fees */
   var nd=ldx(l).nd||{},loan=dsbLoanAmount(l);
@@ -3613,16 +3632,21 @@ function dsbRowParts(l){
     ins:ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||""),"cxDate"]),
     pf:ldRow(["pf","Processing Fees",pf,dsbHas(pf)?money(dsbNum(pf)):"","num"]),
     ls:ldRow(["ls","Loan Suraksha"+(MAND_LS_ON?req:""),ls,dsbHas(ls)?money(dsbNum(ls)):"","num"]),
+    motorIns:ldRow(["motorIns","Motor Insurance",x.motorIns||"",dsbHas(x.motorIns)?money(dsbNum(x.motorIns)):"","num"]),
     hold:ldRow(["hold","Hold Payment",dsbHas(nd.hold)?nd.hold:"",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     totalLoan:ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
     loan:'<tr><td class="k">Loan Amount</td><td><div class="rv"><strong>'+((dsbLoanAmount(l)===null)?"—":esc(money(dsbLoanAmount(l))))+'</strong></div></td></tr>',
-    net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Loan Suraksha</small></td></tr>',
+    net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees</small></td></tr>',
     netClient:'<tr><td class="k">Net Disbursement To Client</td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div><small class="note">From PDD Details: Net Disbursement \u2212 RTO charges \u2212 Challan charges \u2212 Other charges</small></td></tr>'
   };
 }
 function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"num":null;}
-function dsbRowsHtml(l){var P=dsbRowParts(l);return P.idv+P.ins+P.disb+P.ls+P.pf+P.net+P.hold+P.netClient;} /* Hold Payment is displayed immediately after Net Disbursement From Bank. */
+function dsbRowsHtml(l){
+  var P=dsbRowParts(l);
+  /* Required visible order: Loan Suraksha, Motor Insurance, then calculated Loan Amount. */
+  return P.idv+P.ins+P.disb+P.totalLoan+P.ls+P.motorIns+P.loan+P.pf+P.net+P.hold+P.netClient;
+} /* Hold Payment is displayed immediately after Net Disbursement From Bank. */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
   return ldRow(["idv","IDV Value",idv,dsbHas(idv)&&!isNaN(parseFloat(idv))?money(parseFloat(idv)):String(idv||"\u2014"),"num"])+ldRow(["insExp","Insurance Expiry",ins,ins?fmtDate(ins):String(px.insExp||"\u2014"),"cxDate"])+rtoRcvdRow(l);
@@ -4001,7 +4025,7 @@ function ndWire(l,v){
     if(paid>net){toast("Payments are more than the net disbursement");return;}
     var x=ldx(l);
     if(loan!==+l.amount){l.amount=loan;l.hist.unshift({ts:stamp(),text:"Loan amount updated to "+money(loan),type:"system"});}
-    x.nd={pf:raw("pf"),ls:raw("ls"),ch:raw("ch"),rto:raw("rto"),oth:raw("oth"),p1:raw("p1"),p2:raw("p2"),p3:raw("p3"),hold:raw("hold"),rem:box.querySelector("[data-ndrem]").value.trim()};
+    x.nd=Object.assign({},x.nd||{},{pf:raw("pf"),ls:raw("ls"),ch:raw("ch"),rto:raw("rto"),oth:raw("oth"),p1:raw("p1"),p2:raw("p2"),p3:raw("p3"),hold:raw("hold"),holdSet:!!(raw("hold")!==""||(x.nd||{}).holdSet||(x.nd||{}).hold),rem:box.querySelector("[data-ndrem]").value.trim()});
     x.net=String(net);x.rto=num("rto")>0?String(num("rto")):"";
     l.hist.unshift({ts:stamp(),text:"Net disbursement saved: "+money(net)+" (loan "+money(loan)+" less charges "+money(ded)+")"+(paid?"; paid "+money(paid)+", balance "+money(net-paid):""),type:"system"});
     saveLeads();toast("Net disbursement saved");if(state.route.indexOf("payments")===0)renderPayments();else renderLead();
@@ -4077,7 +4101,7 @@ function ldSave(l,k,val,q){
     var dh=ldx(l),oldHold=(dh.nd||{}).hold;
     state.ldEdit=null;
     if(String(oldHold==null?"":oldHold)!==val){
-      dh.nd=Object.assign({},dh.nd||{},{hold:val});
+      dh.nd=Object.assign({},dh.nd||{},{hold:val,holdSet:true});
       dsbSyncNet(l);
       l.hist.unshift({ts:stamp(),text:"Hold Payment updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});
       saveLeads();toast("Saved");
@@ -6069,7 +6093,8 @@ function sendDealerNotification(dealer,n){
 function notifyToast(r,ok){toast(r&&r.delivered?ok:"Saved in the CRM only. Connect Firebase (firebase-connector.js) to reach the app.");}
 function dWa(d){return dealerMobile(d);}
 function dEmail(d){return (state.dcfg[d]&&state.dcfg[d].email)||"";}
-function dvIsDisb(l){return l.status==="Disburse"||l.status==="Advance Disbursement";}
+function dvIsDisb(l){return l.stage==="Disbursed"&&(l.status==="Disburse"||l.status==="Advance Disbursement");}
+function dvSourceFiles(){return leads.filter(function(l){return dvIsDisb(l)&&!l.cat&&payInPeriod(l);});}
 function payCases(dealer){var r=state.pay;return leads.filter(function(l){return dvIsDisb(l)&&!l.cat&&l.dealer&&payInPeriod(l)&&(!dealer||l.dealer===dealer);});}
 /* Dealer payout is worked on Loan Amount (Total Loan Amount - Loan Suraksha), as in Disbursement Business; pay in stays on Total Loan Amount */
 function payLoan(l){return Math.max(0,dsbLoanAmount(l)||0);}
@@ -6189,10 +6214,12 @@ var LP_KIND={
 var ST_CATS=["Salary","Incentive","Commission","Reimbursement","Advance","Other"];
 var ST_KEY="avail_crm_staffpays_v1";
 state.staffPays=[];try{state.staffPays=JSON.parse(localStorage.getItem(ST_KEY)||"[]")||[];}catch(e){}
+(window.CRM_SHARE=window.CRM_SHARE||{}).staffpays={key:ST_KEY,get:function(){return {data:state.staffPays};},set:function(d){state.staffPays=d||[];}};
 function stSave(){try{localStorage.setItem(ST_KEY,JSON.stringify(state.staffPays));}catch(e){toast("Could not save staff payments in this browser");}}
 /* ---------- Dealer pay in: money received FROM a dealer ---------- */
 var PI_KEY="avail_crm_dealer_payins_v1";
 state.payIns=[];try{state.payIns=JSON.parse(localStorage.getItem(PI_KEY)||"[]")||[];}catch(e){}
+(window.CRM_SHARE=window.CRM_SHARE||{}).payins={key:PI_KEY,get:function(){return {data:state.payIns};},set:function(d){state.payIns=d||[];}};
 function piSave(){try{localStorage.setItem(PI_KEY,JSON.stringify(state.payIns));}catch(e){toast("Could not save pay in in this browser");}try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);}catch(_p){}}
 function piTotal(d){return state.payIns.filter(function(p){return p.status!=="void"&&(!d||p.dealer===d);}).reduce(function(a,p){return a+(+p.amount||0);},0);}
 function openPayIn(dealer){
@@ -6264,9 +6291,11 @@ var CP_TYPES=["Partial payment","Full payment","Payment to RTO","Hold payment"];
 function cpIsPayType(t){return t!=="Payment to RTO"&&t!=="Hold payment";}
 function cpIsPay(e){return !!e&&e.type!=="Payment to RTO"&&e.type!=="Hold payment"&&e.type!=="From bank";} /* only Partial/Full count as paid to the customer */
 function cpHoldEntries(l){var c=cpList(l),t=0;if(c)c.forEach(function(e){if(e&&e.type==="Hold payment")t+=lpNum(e.amt);});return t;}
+/* The Hold Payment typed in Disbursement Business always wins. Old "Hold payment" entries are used only if it was never filled there. */
+function cpHoldMain(l){var nd=ldx(l).nd||{};if(String(nd.hold==null?"":nd.hold).trim()!=="")return lpNum(nd.hold);return nd.holdSet?0:cpHoldEntries(l);}
 function cpList(l){var x=ldx(l);return Array.isArray(x.cpay)?x.cpay:null;}
 function cpPaid(l){var c=cpList(l),t=0;if(c){c.forEach(function(e){if(cpIsPay(e))t+=lpNum(e&&e.amt);});return t;}var nd=ldx(l).nd||{};return lpNum(nd.p1)+lpNum(nd.p2)+lpNum(nd.p3);}
-function cpHoldTotal(l){var h=0;lpPays(l).forEach(function(e){if(lpType(e)==="customer")h+=lpNum(e.hold);});return h+Math.max(lpNum((ldx(l).nd||{}).hold),cpHoldEntries(l));} /* a saved "Hold payment" entry records the same hold, so it is not counted twice */
+function cpHoldTotal(l){var h=0;lpPays(l).forEach(function(e){if(lpType(e)==="customer")h+=lpNum(e.hold);});return h+cpHoldMain(l);} /* a saved "Hold payment" entry records the same hold, so it is not counted twice */
 function cpRtoTotal(l){return lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges"));}
 /* "net" already has RTO, Challan, Other and the PDD Hold Payment taken off: only hold recorded over and above that is subtracted here */
 function cpHoldExtra(l){return Math.max(0,cpHoldTotal(l)-lpNum((ldx(l).nd||{}).hold));}
@@ -6284,7 +6313,7 @@ function lpCustRows(includePaid,ignoreStatus){
     if(f.from||f.to){if(!cpTx(l,f).any)return;}else if(f.month&&f.month!=="all"&&entryDate.slice(0,7)!==f.month)return;
     
     lpPays(l).forEach(function(e){if(lpType(e)==="customer"){paid+=lpNum(e.amt);hold+=lpNum(e.hold);}});
-    var nd0=ldx(l).nd||{};hold+=Math.max(lpNum(nd0.hold),cpHoldEntries(l));paid+=cpPaid(l);
+    var nd0=ldx(l).nd||{};hold+=cpHoldMain(l);paid+=cpPaid(l);
     var r=lpNum(lpPddAmount(l,"RTO charges")),c=lpNum(lpPddAmount(l,"Challan charges")),o=lpNum(lpPddAmount(l,"Other charges"));
     var bal=net===null?null:cpBalanceOf(l,net,paid);
     var ps=paid<=0?"Pending":(bal!==null&&bal<=0?"Paid":"Part paid");
@@ -6448,14 +6477,14 @@ document.addEventListener("click",function(ev){
 },true);
 /* Total Pending Payments = Advance Disbursement amount + Disburse amount, taken from the Disbursement Business menu
    (loan amount; same files and date range as that menu; files moved to PDD are not in it). */
-function cpDsbFiles(){
+function cpDsbFiles(kind){ /* the Hold Payments box also counts Disbursement Pending files */
   var r=getRange("Disbursed");
-  return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse");});
+  return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse"||(kind==="hold"&&l.status==="Disbursement Pending"));});
 }
 /* Hold, RTO+Challan+Other and net to client of one file, as in the Net disbursement from bank window */
 function cpDsbParts(l){var h=cpHoldTotal(l),r=cpRtoTotal(l);return {hold:h,rto:r,customer:cpBankNet(l)-h-r};}
 function cpDsbModal(fromNet){
-  var kind=typeof fromNet==="string"?fromNet:"",list=cpDsbFiles().filter(function(l){return !kind||cpDsbParts(l)[kind]!==0;}),sts=["Advance Disbursement","Disburse"];
+  var kind=typeof fromNet==="string"?fromNet:"",list=cpDsbFiles(kind).filter(function(l){return !kind||cpDsbParts(l)[kind]!==0;}),sts=["Advance Disbursement","Disburse"];
   var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st;});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
   var cols=["Client","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank","Hold payments","RTO charges","Challan charges","Other charges","Net disbursement to client"];
   var rows=list.map(function(l){var nd=ldx(l).nd||{},base=[l.name||"",l.reg||"",l.lender||"",l.dealer||"",l.status,lpNum(l.amount),lpNum(nd.pf),lpNum(nd.ls),cpBankNet(l)];
@@ -6507,7 +6536,7 @@ function cpSubPanels(adv,pend,all){
     '<div class="cp-pending-content"><div class="sumbar cp-dark" style="margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">'+
     (card('total','Net disbursement from bank',dsbFiles.reduce(function(t,l){return t+cpBankNet(l);},0),dsbFiles.length,'netb'))+ /* always first */
     card('customer-pending','Pending Payments to Customer',dsbSum('customer'),dsbCount('customer'),'')+
-    card('hold','Hold Payments',dsbSum('hold'),dsbCount('hold'),'hld')+
+    card('hold','Hold Payments',cpDsbFiles('hold').reduce(function(t,l){return t+cpHoldTotal(l);},0),cpDsbFiles('hold').filter(function(l){return cpHoldTotal(l)!==0;}).length,'hld')+
     card('rto','RTO Payment (RTO + Challan + Other)',dsbSum('rto'),dsbCount('rto'),'rtp')+
     (showAll?(
       card('total-pending','Total Pending Payments',totalPending,dsbFiles.length,'bal')+
@@ -6612,7 +6641,7 @@ function openCustPay(id,host){
   var sub=esc((l.vehicle||"")+" "+(l.reg||"")).trim()+' &middot; '+esc(l.lender||"No lender")+' &middot; Loan '+esc(money(lpNum(l.amount)));
   var cc0=cpCalc(l);
   var pddCharges=lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges"));
-  var holdAmt=(rows&&rows.hold!==undefined)?lpNum(rows.hold):lpNum((x.nd||{}).hold)+cpHoldEntries(l);
+  var holdAmt=(rows&&rows.hold!==undefined)?lpNum(rows.hold):cpHoldTotal(l);
   var h=(host?'<div class="pv-head"><h3 class="nd-h">Received Details</h3></div>':'<h2>Payments: '+esc(l.name)+'</h2><p class="dlnote">'+sub+'</p>')+
    '<div class="pv-kpis"><div class="kpi"><b id="cpBankReceived">'+mm(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0))+'</b><span>Net received from bank</span></div><div class="kpi"><b id="cpNetClient">'+mm(netD)+'</b><span>Net disbursement from bank</span></div><div class="kpi"><b id="cpDifference"'+(net!==null&&bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD<0?' class="neg"':'')+'>'+(net===null?'—':(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD>0?'+':bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD<0?'−':'')+mm(Math.abs(bankReceipts.reduce(function(a,e){return a+lpNum(e&&e.amt);},0)-netD)))+'</b><span>Difference</span></div><div class="kpi"><b id="cpPaid">—</b><span>Paid to customer</span></div><div class="kpi"><b id="cpHold">'+mm(holdAmt)+'</b><span>Hold payments</span></div><div class="kpi"><b>'+mm(pddCharges)+'</b><span>RTO charges</span></div><div class="kpi kpi-bal"><b id="cpBal">—</b><span>Balance to pay</span></div></div>';
   h+='<section class="cp-pd cp-pd-wide" aria-label="Payment details" style="margin-bottom:16px"><div class="cp-statement-heading"><h4 class="pv-bh"><span class="pv-step">1</span>Payment details</h4><button type="button" class="btn primary" id="cpAddToggle" aria-expanded="false">+ Add payment</button></div><div id="cpPayDetails"></div></section>';
@@ -6927,6 +6956,7 @@ function calcWire(){
 /* ---------- Staff salary details: columns come from the uploaded Excel ---------- */
 var SAL_KEY="avail_crm_staffsalary_v1",salData=null,salQ="",salEdit=false,salAdd=false,salTile="all",salMonths=null,salOpen=false;
 try{salData=JSON.parse(localStorage.getItem(SAL_KEY)||"null");}catch(e){}
+(window.CRM_SHARE=window.CRM_SHARE||{}).salary={key:SAL_KEY,get:function(){return {data:salData};},set:function(d){salData=d;}};
 var SAL_COLS=["Name of Emp.","Monthly Fix","No of Days in Month","Per Day","No of Day working","Net Salary","Bussiness Done","Incentive Amt","Total salary","Status","From Account","Firm","Remarks"];
 /* employee names from Office Use Only > Staff Details */
 function salStaffNames(){
@@ -7228,7 +7258,14 @@ function stWire(){
 var BANK_KEY="avail_crm_bankaccts_v1",ACE_KEY="avail_crm_acctentries_v1";
 state.bankAccts=[];try{state.bankAccts=JSON.parse(localStorage.getItem(BANK_KEY)||"[]")||[];}catch(e){}
 state.acctEnt={temp:[],exp:[]};try{var _ae=JSON.parse(localStorage.getItem(ACE_KEY)||"null");if(_ae){state.acctEnt.temp=_ae.temp||[];state.acctEnt.exp=_ae.exp||[];if(_ae.stmt)state.acctEnt.stmt=_ae.stmt;}}catch(e){}
-function bkSave(){try{localStorage.setItem(BANK_KEY,JSON.stringify(state.bankAccts));localStorage.setItem(ACE_KEY,JSON.stringify(state.acctEnt));}catch(e){toast("Could not save in this browser");}}
+function bkSave(){try{localStorage.setItem(BANK_KEY,JSON.stringify(state.bankAccts));localStorage.setItem(ACE_KEY,JSON.stringify(state.acctEnt));}catch(e){toast("Could not save in this browser");}try{localStorage.setItem("avail_crm_bank_dirty","1");}catch(_d){}try{if(window.CRM_SYNC&&window.CRM_SYNC.pushMaster)window.CRM_SYNC.pushMaster(true);else toast("Saved on this device only: shared sync is not connected");}catch(_p){}}
+/* bank accounts and account entries are shared through Supabase (master_records, kind "banks") */
+window.CRM_BANKS={
+  get:function(){return {rows:state.bankAccts||[],ent:state.acctEnt};},
+  set:function(v){state.bankAccts=v.rows;if(v.ent)state.acctEnt={temp:v.ent.temp||[],exp:v.ent.exp||[],stmt:v.ent.stmt};},
+  local:function(){var e=state.acctEnt||{};return (state.bankAccts||[]).length>0||(e.temp||[]).length>0||(e.exp||[]).length>0;},
+  save:function(){try{localStorage.setItem(BANK_KEY,JSON.stringify(state.bankAccts));localStorage.setItem(ACE_KEY,JSON.stringify(state.acctEnt));}catch(_e){}}
+};
 /* Balance to pay across every customer file, whatever filters are set on the Customer payments page */
 function cpPendingToCustomer(){ /* same figure as the "Total Pending Payments" box */
   return sumAmt(cpDsbFiles());
@@ -7456,6 +7493,7 @@ var EX_KEY="avail_crm_expenses_v1";
 var EX_CATS=["Office rent","Electricity bill","Water bill","WiFi / Internet","Mobile recharges","Tea & refreshments","Stationery & printing","Courier & postage","Fuel & travel","Vehicle maintenance","Repairs & maintenance","Cleaning & housekeeping","Security","Marketing & advertising","Software & subscriptions","Computer & equipment","Furniture & fixtures","Staff welfare","Professional fees (CA / Legal)","Bank charges","Taxes & licences","Insurance"];
 var exData={items:[],cats:[],subs:{}},exF={months:null,open:false,st:"",q:""};
 try{var _ex=JSON.parse(localStorage.getItem(EX_KEY)||"null");if(_ex)exData={items:_ex.items||[],cats:_ex.cats||[],subs:_ex.subs||{},hide:_ex.hide||[],rajniDone:!!_ex.rajniDone};}catch(e){}
+(window.CRM_SHARE=window.CRM_SHARE||{}).expenses={key:EX_KEY,get:function(){return {data:exData};},set:function(d){d=d||{};exData={items:d.items||[],cats:d.cats||[],subs:d.subs||{},hide:d.hide||[],rajniDone:!!d.rajniDone};}};
 function exSave(){try{localStorage.setItem(EX_KEY,JSON.stringify(exData));return true;}catch(e){toast("Could not save in this browser");return false;}}
 function exE(v){return esc(String(v==null?"":v)).replace(/"/g,"&quot;");}
 function exCats(){return EX_CATS.concat(exData.cats);}
@@ -7602,7 +7640,7 @@ var DVC_KEY="avail_crm_dv_cols_v1";
 var DVC_DEF=[["inPct","Pay in %"],["inAmt","Pay in amount"],["outPct","Payout %"],["outAmt","Payout amount"]];
 function dvCols(isIn){
   if(!state.dvColSet){try{state.dvColSet=JSON.parse(localStorage.getItem(DVC_KEY)||"{}")||{};}catch(e){state.dvColSet={};}}
-  var k=isIn?"in":"out",o=state.dvColSet[k]=state.dvColSet[k]||{},d={"Total loan amount":isIn,"Loan amount":!isIn,"Pay in %":isIn,"Pay in amount":isIn,"Payout %":!isIn,"Payout amount":!isIn,"Adjust":true,"Pay in status":isIn,"Pay out status":!isIn};
+  var k=isIn?"in":"out",o=state.dvColSet[k]=state.dvColSet[k]||{},d={"Total loan amount":isIn,"Loan amount":!isIn,"Pay in %":isIn,"Pay in amount":isIn,"Payout %":!isIn,"Payout amount":!isIn,"Adjust":true,"Pay in status":isIn,"Pay out status":!isIn,"Received amount":isIn,"Received date":isIn,"Received in bank":isIn,"Short pay in":isIn,"Paid amount":!isIn,"Paid date":!isIn,"Paid from bank":!isIn,"Balance to pay":!isIn};
   Object.keys(d).forEach(function(h){if(o[h]===undefined)o[h]=d[h];});
   return o;
 }
@@ -7611,7 +7649,7 @@ function dpSt(l,isIn){
   if(!isIn&&state.paidAmt[l.id]!==undefined)return "paid";
   var o=((l.x||{}).dpay||{})[isIn?"in":"out"],v=(o&&o.status)||"";
   if(v==="received"||v==="paid")return "paid";
-  if(v==="balance to receive"||v==="balance to pay"||v==="bal")return "bal";
+  if(v==="balance to receive"||v==="balance to pay"||v==="bal"||v==="notreceived")return "bal";
   if(v==="adjust"||v==="adj")return "adj";
   return v;
 }
@@ -7653,12 +7691,35 @@ function dvGroupPctInput(g,k,isIn,view){
 }
 var DV_CLOSURE_KEY="avail_crm_dv_manual_closure_v1";
 if(!state.dvClosure){try{state.dvClosure=JSON.parse(localStorage.getItem(DV_CLOSURE_KEY)||"{}")||{};}catch(e){state.dvClosure={};}}
+(window.CRM_SHARE=window.CRM_SHARE||{}).dvclosure={key:DV_CLOSURE_KEY,get:function(){return {data:state.dvClosure};},set:function(d){state.dvClosure=d||{};}};
 function dvClosedFile(l,isIn){var a=dvAmt(l,isIn);return a.t>0&&a.b<=0;}
 function dvSetClosure(id,on){if(on)state.dvClosure[id]=1;else delete state.dvClosure[id];try{localStorage.setItem(DV_CLOSURE_KEY,JSON.stringify(state.dvClosure));}catch(e){}}
 function dvSpec(view,isIn){
   var cols=[],file=view==="customer";
   function add(h,val,html,cls){cols.push({h:h,val:val,html:html,cls:cls||""});}
   function cash(h,get){add(h,get,function(r){return money(get(r));});}
+  /* Customer Wise uses the same report columns and labels as the grouped
+     Lender/Dealer/Case Booked In report, with one row per customer file. */
+  if(file){
+    var rec=((l)=>((l.x||{}).dpay||{}));
+    var custStatus=function(l){var st=dpSt(l,isIn);return isIn?(st==="paid"?"Received":st==="adj"?"Adjust":"Not received"):(st==="paid"?"Paid":st==="adj"?"Adjust":"Pending");};
+    add("Customer",function(l){return l.name||"";},function(l){return '<button class="name-link" data-dvfile="'+l.id+'" data-dvin="'+(isIn?1:0)+'">'+esc(l.name||"-")+'</button>';},"l");
+    add("Files",function(){return 1;},function(){return "1";});
+    cash(isIn?"Total loan amount":"Loan amount",function(l){return isIn?(l.amount||0):payLoan(l);});
+    add(isIn?"Pay in %":"Pay out %",function(l){return isIn?dfBankPct(l):fRate(l);},function(l){return dvPctInput(l,isIn?"in":"out");});
+    cash(isIn?"Pay in amount":"Pay out amount",function(l){return isIn?dvInDue(l):casePayout(l);});
+    add(isIn?"Pay in status":"Pay out status",function(l){return custStatus(l);},function(l){
+      var raw=(((l.x||{}).dpay||{})[isIn?"in":"out"]||{}).status||"";
+      var current=(raw==="received"||raw==="paid"||dpSt(l,isIn)==="paid")?"received":"notreceived";
+      var opts=[["received","Received"],["notreceived","Not Received"]];
+      return '<select class="btn" data-dvcuststatus="'+l.id+'" data-dvcustin="'+(isIn?1:0)+'" aria-label="'+(isIn?"Pay in status":"Pay out status")+' for '+esc(l.name||"customer")+'" style="min-width:145px;padding:6px 8px">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===current?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>';
+    });
+    cash(isIn?"Received amount":"Paid amount",function(l){return isIn?dvInGot(l):Math.min(dfPaidAmt(l),casePayout(l));});
+    add(isIn?"Received date":"Paid date",function(l){return (rec(l)[isIn?"in":"out"]||{}).date||"";},function(l){return esc((rec(l)[isIn?"in":"out"]||{}).date||"—");});
+    add(isIn?"Received in bank":"Paid from bank",function(l){return (rec(l)[isIn?"in":"out"]||{}).acct||"";},function(l){return esc((rec(l)[isIn?"in":"out"]||{}).acct||"—");});
+    cash(isIn?"Short pay in":"Balance",function(l){return dvAmt(l,isIn).b;});
+    return cols;
+  }
   if(file){
     add("Disbursal date",function(l){return l.date||"";},function(l){return esc(fmtDate(l.date));});
     add("Customer",function(l){return l.name;},function(l){return '<button class="name-link" data-dvfile="'+l.id+'" data-dvin="'+(isIn?1:0)+'">'+esc(l.name)+'</button>';},"l");
@@ -7673,9 +7734,17 @@ function dvSpec(view,isIn){
     add("Pay in %",function(l){return dfBankPct(l);},function(l){return dvPctInput(l,"in");});
     add("Pay in amount",dvInDue,function(l){return '<span data-dvamt="in:'+l.id+'">'+money(dvInDue(l))+'</span>';});
     add("Pay in status",function(l){return dpSt(l,true)||"Pending";},function(l){return esc(({paid:"Received",bal:"Balance to receive",adj:"Adjust"})[dpSt(l,true)]||"Pending");});
+    add("Received amount",function(l){return dvInGot(l);},function(l){return money(dvInGot(l));});
+    add("Received date",function(l){return (((l.x||{}).dpay||{}).in||{}).date||"";},function(l){return esc((((l.x||{}).dpay||{}).in||{}).date||"—");});
+    add("Received in bank",function(l){return (((l.x||{}).dpay||{}).in||{}).acct||"";},function(l){return esc((((l.x||{}).dpay||{}).in||{}).acct||"—");});
+    add("Short pay in",function(l){return dvAmt(l,true).b;},function(l){return money(dvAmt(l,true).b);});
     add("Payout %",function(l){return fRate(l);},function(l){return dvPctInput(l,"out");});
     add("Payout amount",casePayout,function(l){return '<span data-dvamt="out:'+l.id+'">'+money(casePayout(l))+'</span>';});
     add("Pay out status",function(l){return dpSt(l,false)||"Pending";},function(l){return esc(({paid:"Paid",bal:"Balance to pay",adj:"Adjust"})[dpSt(l,false)]||"Pending");});
+    add("Paid amount",function(l){return Math.min(dfPaidAmt(l),casePayout(l));},function(l){return money(Math.min(dfPaidAmt(l),casePayout(l)));});
+    add("Paid date",function(l){return (((l.x||{}).dpay||{}).out||{}).date||"";},function(l){return esc((((l.x||{}).dpay||{}).out||{}).date||"—");});
+    add("Paid from bank",function(l){return (((l.x||{}).dpay||{}).out||{}).acct||"";},function(l){return esc((((l.x||{}).dpay||{}).out||{}).acct||"—");});
+    add("Balance to pay",function(l){return dvAmt(l,false).b;},function(l){return money(dvAmt(l,false).b);});
   }else{
     add(dvTitle(view),function(g){return g.name;},function(g){return '<button class="name-link" '+(view==="dealer"&&!isIn?'data-paview':'data-dvgroup')+'="'+esc(g.name)+'">'+esc(g.name)+'</button>';},"l");
     add("Files",function(g){return g.s.n;},function(g){return g.s.n;});
@@ -7703,7 +7772,16 @@ function dvTable(cs,view,isIn){
     var g={};cs.forEach(function(l){var k=dvKey(l,view);(g[k]=g[k]||[]).push(l);});
     rows=Object.keys(g).sort().map(function(k){var z=dvSum(g[k],isIn);z.casesAdj=g[k].reduce(function(a,l){return a+(dpSt(l,isIn)==="adj"?dvAmt(l,isIn).t:0);},0);return {name:k,s:z};});
   }
-  if(view===(isIn?"lender":"dealer"))return prTable(rows,isIn);
+  if(view!=="customer"){
+    var groupedCols=prCols(isIn,view),onGrouped=dvCols(isIn);
+    state.dvColNames=groupedCols.slice(1).map(function(c){return c.h;});
+    var groupFixed=dvTitle(view);
+    state.dvColNames=state.dvColNames.filter(function(h){return h!==groupFixed;});
+    groupedCols=groupedCols.filter(function(c){return c.h===groupFixed||onGrouped[c.h]!==false;});
+    state.dvExport={cols:groupedCols,rows:rows};
+    if(!rows.length)return '<div class="stub"><h2>No files to show</h2>Clear the search or change the period.</div>';
+    return '<div class="repscroll" style="max-height:460px"><table class="center striped" style="min-width:1300px"><thead><tr><th>Sr. No.</th>'+groupedCols.map(function(c){return '<th class="'+c.cls+'">'+c.h+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r,i){return '<tr><td>'+(i+1)+'</td>'+groupedCols.map(function(c){return '<td class="'+c.cls+'">'+c.html(r)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody><tfoot><tr><td><b>Total</b></td>'+groupedCols.map(function(c){if(!c.sum)return '<td></td>';var t=rows.reduce(function(a,r){return a+(+c.val(r)||0);},0);return '<td><b>'+(c.h==="Files"?t:money(t))+'</b></td>';}).join('')+'</tr></tfoot></table></div>';
+  }
   var all=dvSpec(view,isIn),on=dvCols(isIn);state.dvColNames=all.slice(1).map(function(c){return c.h;});
   if(view==="customer")state.dvColNames.unshift(all[0].h);
   var fixed=view==="customer"?"Customer":all[0].h;state.dvColNames=state.dvColNames.filter(function(h){return h!==fixed;});
@@ -7764,6 +7842,7 @@ document.addEventListener("click",function(ev){
 /* ---------- Pay in (lender wise) / Pay out (dealer wise) payment tracking ---------- */
 var PR_KEY="avail_crm_payrec_v1";
 state.payRec={};try{state.payRec=JSON.parse(localStorage.getItem(PR_KEY)||"{}")||{};}catch(e){}
+(window.CRM_SHARE=window.CRM_SHARE||{}).payrec={key:PR_KEY,get:function(){return {data:state.payRec};},set:function(d){state.payRec=d||{};}};
 function prKey(name,isIn){var r=state.pay;return [isIn?"in":"out",name,r.from,r.to,(r.months||[]).join(".")].join("|");}
 function prGet(name,s,isIn){
   var o=state.payRec[prKey(name,isIn)]||{},amt=isIn?s.inT:s.outT,got=o.amt!==undefined?o.amt:s.p,full=amt>0&&got>=amt;
@@ -7771,7 +7850,8 @@ function prGet(name,s,isIn){
 }
 function prDiff(cs,isIn){var g={};cs.forEach(function(l){var k=dvKey(l,isIn?"lender":"dealer");(g[k]=g[k]||[]).push(l);});
   return Object.keys(g).reduce(function(a,k){var s=dvSum(g[k],isIn),o=state.payRec[prKey(k,isIn)];return a+(o&&o.amt!==undefined?o.amt-s.p:0);},0);}
-function prCols(isIn){
+function prCols(isIn,view){
+  view=view|| (isIn?"lender":"dealer");
   var banks=(state.bankAccts||[]).filter(function(a){return a.status!=="inactive";}).map(bkName);
   var css="padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;font:inherit";
   function R(g){return prGet(g.name,g.s,isIn);}
@@ -7781,10 +7861,10 @@ function prCols(isIn){
   function C(h,val,html,sum,cls){return {h:h,val:val,html:html||function(g){return esc(String(val(g)));},sum:sum,cls:cls||""};}
   function M(h,get){return C(h,get,function(g){return money(get(g));},true);}
   return [
-    C(isIn?"Lender":"Dealer",function(g){return g.name;},function(g){return '<button class="name-link" '+(isIn?'data-dvgroup':'data-paview')+'="'+esc(g.name)+'">'+esc(g.name)+'</button>';},false,"l"),
+    C(dvTitle(view),function(g){return g.name;},function(g){return '<button class="name-link" '+(view==="dealer"&&!isIn?'data-paview':'data-dvgroup')+'="'+esc(g.name)+'">'+esc(g.name)+'</button>';},false,"l"),
     C("Files",function(g){return g.s.n;},null,true),
     M(isIn?"Total loan amount":"Loan amount",function(g){return isIn?g.s.loan:g.s.outL;}),
-    C(isIn?"Pay in %":"Pay out %",function(g){return isIn?dfPct(g.s.inT,g.s.loan):dfPct(g.s.outT,g.s.outL);},function(g){return dvGroupPctInput(g,isIn?"in":"out",isIn,isIn?"lender":"dealer");}),
+    C(isIn?"Pay in %":"Pay out %",function(g){return isIn?dfPct(g.s.inT,g.s.loan):dfPct(g.s.outT,g.s.outL);},function(g){return dvGroupPctInput(g,isIn?"in":"out",isIn,view);}),
     M(isIn?"Pay in amount":"Pay out amount",function(g){return R(g).amt;}),
     C(isIn?"Pay in status":"Pay out status",function(g){return st[R(g).st==="yes"?1:0][1];},function(g){return sel(g,"st",st,R(g).st);}),
     C(isIn?"Received amount":"Paid amount",function(g){return R(g).got;},function(g){return '<input type="number" min="0" step="0.01" value="'+R(g).got+'"'+attr(g,"amt")+' size="9">';},true),
@@ -7826,6 +7906,10 @@ function stdBar(){
   var id=lead?"q":cust?"cf_q":sal?"sal_q":"ex_q",inp=document.getElementById(id),focused=inp&&document.activeElement===inp,box=inp&&inp.closest(".searchbox");
   if(!box){box=document.createElement("div");box.className="searchbox";if(inp)box.appendChild(inp);else box.innerHTML='<input type="search" disabled placeholder="Upload or add salary details to search" aria-label="Search">';}
   bar.appendChild(box);
+  /* Keep the primary Edit/Add controls aligned in the same upper toolbar as Search. */
+  var primaryEdit=document.getElementById(sal?(salEdit?"salSave":"salEditAll"):exp?"ex_add": "__none__");
+  if(primaryEdit){primaryEdit.style.marginLeft="0";bar.appendChild(primaryEdit);}
+  if(sal&&salEdit){var cancelEdit=document.getElementById("salCancel");if(cancelEdit)bar.appendChild(cancelEdit);}
   var dl=document.getElementById(cust?"cfCsv":sal?"salDl":"ex_dl");
   if(lead||!dl){dl=document.createElement("button");dl.onclick=lead?downloadPageExcel:function(){toast("No salary details to download");};}
   dl.type="button";dl.className="btn";dl.innerHTML=ic("download")+" Download Excel";bar.appendChild(dl);
@@ -7873,7 +7957,9 @@ function dvBody(all,isIn){
   return dvBoxes(cs,adj,isIn,"")+dvCard(shown,dvTabs(isIn),chip+dvTable(shown,g?"customer":view,isIn),isIn);
 }
 function dvPayout(list){
-  return dvBody([].concat.apply([],list.map(function(x){return x.cases;})),false);
+  /* Pay Out and Pay In share the exact Disbursement Business source: Advance Disbursement + Disburse. */
+  var all=dvSourceFiles();
+  return dvBody(all,false);
 }
 function dvPayIn(){
   if(state.payKindLast!=="dealerin"){state.payKindLast="dealerin";state.payDetail=null;state.dvBox="total";state.dvView="lender";state.dvGroup="";state.dvQ="";}
@@ -7922,6 +8008,18 @@ function dvInFile(id){payFileForm(id,true);}
 document.addEventListener("input",function(ev){
   var id=ev.target.id;if(id!=="dvQ"&&id!=="dvQ2")return;state.dvQ=ev.target.value;clearTimeout(state.dvT);
   state.dvT=setTimeout(function(){if(state.route.indexOf("payments/dealer")!==0)return;renderPayments();payRefocus(id);},250);
+});
+document.addEventListener("change",function(ev){
+  var t=ev.target,csid=t.getAttribute&&t.getAttribute("data-dvcuststatus");
+  if(csid!==null&&csid!==undefined){
+    if(!hierCan("e")){toast("You do not have edit permission. Ask Admin");renderPayments();return;}
+    var l=lead(+csid),isIn=t.getAttribute("data-dvcustin")==="1";
+    if(!l){toast("Customer file not found");return;}
+    ensure(l);var x=ldx(l);x.dpay=x.dpay||{};var key=isIn?"in":"out",o=x.dpay[key]||{};
+    o.status=t.value;x.dpay[key]=o;
+    l.hist.unshift({ts:stamp(),text:(isIn?"Pay in":"Pay out")+" status changed to "+t.options[t.selectedIndex].text,type:"system"});
+    saveLeads();renderPayments();toast("Status saved");return;
+  }
 });
 document.addEventListener("change",function(ev){
   var t=ev.target;
@@ -9872,7 +9970,7 @@ var TEST_MODE=false; /* true = read-only copy for testing; set false in the real
 var SB_URL='https://mmcptqdrbfmbnrhlrvnp.supabase.co';
 var SB_KEY='sb_publishable_OxTZD1TvwbMcoiuC2VbCdg_VWLC_OHd'; /* Supabase > Project Settings > API > anon public. NEVER the service_role key. */
 /* Supabase login name (lower case) -> CRM user name, when they differ */
-var ALIAS={'puneet':['Puneet Kundra'],'ashish kumar saroj':['Ashish'],'ashish saroj':['Ashish'],'ashish kumar':['Ashish'],'ashish rana':['Ashish'],'kapil':['Kapil Kharb'],'jiya saini':['Jiya'],'sanjana sachdeva':['Sanjana'],'gagandeep singh':['Gagandeep'],'keshav bhalla':['Keshav'],'umesh dhingra':['admin'],'yashi dhingra':['admin','Umesh Dhingra'],'admin':['Umesh Dhingra']};
+var ALIAS={'arvind rana':['Arvind'],'puneet':['Puneet Kundra'],'ashish kumar saroj':['Ashish'],'ashish saroj':['Ashish'],'ashish kumar':['Ashish'],'ashish rana':['Ashish'],'kapil':['Kapil Kharb'],'jiya saini':['Jiya'],'sanjana sachdeva':['Sanjana'],'gagandeep singh':['Gagandeep'],'keshav bhalla':['Keshav'],'umesh dhingra':['admin'],'yashi dhingra':['admin','Umesh Dhingra'],'admin':['Umesh Dhingra']};
 var sb=null,last={},pend=null,pushT=null,hierT=null,lastPoll=null,pollT=null,profs=[],meId=null;
 function ownerUid(name){var n=norm(name),hit=null;profs.forEach(function(p){if(hit)return;var ns=[p.name].concat(ALIAS[norm(p.name)]||[]);if(ns.some(function(x){return norm(x)===n;}))hit=p.id;});return hit||meId;}
 function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim();}
@@ -9882,6 +9980,13 @@ function fail(m){try{if(sb)sb.auth.signOut();}catch(e){}return loginErr(m);}
 function clean(h){var c=JSON.parse(JSON.stringify(h||{}));if(c.__users&&c.__users.users)c.__users.users.forEach(function(u){delete u.password;});return c;}
 var masterT=null,masterNotify=false,masterReady={},masterLast={};
 var MASTER_KINDS={
+  banks:{
+    get:function(){return CRM_BANKS.get();},
+    has:function(v){return !!(v&&Array.isArray(v.rows));},
+    local:function(){return CRM_BANKS.local();},
+    set:function(v){CRM_BANKS.set(v);},
+    save:function(){CRM_BANKS.save();}
+  },
   staff:{
     get:function(){return {rows:masterData.staff||[],columns:masterData.staffColumns||[]};},
     has:function(v){return !!(v&&Array.isArray(v.rows));},
@@ -9918,6 +10023,70 @@ var MASTER_KINDS={
     save:function(){try{localStorage.setItem(DATAUP_KEY,JSON.stringify({rows:DATAUPS}));}catch(_e){}}
   }
 };
+/* ---------- admin data shared between all laptops and browsers ---------- */
+var SHARE_KEYS={},seenAt={},hierAt=null,sharedBusy=false;
+Object.keys(window.CRM_SHARE||{}).forEach(function(k){
+  var S=window.CRM_SHARE[k];SHARE_KEYS[S.key]=1;
+  MASTER_KINDS[k]={
+    get:S.get,
+    has:function(v){return !!(v&&Object.prototype.hasOwnProperty.call(v,'data'));},
+    /* only an Admin's browser may make the first upload */
+    local:function(){var d=S.get().data;return !!(window.CRM_IS_ADMIN&&CRM_IS_ADMIN())&&!!d&&Object.keys(d).length>0;},
+    set:function(v){try{var old=localStorage.getItem(S.key);if(old!==null&&localStorage.getItem(S.key+'_before_sync')===null)localStorage.setItem(S.key+'_before_sync',old);}catch(_e){}S.set(v.data);},
+    save:function(){try{var d=S.get().data;if(d===null)localStorage.removeItem(S.key);else localStorage.setItem(S.key,JSON.stringify(d));}catch(_e){}}
+  };
+});
+['setItem','removeItem'].forEach(function(fn){var orig=Storage.prototype[fn];Storage.prototype[fn]=function(key){var out=orig.apply(this,arguments);if(SHARE_KEYS[key]&&window.CRM_SYNC)window.CRM_SYNC.pushMaster();return out;};});
+function screenBusy(){var a=document.activeElement;return !!document.querySelector('#modal.show,.xpop')||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));}
+async function refreshShared(){
+  if(!sb||!state.meUser||sharedBusy||screenBusy())return;sharedBusy=true;
+  try{
+    var changed=false;
+    var r=await sb.from('master_records').select('kind,value,updated_at').in('kind',Object.keys(MASTER_KINDS));
+    if(!r.error)(r.data||[]).forEach(function(x){
+      var k=x.kind,M=MASTER_KINDS[k];
+      if(!masterReady[k]||seenAt[k]===x.updated_at||!M.has(x.value))return;
+      if(masterLast[k]!==undefined&&JSON.stringify(M.get())!==masterLast[k])return; /* unsaved change here: keep it */
+      var before=JSON.stringify(M.get());M.set(x.value);M.save();masterLast[k]=JSON.stringify(M.get());seenAt[k]=x.updated_at;
+      if(before!==masterLast[k])changed=true;
+    });
+    var h=await sb.from('settings').select('value,updated_at').eq('key','hier').maybeSingle();
+    if(!h.error&&h.data&&h.data.value&&h.data.updated_at!==hierAt&&!screenBusy()){hierAt=h.data.updated_at;CRM_APPLY_HIER(h.data.value);}
+    if(changed&&!screenBusy())render();
+  }catch(e){console.warn('Shared refresh failed',e);}
+  finally{sharedBusy=false;}
+}
+/* files permanently deleted on another laptop are removed here too */
+async function pollDeleted(){
+  if(!sb||!state.meUser||!synced||pend)return;
+  var known=Object.keys(last),have={},from=0;
+  for(;;){var r=await sb.from('leads').select('seed_id').order('id').range(from,from+999);
+    if(r.error)return;r.data.forEach(function(x){have[x.seed_id]=1;});if(r.data.length<1000)break;from+=1000;}
+  if(pend)return;
+  var missing=known.filter(function(k){return last[k]&&!have[k];});
+  if(!missing.length||missing.length>50)return;
+  var ids=[];missing.forEach(function(k){var l=JSON.parse(last[k]);delete last[k];if(l.superseded)return;delete fpSeen[fp(l)];ids.push(l.id);});
+  if(ids.length)CRM_APPLY_LEADS([],ids,false);
+}
+/* Bank accounts: never drop accounts that exist only on this laptop (never uploaded). Runs the merge once, and again whenever an upload is still pending. */
+async function loadBanks(M,remote){
+  var need=false;try{need=localStorage.getItem('avail_crm_bank_dirty')==='1'||localStorage.getItem('avail_crm_bank_merged_v1')!=='1';}catch(_e){}
+  var mine=M.get(),rows=remote.rows.slice(),at={},added=false;
+  if(need){
+    rows.forEach(function(a,i){at[a.id]=i;});
+    (mine.rows||[]).forEach(function(a){var i=at[a.id];
+      if(i===undefined){rows.push(a);added=true;}
+      else if(String(a.upd||'')>String(rows[i].upd||'')){rows[i]=a;added=true;}});
+    try{if(added)localStorage.setItem('avail_crm_bankaccts_backup',JSON.stringify(mine));}catch(_e){}
+  }
+  M.set({rows:rows,ent:remote.ent||mine.ent});M.save();
+  masterLast.banks=JSON.stringify(M.get());
+  if(added){
+    var up=await sb.from('master_records').upsert({kind:'banks',value:M.get(),updated_at:new Date().toISOString()});
+    if(up.error){masterLast.banks=JSON.stringify(remote);toast('Bank accounts are on this device only. Supabase said: '+up.error.message);return;}
+  }
+  try{localStorage.setItem('avail_crm_bank_merged_v1','1');localStorage.removeItem('avail_crm_bank_dirty');}catch(_e){}
+}
 async function loadMaster(){
   masterReady={};masterLast={};
   try{
@@ -9927,7 +10096,8 @@ async function loadMaster(){
     var byKind={};(r.data||[]).forEach(function(x){byKind[x.kind]=x.value;});
     for(var i=0;i<kinds.length;i++){
       var k=kinds[i],M=MASTER_KINDS[k],v=byKind[k];
-      if(M.has(v)){M.set(v);M.save();masterLast[k]=JSON.stringify(M.get());}
+      if(k==='banks'&&M.has(v)){await loadBanks(M,v);}
+      else if(M.has(v)){M.set(v);M.save();masterLast[k]=JSON.stringify(M.get());}
       else if(M.local()){
         /* first time: copy this browser's records to Supabase (Admin only; ignored for others) */
         var up=await sb.from('master_records').upsert({kind:k,value:M.get(),updated_at:new Date().toISOString()});
@@ -10016,7 +10186,9 @@ async function doPush(list){
   /* deletions: Admin only, small batches only, never from a partial list */
   var gone=Object.keys(last).filter(function(k){return !cur[k];});
   if(gone.length&&window.CRM_IS_ADMIN&&CRM_IS_ADMIN()&&gone.length<=50&&list.length>=Object.keys(last).length*0.5){
-    var d=await sb.from('leads').delete().in('seed_id',gone);if(!d.error)gone.forEach(function(k){delete last[k];});
+    var d=await sb.from('leads').delete().in('seed_id',gone).select('seed_id');
+    if(d.error)toast('NOT deleted from the database: '+d.error.message);
+    else{(d.data||[]).forEach(function(x){delete last[x.seed_id];});if((d.data||[]).length<gone.length)toast('Some files were NOT deleted from the database. Check delete permission in Supabase.');}
   }else if(gone.length)console.warn('not deleting',gone.length,'leads missing from this view');
   CRM_SYNC_STATUS('saved');
 }
@@ -10047,7 +10219,7 @@ window.CRM_SYNC={
         if(masterLast[k]===undefined&&!MASTER_KINDS[k].local()){masterLast[k]=js;continue;}
         if(js===masterLast[k])continue;
         var r=await sb.from('master_records').upsert({kind:k,value:MASTER_KINDS[k].get(),updated_at:new Date().toISOString()});
-        if(r.error)errs.push(k+': '+r.error.message);else masterLast[k]=js;
+        if(r.error)errs.push(k+': '+r.error.message);else{masterLast[k]=js;if(k==='banks')try{localStorage.removeItem('avail_crm_bank_dirty');}catch(_d){}}
       }
       if(errs.length)toast('Saved on this device only. Supabase said: '+errs.join(' | ')+(/row-level|policy/i.test(errs.join(' '))?' (only Admin can save these details)':''));
       else if(notReady===kinds.length){if(nt)toast('Saved on this device only: could not reach the Supabase table (run supabase_staff_master.sql once, then sign in again).');}
@@ -10111,7 +10283,7 @@ async function enter(user){
   if(!u)return fail('Your login ('+p.data.name+') is not linked to a CRM user. Ask Admin.');
   if(!u.active)return fail('This user is deactivated. Ask an admin to activate it.');
   if(!roleById(u.roleId))return fail('No role is assigned to this user.');
-  await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(function(){poll();duRefresh();},60000);return true;
+  await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(function(){poll();duRefresh();pollDeleted().catch(function(e){console.warn(e);});refreshShared();},30000);return true;
 }
 document.addEventListener('click',async function(e){
   var t=e.target;if(!t||t.id!=='euSetPw'||!sb)return;
@@ -10406,13 +10578,13 @@ document.addEventListener("click",function(e){
 setInterval(function(){try{refreshNotif();}catch(x){}},30000);
 try{refreshNotif();}catch(x){}
 /* Hierarchy v2: per-user "Can edit" and "Menus shown", all changeable by Admin only */
-var HMENUS=[["dashboard","Dashboard"],["leads","Leads"],["pdd-status","PDD Status"],["docs","Documents Required"],["payments","Accounts"],["office","For Office Use"],["waba","WABA"],["reports","Reports"],["invoice","Invoices and Quotation"]];
+var HMENUS=[["dashboard","Dashboard"],["leads","Leads"],["pdd-status","PDD Status"],["payments","Accounts"],["office","For Office Use"],["waba","WABA"],["reports","Reports"],["invoice","Invoices and Quotation"]];
 function hierMenuOfRoute(r){
   r=String(r||"");var h=r.split("/")[0];
   if(r==="dashboard")return "dashboard";
   if(r==="leads/data")return "reports";
   if(r==="leads/pdd"||r==="leads/Close")return "pdd-status";
-  if(r==="docs/required")return "docs";
+  if(r==="docs/required")return "leads";
   if(h==="leads"||h==="lead")return "leads";
   if(r==="integration/forms")return "forms";
   if(r==="integration/custom"||r==="dealer-details"||r==="channelwise"||r==="users"||r==="hierarchy"||r==="major/staff"||r==="major/dealers"||r==="chlist")return "office";
@@ -10436,7 +10608,7 @@ function hierSubOk(r,u){
   return !Array.isArray(hs)||hs.indexOf(r)<0;
 }
 function hierMenuOk(id,u){
-  if(!u||hierIsAdmin(u)||(id==="emi"&&!pddOnlyUser(u)))return true;
+  if(!u||hierIsAdmin(u)||id==="docs"||(id==="emi"&&!pddOnlyUser(u)))return true; /* Documents Required: shown to every user */
   if(pddOnlyUser(u))return ["leads","rto-type","pdd-status","docs"].indexOf(id)>-1; /* RTO Type, PDD Status, Payments (Leads is hidden in the menu, only its disbursement list is reached through RTO Type) */
   var m=hierGet(hierarchyFirst(u.name)).menus;
   return !Array.isArray(m)||m.indexOf(id)>-1;
