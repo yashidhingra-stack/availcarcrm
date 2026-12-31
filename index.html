@@ -6684,7 +6684,7 @@ function openCustPay(id,host){
   for(var i=0;i<cpShow;i++){h+=cpRowHtml(i,cur[i]);}
   h+='</div><div class="pv-box-save"><button type="button" class="btn primary" id="cpSave">Save</button></div></div></div>'+
    '</div></div><section class="cp-pd cp-pd-wide" aria-label="Bank statement"><div class="cp-statement-heading"><h4 class="pv-bh"><span class="pv-step">2</span>Account Statement</h4><button type="button" class="btn" id="cpShareWhatsApp">Share on WhatsApp</button></div><div class="tscroll"><table class="pr-tbl cp-statement-table"><colgroup><col style="width:104px"><col style="width:112px"><col><col style="width:125px"><col style="width:125px"><col style="width:135px"></colgroup><thead><tr><th>#</th><th>Date</th><th>Particulars</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody id="cpStatementBody"></tbody><tfoot><tr><th colspan="3">Totals</th><th class="r" id="cpStmtDebit">—</th><th class="r" id="cpStmtCredit">—</th><th class="r" id="cpStmtBalance">—</th></tr></tfoot></table></div></section>'+
-   '<datalist id="cpAccList">'+(state.bankAccts||[]).map(function(a){return '<option value="'+esc(bkName(a))+'">';}).join("")+'</datalist>'+
+   '<datalist id="cpAccList">'+(state.bankAccts||[]).map(function(a){return '<option value="'+esc(bkLabel(a))+'">';}).join("")+'</datalist>'+
    '<div class="pv-foot">'+(host?'':'<button class="btn" data-close>Cancel</button>')+'</div>';
   if(host){host.innerHTML=h;var kt=document.getElementById("payKpiTop"),kb=host.querySelector(".pv-kpis");if(kt&&kb)kt.appendChild(kb);}
   var m=host||openPayModal(h);if(!host)m.classList.add("wide");
@@ -7321,6 +7321,7 @@ function bkKey(a){a=a||{};if(a.bank&&BKB[a.bank])return a.bank;
   if(/hdfc/.test(n))return "hdfc";if(/\byes\b/.test(n))return "yes";if(/kotak/.test(n))return "kotak";
   if(/\bau\b|au small/.test(n))return "au";if(/icici/.test(n))return "icici";if(/idfc/.test(n))return "idfc";if(/axis/.test(n))return "axis";return "";}
 function bkName(a){a=a||{};return a.nick||(BKB[a.bank]?BKB[a.bank].n:a.bank)||"Bank";}
+function bkLabel(a){var n=bkName(a),d=String((a&&a.no)||"").replace(/\D/g,"").slice(-4);return d.length===4&&n.slice(-4)!==d?n+" - "+d:n;} /* account name + last 4 digits, for the In A/C and From A/C lists */
 function bkLogo(k,sz){var b=BKB[k];if(!b)return "";sz=sz||42;return '<svg viewBox="0 0 48 48" width="'+sz+'" height="'+sz+'" role="img" aria-label="'+b.n+' logo" style="display:block;border-radius:10px">'+b.svg+'</svg>';}
 function bkTheme(a){var kk=bkKey(a);if(kk)return BKB[kk].c;var n=((a.nick||"")+" "+(a.bank||"")).toLowerCase(),T=[["hdfc","#1b4fa8"],["icici","#e8590c"],["sbi","#1d4ed8"],["state bank","#1d4ed8"],["axis","#a3195b"],["kotak","#0b2a6f"],["yes","#d62839"],["pnb","#e0a100"],["punjab national","#e0a100"],["canara","#1971c2"]];
   for(var i=0;i<T.length;i++)if(n.indexOf(T[i][0])>-1)return T[i][1];
