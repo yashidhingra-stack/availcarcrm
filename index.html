@@ -5075,6 +5075,7 @@ var CH_ACT={"Push notification":"Create Push","SMS campaign":"Create SMS","Email
 function canChannel(i){return canDo("Dashboard",CH_ACT[channels[i][0]]);}
 function routeOk(r){
   var h=r.split("/")[0],k=r.split("/")[1],cu=userById(state.meUser);
+  if(h==="lead"&&state.ldPay&&String(state.listRoute||"").indexOf("payments")===0&&routeOk(state.listRoute))return true; /* payment details opened from Accounts need only Accounts access, not the Leads menu */
   if(r==="emi")return !pddOnlyUser(cu); /* EMI Calculator: open to every user except PDD Manager */
   if(r==="backup")return hierIsAdmin(cu);
   if(r==="hierarchy")return hierIsAdmin(cu); /* Hierarchy page: Admin only */
