@@ -263,6 +263,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.dt{line-height:1.25}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .act{display:flex;gap:0}
+/* smaller Action buttons in every table */
+.act .btn,td button.btn,td a.btn{padding:4px 9px;font-size:12px}
+.act .icon-btn,td .icon-btn{padding:4px}
+.act .btn svg,.act .icon-btn svg,td .btn svg,td .icon-btn svg{width:14px;height:14px}
 .emptyrow{text-align:center;color:var(--muted);padding:34px 14px}
 .foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line)}
 .tc{color:var(--focus);font-weight:500}
@@ -1676,7 +1680,10 @@ function cpxCell(l,k){
   if(k==="cp_pstatus")return paid<=0?"Pending":(bal!==null&&bal<=0?"Paid":"Part paid");
   return v===null||v===undefined?"—":esc(money(v));
 }
-function pageCols(key){var r=pageColsBase(key);if(!cpxOn(key))return r;return r.filter(function(c){return c[0]!=="netClient";}).concat(CPX);}
+function pageCols(key){var r=pageColsBase(key);if(!cpxOn(key))return r;var cu=userById(state.meUser),adm=!!(cu&&hierIsAdmin(cu));
+  var x=CPX.filter(function(c){return adm||CPX_ADMIN.indexOf(c[0])<0;}); /* these columns are for Admin only */
+  return r.filter(function(c){return c[0]!=="netClient";}).concat(x);}
+var CPX_ADMIN=["cp_bank","cp_hold","cp_charges","cp_challan","cp_recv","cp_custpaid","cp_diff","cp_net","cp_paid","cp_balance"];
 function pageColsBase(key){var lab=PAGELABEL[key]||{},base=(PAGECOLS[key]||PAGECOLS.def),seenL={};base.forEach(function(id){seenL[String(lab[id]||COLDEF[id]||"").toLowerCase()]=1;});return base.map(function(id){return [id,lab[id]||COLDEF[id]];}).concat(attrsForListPage(key).filter(function(a){var da=(key==="pdd"||key==="Close")?dsbDateAttr():null;if(da&&da.key===a.key)return false;var b=ATTR_DUP[a.key];if(b&&base.indexOf(b)>-1)return false;var l=String(a.label||"").toLowerCase();if(seenL[l])return false;seenL[l]=1;return true;}).map(function(a){return ["a_"+a.key,a.label];}));}
 function colState(key){
   var k=PAGECOLS[key]?key:"def"; state.colsBy=state.colsBy||{};
