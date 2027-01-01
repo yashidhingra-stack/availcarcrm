@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-23</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-24</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -1636,14 +1636,19 @@ function inPddCtx(l){return (state.leadCtx==="pdd"||state.leadCtx==="Close")&&l.
 function bumpToTop(l){
   if(!dsbDateVal(l))dsbSetDate(l,disbDay(l)); /* dates stay as they are when a file moves to PDD or Closed */
 }
-function entryTs(l){return String(l.origTs||l.ts||l.date||"");}
+/* a file cannot be entered or disbursed in the future: Dec 2027 typed in place of Dec 2026 is read as Dec 2026 */
+function noFuture(v){v=String(v||"");var d=v.slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return v;var y=+d.slice(0,4);while(d>ymd(TODAY)&&y>2000){y--;d=y+d.slice(4);}return d+v.slice(10);}
+function entryTs(l){return noFuture(l.origTs||l.ts||l.date||"");}
 /* disbursed date: the saved one, else the day the history shows it was disbursed, else the date before any PDD re-dating */
-function disbDay(l){
-  var d=dsbIso(dsbDateVal(l));if(d)return d;
+function disbDay(l){return noFuture(rawDisbDay(l));}
+function rawDisbDay(l){
+  var d=dsbIso(dsbDateVal(l));if(d&&d<=ymd(TODAY))return d;
+  var saved=d;
   var h=(l.hist||[]).filter(function(e){return e&&e.type==="status"&&/(to|status) (Disburse|Advance Disbursement)\b/.test(String(e.text||""));})[0];
   if(h&&dsbIso(h.ts))return dsbIso(h.ts);
   var moved=(l.hist||[]).some(function(e){return /^Lead moved to (PDD|Closed)/.test(String(e&&e.text||""));});
-  return String((moved&&l.origDate)||l.date||"").slice(0,10);
+  var x=String((moved&&l.origDate)||l.date||"").slice(0,10);
+  return saved&&x>ymd(TODAY)?saved:x; /* saved date is in the future: use the file date if that one is valid */
 }
 /* A file set to Disburse now STAYS in Disbursement Business. It reaches PDD Status only when someone moves it there with Move lead by category. */
 function pddAutoMove(l,oldStatus){
@@ -2173,7 +2178,7 @@ document.addEventListener("change",function(e){
 /* ---- PDD Manager login: PDD Status is filtered by days since disbursement (no calendar), plus Lender and Case booked in ---- */
 var PDD_DAYS=[["d0","0-30 days",0,30],["d31","31-60 days",31,60],["d61","61-90 days",61,90],["d91","91-120 days",91,120],["d121","121-150 days",121,150],["d151","151-180 days",151,180],["d181","Above 180 days",181,1e9]];
 function pddDaysMode(key){var u=userById(state.meUser);return (key==="pdd"||key==="Close")&&(pddOnlyUser(u)||hierIsAdmin(u));} /* Admin and PDD Manager share the same PDD Status filters and days-based view */
-function pddDisbDate(l){return dsbIso(dsbDateVal(l))||String(l.date||"").slice(0,10);}
+function pddDisbDate(l){return noFuture(dsbIso(dsbDateVal(l))?disbDay(l):String(l.date||"").slice(0,10));}
 function pddDaysOld(l){var m=pddDisbDate(l).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?Math.max(0,Math.round((TODAY-new Date(+m[1],m[2]-1,+m[3]))/864e5)):null;}
 function pddDaysPicked(){return PDD_DAYS.filter(function(r){return !!(state.pddDays||{})[r[0]];});}
 function pddDaysOk(l){var p=pddDaysPicked();if(!p.length)return true;var n=pddDaysOld(l);return n!==null&&p.some(function(r){return n>=r[2]&&n<=r[3];});}
@@ -3622,7 +3627,7 @@ function dsbDateAttr(){ /* the Disbursement Date attribute set up by Admin is ma
   if(a&&a.mandatory){a.mandatory=false;try{attrsSaveAll();}catch(e){}} /* Disbursement Date is no longer shown or required in lead details */
   return a||null;
 }
-function dsbSetDate(l,val){var a=dsbDateAttr(),dx=ldx(l);dx.disbDate=val;if(a){dx.cx=dx.cx||{};dx.cx[a.key]=val;}}
+function dsbSetDate(l,val){val=noFuture(val);var a=dsbDateAttr(),dx=ldx(l);dx.disbDate=val;if(a){dx.cx=dx.cx||{};dx.cx[a.key]=val;}}
 function dsbDateVal(l){var a=dsbDateAttr();return a?String(cxGet(l,a.key)||"").trim():String(ldx(l).disbDate||"").trim();}
 /* Net Disbursement To Client = Net Disbursement From Bank - Hold Payment - RTO - Challan - Other charges. */
 function dsbNetVal(l){
@@ -11178,6 +11183,32 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
     if(hero)hero.parentNode.insertBefore(sec,hero.nextSibling);else v.insertBefore(sec,v.firstChild);
   };
   if(state.meUser&&state.route==="dashboard")renderDashboard();
+})();
+/* Admin only: save corrected dates on files that carry a future date */
+(function(){
+  function fut(v){return String(v||"").slice(0,10)>ymd(TODAY)&&/^\d{4}-/.test(String(v));}
+  function list(){return fullLeads().filter(function(l){return fut(l.date)||fut(l.origDate)||(l.stage==="Disbursed"&&fut(dsbDateVal(l)));});}
+  function newDate(l){return l.stage==="Disbursed"&&!l.cat?disbDay(l):noFuture(l.date);}
+  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
+  b.style.cssText="position:fixed;right:16px;bottom:76px;z-index:50";document.body.appendChild(b);
+  function paint(){
+    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&/^(dashboard|leads\/(Disbursed|pdd|Close))$/.test(state.route),n=on?list().length:0;
+    b.hidden=!n;if(n)b.textContent="Fix future dates on "+n+" file(s)";
+  }
+  b.onclick=function(){
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    var r=list(),sample=r.slice(0,10).map(function(l){var old=fut(l.date)?l.date:fut(dsbDateVal(l))?dsbDateVal(l):l.origDate;return l.name+": "+fmtDate(old)+" to "+fmtDate(newDate(l));}).join("\n");
+    if(!confirm("Correct the dates on "+r.length+" file(s)?\n\n"+sample+(r.length>10?"\n...":"")))return;
+    r.forEach(function(l){
+      var d=newDate(l);
+      if(l.stage==="Disbursed"&&!l.cat)dsbSetDate(l,d);
+      if(l.origDate){l.origDate=noFuture(l.origDate);l.origTs=noFuture(l.origTs);}
+      l.date=d;l.ts=d+(String(l.ts||"").slice(10)||" 12:00:00");
+      (l.hist=l.hist||[]).unshift({ts:stamp(),text:"Future date corrected to "+fmtDate(d),type:"system"});
+    });
+    saveLeads();render();paint();toast("Dates corrected on "+r.length+" file(s)");
+  };
+  setInterval(paint,1500);
 })();
 })();
 </script>
