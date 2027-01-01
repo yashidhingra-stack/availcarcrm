@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-12</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-16</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -1634,9 +1634,16 @@ function inPddCtx(l){return (state.leadCtx==="pdd"||state.leadCtx==="Close")&&l.
    It keeps its dates, remarks, notes, history and every other detail. */
 /* the file takes today's date/time (original kept) so the latest file moved to PDD shows first in the date-wise list */
 function bumpToTop(l){
-  if(!l.origDate){l.origDate=l.date;l.origTs=l.ts;}
-  var st=stamp();l.date=st.slice(0,10);l.ts=st;
-  if(state.lrange&&l.date>state.lrange.to)state.lrange.to=l.date;
+  if(!dsbDateVal(l))dsbSetDate(l,disbDay(l)); /* dates stay as they are when a file moves to PDD or Closed */
+}
+function entryTs(l){return String(l.origTs||l.ts||l.date||"");}
+/* disbursed date: the saved one, else the day the history shows it was disbursed, else the date before any PDD re-dating */
+function disbDay(l){
+  var d=dsbIso(dsbDateVal(l));if(d)return d;
+  var h=(l.hist||[]).filter(function(e){return e&&e.type==="status"&&/(to|status) (Disburse|Advance Disbursement)\b/.test(String(e.text||""));})[0];
+  if(h&&dsbIso(h.ts))return dsbIso(h.ts);
+  var moved=(l.hist||[]).some(function(e){return /^Lead moved to (PDD|Closed)/.test(String(e&&e.text||""));});
+  return String((moved&&l.origDate)||l.date||"").slice(0,10);
 }
 /* A file set to Disburse now STAYS in Disbursement Business. It reaches PDD Status only when someone moves it there with Move lead by category. */
 function pddAutoMove(l,oldStatus){return false;}
@@ -1766,7 +1773,7 @@ function cell(l,k,i){
   if(k.indexOf("a_")===0)return esc(cxGet(l,k.slice(2)));
   if(k==="sno")return (i+1)+(PH[l.phone]>1?' <span class="rep" role="img" aria-label="Repeat lead" title="Repeat lead: this mobile number appears more than once">R</span>':"");
   if(k==="month")return l.stage==="Disbursed"?MON[+l.date.slice(5,7)-1]+" "+l.date.slice(0,4):"";
-  if(k==="ts"&&pddDaysMode(pageKey()))return dmy(pddDisbDate(l));
+  if(k==="ts"&&l.stage==="Disbursed"&&!l.cat)return dmy(entryTs(l).slice(0,10))+'<br><small class="note">Disbursed '+dmy(disbDay(l))+'</small>';
   if(k==="ts")return dmy(l.ts.slice(0,10))+"<br>"+l.ts.slice(11);
   if(k==="phone")return esc(l.phone)+(/^\d{10}$/.test(l.phone)?' <a class="wa" href="https://wa.me/91'+l.phone+'" target="_blank" rel="noopener" aria-label="Message on WhatsApp">'+ic("chat")+'</a>':"");
   if(k==="make")return esc(l.make||MAKE[l.vehicle]||"");
@@ -2322,7 +2329,7 @@ function downloadPageExcel(){
   var key=pageKey(),rows=leadRows(key);
   if(!rows.length){toast("No files to download for the selected filters");return;}
   var data=rows.map(function(l,i){return {
-    "S.No.":i+1,"Entry Date":l.date||"","Name":l.name||"","Mobile":l.phone||"","Product":l.product||"","Loan Amount":l.amount||0,
+    "S.No.":i+1,"Entry Date":entryTs(l).slice(0,10),"Name":l.name||"","Mobile":l.phone||"","Product":l.product||"","Loan Amount":l.amount||0,
     "Vehicle Model":l.vehicle||"","Vehicle Number":l.reg||"","Lender":l.lender||"","Dealer Name":l.dealer||"","Lead Owner":l.owner||"",
     "Lead Status":l.status||"","Case Booked In":ldx(l).caseBooked||"",
     "Remarks":leadRemarkText(l),
@@ -2343,7 +2350,7 @@ function downloadPddGroupExcel(kind,value){
     "Customer Name":l.name||"", "Mobile":l.phone||"", "Lead Owner":l.owner||"", "Dealer":l.dealer||"",
     "Lender":l.lender||"", "Case Booked In":ldx(l).caseBooked||"", "Vehicle":l.vehicle||"", "Vehicle Number":l.reg||"", "Loan Amount":l.amount||0,
     "Product":l.product||"", "Lead Status":l.status||"", "PDD Status":l.pdd||"", "PDD Type":pddTp(l),"PDD Stage":pddSt(l),
-    "Disbursement Date":l.date||"", "Latest Remarks":leadRemarkText(l), "Follow-up Notes":(Array.isArray(l.fu)?l.fu:[]).map(function(f){return [f.date||"",f.text||"",f.done?"Done":"Pending"].join(" - ");}).join(" | ")
+    "Disbursement Date":disbDay(l), "Latest Remarks":leadRemarkText(l), "Follow-up Notes":(Array.isArray(l.fu)?l.fu:[]).map(function(f){return [f.date||"",f.text||"",f.done?"Done":"Pending"].join(" - ");}).join(" | ")
   };});
   var wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb,ws,"PDD - "+String(value).slice(0,20));
@@ -2901,6 +2908,7 @@ function markMoved(l){
   if(stageMoved||loginMoved){
     if(!l.origDate){l.origDate=l.date;l.origTs=l.ts;}
     var st=stamp();l.date=st.slice(0,10);l.ts=st;
+    if(stageMoved&&l.stage==="Disbursed"&&!dsbDateVal(l))dsbSetDate(l,l.date);
     if(l.date>state.lrange.to)state.lrange.to=l.date;
   }
   l.lastStage=l.stage;l.lastStatus=l.status;}
@@ -3264,10 +3272,6 @@ function ensure(l){
     DOCS.forEach(function(n,i){l.docs[n]=l.stage==="Audience"?(i===0&&l.id%2===0):((l.id*7+i*3)%5)<(l.stage==="Disbursed"?5:3);});
   }
   recoverLegacyFollowups(l);
-  if(!l.fu.length&&(l.stage==="Login"||l.stage==="Hold"||l.id%3===0)){
-    var dt=new Date(TODAY);dt.setDate(dt.getDate()+(l.id%2?-1-(l.id%3):1+(l.id%4)));
-    l.fu.push({date:ymd(dt),text:l.stage==="Hold"?"Call customer about the hold reason":"Call customer for pending documents",done:false});
-  }
   /* Restore the old imported Remarks/Notes field into the Notes timeline without deleting or replacing it. */
   var legacy=leadRemarkText(l);
   if(legacy.trim()&&!l.legacyRemarksRecovered){
@@ -4275,7 +4279,7 @@ function renderDisbLead(l){
     var colL, colR;
     if(state.ldTab==="details"){
       var L=[["owner","Lead Owner",l.owner,l.owner,"owner"],["bankExec","Bank Executive",x.bankExec,x.bankExec,"text"],
-             ["dealer","Dealer Name",l.dealer,"["+(l.dealer||"Direct Source Banker")+"]","dealer"],["entry","Entry Date",l.ts,dmy(l.ts),null]];
+             ["dealer","Dealer Name",l.dealer,"["+(l.dealer||"Direct Source Banker")+"]","dealer"],["entry","Entry Date",entryTs(l),dmy(entryTs(l)),null]];
       var R=[["amount","Loan Amount",l.amount,l.amount,"num"]], Rb=[["product","Product",l.product,"["+l.product+"]","product"],["year","Year of Manufacturing",l.year||"",l.year||"—","text"]], Rc=[];
       var dobRaw=String(x.dob||"").trim(),dobIso=dsbIso(dobRaw);
       var CBR=["caseBooked","Case booked in",x.caseBooked||"",x.caseBooked||"—","text"],DOBR=["dob","Date of Birth",dobIso,dobIso?fmtDate(dobIso):(dobRaw||"—"),"cxDate"];
@@ -4328,7 +4332,7 @@ function renderDisbLead(l){
           '<tr><td class="k"><b>Net Disbursement to Client</b></td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div></td></tr>'
         ];
         if(state.leadCtx==="Disbursed")rightRows.splice.apply(rightRows,[rightRows.length-1,0].concat(ldLoanTermRows(l)));
-        var restRows=[ldRow(["dealer","Dealer Name",l.dealer,l.dealer||"—","dealer"]),ldRow(["entry","Entry Date",l.ts,dmy(l.ts),null])].concat(ex.map(function(r){return ldRow(r);})); /* Case booked in and Date of Birth are already in colL: no duplicate rows */
+        var restRows=[ldRow(["dealer","Dealer Name",l.dealer,l.dealer||"—","dealer"]),ldRow(["entry","Entry Date",entryTs(l),dmy(entryTs(l)),null])].concat(ex.map(function(r){return ldRow(r);})); /* Case booked in and Date of Birth are already in colL: no duplicate rows */
         colL=[ldRow(Rb[0]),ldRow(Rb[1]),ldRow(A[2]),ldRow(A[3]),ldRow(CBR),ldRow(DOBR)].concat(restRows);
         colR=rightRows;
         (function(){ /* equal rows on both sides; RTO Pendency stays with RTO Confirmation */
@@ -6336,7 +6340,7 @@ function lpCustRows(includePaid,ignoreStatus){
   out.sort(function(a,b){return String(a.l.ts||"")<String(b.l.ts||"")?1:-1;});
   return out;
 }
-function lpEntry(l){var t=String(l.ts||l.date||""),d=t.slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return "—";return esc(fmtDate(d))+(t.length>10?'<br><small class="note">'+esc(t.slice(11,16))+'</small>':'');}
+function lpEntry(l){var t=entryTs(l),d=t.slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return "—";return esc(fmtDate(d))+(t.length>10?'<br><small class="note">'+esc(t.slice(11,16))+'</small>':'');}
 /* Per-file amounts for the group report: same formulas as the KPI cards on top of Customer payments */
 function cpFileAmts(r){
   function sum(a){return a.reduce(function(t,e){return t+lpNum(e&&e.amt);},0);}
@@ -6487,13 +6491,13 @@ document.addEventListener("click",function(ev){
    (loan amount; same files and date range as that menu; files moved to PDD are not in it). */
 function cpDsbFiles(kind){ /* the Hold Payments box also counts Disbursement Pending files */
   var r=getRange("Disbursed");
-  return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l)&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse"||(kind==="hold"&&l.status==="Disbursement Pending"));});
+  return leads.filter(function(l){return inTeam(l)&&l.stage==="Disbursed"&&!l.cat&&l.date>=r.from&&l.date<=r.to&&(l.status==="Advance Disbursement"||l.status==="Disburse"||l.status===RTO_ST||(kind==="hold"&&l.status==="Disbursement Pending"));});
 }
 /* Hold, RTO+Challan+Other and net to client of one file, as in the Net disbursement from bank window */
 function cpDsbParts(l){var h=cpHoldTotal(l),r=cpRtoTotal(l);return {hold:h,rto:r,customer:cpBankNet(l)-h-r};}
 function cpDsbModal(fromNet){
   var kind=typeof fromNet==="string"?fromNet:"",list=cpDsbFiles(kind).filter(function(l){return !kind||cpDsbParts(l)[kind]!==0;}),sts=["Advance Disbursement","Disburse"];
-  var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st;});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
+  var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st||(st==="Disburse"&&l.status===RTO_ST);});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
   var cols=["Client","Mobile","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank","Hold payments","RTO charges","Challan charges","Other charges","Net disbursement to client"];
   var rows=list.map(function(l){var nd=ldx(l).nd||{},base=[l.name||"",l.phone||"",l.reg||"",l.lender||"",l.dealer||"",l.status,lpNum(l.amount),lpNum(nd.pf),lpNum(nd.ls),cpBankNet(l)];
     var h=cpHoldTotal(l),ch=["RTO charges","Challan charges","Other charges"].map(function(c){return lpNum(lpPddAmount(l,c));});
@@ -10000,7 +10004,7 @@ var SB_KEY='sb_publishable_OxTZD1TvwbMcoiuC2VbCdg_VWLC_OHd'; /* Supabase > Proje
 /* Supabase login name (lower case) -> CRM user name, when they differ */
 var ALIAS={'arvind rana':['Arvind'],'puneet':['Puneet Kundra'],'ashish kumar saroj':['Ashish'],'ashish saroj':['Ashish'],'ashish kumar':['Ashish'],'ashish rana':['Ashish'],'kapil':['Kapil Kharb'],'jiya saini':['Jiya'],'sanjana sachdeva':['Sanjana'],'gagandeep singh':['Gagandeep'],'keshav bhalla':['Keshav'],'umesh dhingra':['admin'],'yashi dhingra':['admin','Umesh Dhingra'],'admin':['Umesh Dhingra']};
 var sb=null,last={},pend=null,pushT=null,hierT=null,lastPoll=null,pollT=null,profs=[],meId=null;
-function ownerUid(name){var n=norm(name),hit=null;profs.forEach(function(p){if(hit)return;var ns=[p.name].concat(ALIAS[norm(p.name)]||[]);if(ns.some(function(x){return norm(x)===n;}))hit=p.id;});return hit||meId;}
+function ownerUid(name){var n=norm(name),hit=null;profs.forEach(function(p){if(hit)return;var ns=[p.name].concat(ALIAS[norm(p.name)]||[]);if(ns.some(function(x){return norm(x)===n;}))hit=p.id;});if(!hit){var f=hierarchyFirst(name),m=f?profs.filter(function(p){return hierarchyFirst(p.name)===f;}):[];if(m.length===1)hit=m[0].id;}return hit||meId;}
 function norm(s){return String(s||'').toLowerCase().replace(/\s+/g,' ').trim();}
 function loose(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function findUser(name){var tries=[name].concat(ALIAS[norm(name)]||[]);for(var i=0;i<tries.length;i++){var u=users.filter(function(x){return norm(x.name)===norm(tries[i]);})[0];if(u)return u;}for(var j=0;j<tries.length;j++){var v=users.filter(function(x){return loose(x.name)===loose(tries[j]);})[0];if(v)return v;}for(var m=0;m<tries.length;m++){var w=users.filter(function(x){return (x.loginName&&norm(x.loginName)===norm(tries[m]))||(x.email&&norm(x.email)===norm(tries[m]));})[0];if(w)return w;}return null;}
@@ -10575,12 +10579,18 @@ function fuWa(d){
   var t="Dear "+d.l.name+", this is a reminder from Avail Car: "+(d.f.text||"follow-up")+" ("+fmtDate(d.f.date)+").";
   return '<a class="btn" style="margin:0 0 8px" target="_blank" rel="noopener" href="https://wa.me/91'+n+'?text='+encodeURIComponent(t)+'">WhatsApp reminder</a>';
 }
+/* same person even if the spelling differs: "Anil gill" / "Anil Gill" / email login */
+function fuMine(l,u){var a=hierarchyKey(l.owner),b=hierarchyKey(u.name);if(!a||!b)return false;if(a===b)return true;
+  var f=hierarchyFirst(u.name);if(f!==hierarchyFirst(l.owner))return false;
+  return users.filter(function(x){return x.active&&hierarchyFirst(x.name)===f;}).length===1;}
 function followupDue(){
   var u=userById(state.meUser); if(!u)return [];
   var today=ymd(new Date()),out=[],adm=hierIsAdmin(u);
   (leads||[]).forEach(function(l){
-    if((!adm&&l.owner!==u.name)||!Array.isArray(l.fu))return;
-    l.fu.forEach(function(f){if(f&&!f.done&&f.date&&f.date<=today)out.push({l:l,f:f});});
+    if(!adm&&!fuMine(l,u))return;
+    var fu=l.fu;if(!Array.isArray(fu)||!fu.length){var c=Object.assign({},l);recoverLegacyFollowups(c);fu=c.fu;}
+    if(!Array.isArray(fu))return;
+    fu.forEach(function(f){if(f&&!f.done&&f.date&&f.date<=today)out.push({l:l,f:f});});
   });
   return out;
 }
@@ -11408,5 +11418,66 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
 </script>
 
 
+<script>
+/* Admin only, Audience page: shift Nitin's Partially Hold files to Kiranpreet (Audience, status Open) */
+(function(){
+  function list(){
+    var move=[],skip=0;
+    leads.forEach(function(l){
+      if(l.cat||l.status!=="Partially Hold"||hierarchyFirst(l.owner)!=="nitin"||inPddNow(l))return;
+      var k=phone10(l);
+      /* the CRM hides an Audience file when the same customer has a file in a later stage, so leave those where they are */
+      if(k&&leads.some(function(o){return o!==l&&!o.cat&&phone10(o)===k&&stageRank(o)>0&&sameLead(o,l);})){skip++;return;}
+      move.push(l);
+    });
+    return {move:move,skip:skip};
+  }
+  function target(){var u=users.filter(function(x){return x.active&&hierarchyFirst(x.name)==="kiranpreet";})[0];return u?u.name:"Kiranpreet Kaur";}
+  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
+  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
+  function paint(){
+    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&state.route==="leads/Audience",n=on?list().move.length:0;
+    b.hidden=!n;if(n)b.textContent="Shift "+n+" Partially Hold: Nitin to Kiranpreet";
+  }
+  b.onclick=function(){
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    var r=list(),to=target();
+    if(!confirm("Move "+r.move.length+" Partially Hold file(s) from Nitin to "+to+", into Audience with status Open?"+(r.skip?"\n"+r.skip+" file(s) will stay because the same customer has another file in a later stage.":"")))return;
+    r.move.forEach(function(l){
+      ensure(l);
+      l.hist.unshift({ts:stamp(),text:"Shifted from "+l.owner+" (Partially Hold) to "+to+" in Audience",type:"owner"});
+      l.owner=to;l.status="Open";l.stage="Audience";l.pdd="\u2014";
+      delete l.loginKeep;delete l.dsbKeep;delete l.hrMark;
+      markMoved(l);
+    });
+    saveLeads();render();paint();toast(r.move.length+" file(s) shifted to "+to);
+  };
+  setInterval(paint,1500);
+})();
+</script>
+<script>
+/* Admin only, PDD Open files: put back the disbursed date on files that were re-dated when they moved to PDD */
+(function(){
+  function list(){return leads.filter(function(l){return l.origDate&&inPddNow(l)&&l.date!==disbDay(l);});}
+  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
+  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
+  function paint(){
+    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&(state.route==="leads/pdd"||state.route==="leads/Close"),n=on?list().length:0;
+    b.hidden=!n;if(n)b.textContent="Restore dates on "+n+" file(s)";
+  }
+  b.onclick=function(){
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    var r=list();
+    if(!confirm("Restore the disbursed date on "+r.length+" PDD file(s)? Entry dates are kept."))return;
+    r.forEach(function(l){
+      var d=disbDay(l),t=d===l.origDate?String(l.origTs||""):"";
+      if(!dsbDateVal(l))dsbSetDate(l,d);
+      l.date=d;l.ts=t||d+" 12:00:00";
+    });
+    saveLeads();render();paint();toast("Dates restored on "+r.length+" file(s)");
+  };
+  setInterval(paint,1500);
+})();
+</script>
 </body>
 </html>
