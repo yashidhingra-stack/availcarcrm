@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-21</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-22</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -1647,7 +1647,7 @@ function disbDay(l){
 }
 /* A file set to Disburse now STAYS in Disbursement Business. It reaches PDD Status only when someone moves it there with Move lead by category. */
 function pddAutoMove(l,oldStatus){
-  if(!l||l.cat||l.stage!=="Disbursed"||l.status!=="Disburse"||oldStatus==="Disburse"||inPddNow(l))return false;
+  if(!l||l.cat||l.stage!=="Disbursed"||l.status!=="Disburse"||inPddNow(l))return false;
   if(!dsbDateVal(l))dsbSetDate(l,ymd(TODAY));
   l.pddMoved=true;if(!l.pddSt)l.pddSt="Open";if(!l.pdd||l.pdd==="\u2014")l.pdd="Pending";
   (l.hist=l.hist||[]).unshift({ts:stamp(),text:"Disbursed: moved to PDD Status (Open) automatically",type:"status"});
@@ -3613,7 +3613,7 @@ function mandVal(l,k){
   return l[k];
 }
 function mandEmpty(k,v){return k==="amount"?!(parseFloat(v)>0):(v===undefined||v===null||String(v).trim()==="");}
-function mandMissing(l,listMode){return mandKeys(l,listMode).filter(function(f){return mandEmpty(f[0],mandVal(l,f[0]));}).map(function(f){return f[1];});}
+function mandMissing(l,listMode){if(l&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l))return [];return mandKeys(l,listMode).filter(function(f){return mandEmpty(f[0],mandVal(l,f[0]));}).map(function(f){return f[1];});}
 function dsbHas(v){return v!==undefined&&v!==null&&String(v).trim()!=="";}
 function dsbNum(v){var n=parseFloat(v);return isNaN(n)?0:n;}
 function dsbIso(v){var t=String(v||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(t)?t:"";}
@@ -3643,7 +3643,7 @@ function dsbNetBase(l){ /* Net Disbursement From Bank = calculated Loan Amount -
 function dsbNetBaseHtml(l){var n=dsbNetBase(l);return n===null?"—":'<span'+(n<0?' style="color:var(--bad)"':'')+'>'+esc(money(n))+'</span>';}
 function dsbSyncNet(l){if(l.stage!=="Disbursed"||pmUser())return;var n=dsbNetVal(l);if(n!==null)ldx(l).net=String(n);}
 function dsbNetHtml(l){var n=dsbNetVal(l);return n===null?"—":'<span'+(n<0?' style="color:var(--bad)"':'')+'>'+esc(money(n))+'</span>';}
-function dsbMissing(l){
+function dsbMissing(l){if(l&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l))return [];
   var m=[];mandKeys(l,true).forEach(function(f){if((f[0]==="idv"||f[0]==="pf"||f[0]==="insExp")&&mandEmpty(f[0],mandVal(l,f[0])))m.push(f[1]);});
   return m;
 }
@@ -4672,6 +4672,7 @@ function submitLeadStatus(rcFlag){
     l.hist.unshift({ts:stamp(),text:"Status changed from "+old+" to "+ns,type:"status"});
     movedPdd=pddAutoMove(l,old);
   }
+  else movedPdd=pddAutoMove(l,old);
   l.hist.unshift({ts:stamp(),text:tx,type:"note"});addRemark(l,tx);
   
   purgeEarlierCopies(l);saveLeads();
@@ -10501,7 +10502,7 @@ function dgValue(l,k){
 }
 function dgMissing(l){return DG_FIELDS.filter(function(f){return (f[0]!=="rtoPend"||dgValue(l,"rtoConfirm")==="Not Confirmed")&&dgValue(l,f[0])==="";});}
 /* returns true when details are missing: a window opens to fill them, then the move continues */
-function disbGate(l,proceed){
+function disbGate(l,proceed){if(l&&l.stage==="Disbursed"&&!l.cat&&!inPddNow(l))return false;
   if(!dgMissing(l).length)return false;
   var need={};dgMissing(l).forEach(function(f){need[f[0]]=1;});
   var o=xPop("dgPop",'<h2>Fill disbursement details</h2><p class="note">'+esc(l.name)+'. All fields from IDV Value to First EMI Date are required. Type 0 where there is no charge. Highlighted fields are still empty.</p><div class="xgrid">'+
