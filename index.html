@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-16</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-17</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -7986,7 +7986,7 @@ function dvBody(all,isIn){
 }
 function dvPayout(list){
   /* Pay Out and Pay In share the exact Disbursement Business source: Advance Disbursement + Disburse. */
-  var all=dvSourceFiles();
+  var all=dvSourceFiles().filter(function(l){var d=String(l.dealer||"").trim();return d&&d.toLowerCase()!=="not set";}); /* Pay Out leaves out files with no dealer */
   return dvBody(all,false);
 }
 function dvPayIn(){
