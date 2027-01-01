@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-22</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-23</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -11058,6 +11058,127 @@ renderLeads=function(){var r=rl.apply(this,arguments),key=pageKey();
   return r;};
 if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
 })();
+/* Admin only, Audience page: shift Nitin's Partially Hold files to Kiranpreet (Audience, status Open) */
+(function(){
+  function list(){
+    var move=[],skip=0;
+    leads.forEach(function(l){
+      if(l.cat||l.status!=="Partially Hold"||hierarchyFirst(l.owner)!=="nitin"||inPddNow(l))return;
+      var k=phone10(l);
+      /* the CRM hides an Audience file when the same customer has a file in a later stage, so leave those where they are */
+      if(k&&leads.some(function(o){return o!==l&&!o.cat&&phone10(o)===k&&stageRank(o)>0&&sameLead(o,l);})){skip++;return;}
+      move.push(l);
+    });
+    return {move:move,skip:skip};
+  }
+  function target(){var u=users.filter(function(x){return x.active&&hierarchyFirst(x.name)==="kiranpreet";})[0];return u?u.name:"Kiranpreet Kaur";}
+  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
+  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
+  function paint(){
+    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&state.route==="leads/Audience",n=on?list().move.length:0;
+    b.hidden=!n;if(n)b.textContent="Shift "+n+" Partially Hold: Nitin to Kiranpreet";
+  }
+  b.onclick=function(){
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    var r=list(),to=target();
+    if(!confirm("Move "+r.move.length+" Partially Hold file(s) from Nitin to "+to+", into Audience with status Open?"+(r.skip?"\n"+r.skip+" file(s) will stay because the same customer has another file in a later stage.":"")))return;
+    r.move.forEach(function(l){
+      ensure(l);
+      l.hist.unshift({ts:stamp(),text:"Shifted from "+l.owner+" (Partially Hold) to "+to+" in Audience",type:"owner"});
+      l.owner=to;l.status="Open";l.stage="Audience";l.pdd="\u2014";
+      delete l.loginKeep;delete l.dsbKeep;delete l.hrMark;
+      markMoved(l);
+    });
+    saveLeads();render();paint();toast(r.move.length+" file(s) shifted to "+to);
+  };
+  setInterval(paint,1500);
+})();
+/* Admin only, PDD Open files: put back the disbursed date on files that were re-dated when they moved to PDD */
+(function(){
+  function list(){return leads.filter(function(l){return l.origDate&&inPddNow(l)&&l.date!==disbDay(l);});}
+  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
+  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
+  function paint(){
+    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&(state.route==="leads/pdd"||state.route==="leads/Close"),n=on?list().length:0;
+    b.hidden=!n;if(n)b.textContent="Restore dates on "+n+" file(s)";
+  }
+  b.onclick=function(){
+    if(!hierIsAdmin(userById(state.meUser)))return;
+    var r=list();
+    if(!confirm("Restore the disbursed date on "+r.length+" PDD file(s)? Entry dates are kept."))return;
+    r.forEach(function(l){
+      var d=disbDay(l),t=d===l.origDate?String(l.origTs||""):"";
+      if(!dsbDateVal(l))dsbSetDate(l,d);
+      l.date=d;l.ts=t||d+" 12:00:00";
+    });
+    saveLeads();render();paint();toast("Dates restored on "+r.length+" file(s)");
+  };
+  setInterval(paint,1500);
+})();
+/* Admin only: RC charges column and total on Disbursement Business, PDD Open files and Closed files */
+(function(){
+  var KEYS={"leads/Disbursed":"Disbursed","leads/pdd":"pdd","leads/Close":"Close"};
+  function admin(){var u=userById(state.meUser);return !!u&&hierIsAdmin(u);}
+  function rc(l){return lpNum((ldx(l).nd||{}).rcCharges);}
+  var cols0=pageCols;
+  pageCols=function(key){var r=cols0(key);
+    if(!admin()||!(key==="Disbursed"||key==="pdd"||key==="Close"))return r;
+    var out=r.slice(),at=out.map(function(c){return c[0];}).indexOf("amount");
+    out.splice(at+1,0,["cp_rc","RC charges (Admin)"]);return out;};
+  var state0=colState;
+  colState=function(key){var c=state0(key);if(admin()&&c.cp_rc===undefined)c.cp_rc=true;return c;};
+  var cell0=cell;
+  cell=function(l,k,i){if(k==="cp_rc")return admin()?esc(money(rc(l))):"";return cell0(l,k,i);};
+  var box=document.createElement("div");box.hidden=true;
+  box.style.cssText="position:fixed;left:16px;bottom:16px;z-index:50;padding:10px 16px;border-radius:10px;font-weight:700;background:var(--surface,#fff);border:1px solid var(--line,#ccc);box-shadow:0 4px 14px rgba(0,0,0,.18)";
+  document.body.appendChild(box);
+  function paint(){
+    var key=KEYS[state.route];
+    if(!key||!admin()){box.hidden=true;return;}
+    var rows=leadRows(key),total=0,n=0;
+    rows.forEach(function(l){var v=rc(l);if(v){total+=v;n++;}});
+    box.textContent="Total RC charges: "+money(total)+" ("+n+" of "+rows.length+" files)";box.hidden=false;
+  }
+  setInterval(paint,1500);
+})();
+/* Dashboard: disbursement, advance and pending summary, current month and month wise */
+(function(){
+  var TYPES=[["Disburse","Disbursement"],["Advance Disbursement","Advance disbursement"],["Disbursement Pending","Disbursement pending"]];
+  function files(){
+    var u=userById(state.meUser);if(!u||u.holdOnly)return null;
+    var scope=(hierIsAdmin(u)||hierUnrestricted(u))?null:hierarchyScopeFor(u);
+    return fullLeads().filter(function(l){return !l.cat&&l.stage==="Disbursed"&&(!scope||hierarchyOwnerAllowed(l.owner,scope));});
+  }
+  function blank(){return {n:[0,0,0],a:[0,0,0]};}
+  function add(g,i,v){g.n[i]++;g.a[i]+=v;}
+  function cells(g){
+    var h="",n=0,a=0;
+    TYPES.forEach(function(t,i){n+=g.n[i];a+=g.a[i];h+='<td>'+g.n[i]+'</td><td>'+money(g.a[i])+'</td>';});
+    return h+'<td><b>'+n+'</b></td><td><b>'+money(a)+'</b></td>';
+  }
+  var r0=renderDashboard;
+  renderDashboard=function(){
+    r0.apply(this,arguments);
+    var list=files(),v=document.getElementById("view");if(!list||!v)return;
+    var months={},all=blank(),now=ymd(TODAY).slice(0,7);months[now]=blank();
+    list.forEach(function(l){
+      var st=l.status===RTO_ST?"Disburse":l.status,i=-1;
+      TYPES.forEach(function(t,x){if(t[0]===st)i=x;});if(i<0)return;
+      var m=disbDay(l).slice(0,7),val=lpNum(l.amount);
+      add(months[m]||(months[m]=blank()),i,val);add(all,i,val);
+    });
+    function name(m){var p=m.split("-");return MON[+p[1]-1]?MON[+p[1]-1]+" "+p[0]:"No date";}
+    var head='<tr><th class="l">Month</th>'+TYPES.map(function(t){return '<th>'+t[1]+' files</th><th>Amount</th>';}).join("")+'<th>All files</th><th>Total amount</th></tr>';
+    var sec=document.createElement("section");sec.className="tcard";sec.style.marginBottom="16px";
+    sec.innerHTML='<h2 style="margin:0 0 8px;padding:12px 12px 0">Disbursement summary</h2><div class="tscroll"><table class="center striped" style="min-width:900px"><thead>'+head+'</thead><tbody>'+
+      '<tr style="font-weight:700"><td class="l">Current month ('+name(now)+')</td>'+cells(months[now])+'</tr>'+
+      Object.keys(months).filter(function(m){return m!==now;}).sort().reverse().map(function(m){return '<tr><td class="l">'+name(m)+'</td>'+cells(months[m])+'</tr>';}).join("")+
+      '</tbody><tfoot><tr><th class="l">All months</th>'+cells(all)+'</tr></tfoot></table></div>';
+    var hero=v.querySelector(".hero");
+    if(hero)hero.parentNode.insertBefore(sec,hero.nextSibling);else v.insertBefore(sec,v.firstChild);
+  };
+  if(state.meUser&&state.route==="dashboard")renderDashboard();
+})();
 })();
 </script>
 <script>
@@ -11431,134 +11552,5 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
 </script>
 
 
-<script>
-/* Admin only, Audience page: shift Nitin's Partially Hold files to Kiranpreet (Audience, status Open) */
-(function(){
-  function list(){
-    var move=[],skip=0;
-    leads.forEach(function(l){
-      if(l.cat||l.status!=="Partially Hold"||hierarchyFirst(l.owner)!=="nitin"||inPddNow(l))return;
-      var k=phone10(l);
-      /* the CRM hides an Audience file when the same customer has a file in a later stage, so leave those where they are */
-      if(k&&leads.some(function(o){return o!==l&&!o.cat&&phone10(o)===k&&stageRank(o)>0&&sameLead(o,l);})){skip++;return;}
-      move.push(l);
-    });
-    return {move:move,skip:skip};
-  }
-  function target(){var u=users.filter(function(x){return x.active&&hierarchyFirst(x.name)==="kiranpreet";})[0];return u?u.name:"Kiranpreet Kaur";}
-  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
-  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
-  function paint(){
-    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&state.route==="leads/Audience",n=on?list().move.length:0;
-    b.hidden=!n;if(n)b.textContent="Shift "+n+" Partially Hold: Nitin to Kiranpreet";
-  }
-  b.onclick=function(){
-    if(!hierIsAdmin(userById(state.meUser)))return;
-    var r=list(),to=target();
-    if(!confirm("Move "+r.move.length+" Partially Hold file(s) from Nitin to "+to+", into Audience with status Open?"+(r.skip?"\n"+r.skip+" file(s) will stay because the same customer has another file in a later stage.":"")))return;
-    r.move.forEach(function(l){
-      ensure(l);
-      l.hist.unshift({ts:stamp(),text:"Shifted from "+l.owner+" (Partially Hold) to "+to+" in Audience",type:"owner"});
-      l.owner=to;l.status="Open";l.stage="Audience";l.pdd="\u2014";
-      delete l.loginKeep;delete l.dsbKeep;delete l.hrMark;
-      markMoved(l);
-    });
-    saveLeads();render();paint();toast(r.move.length+" file(s) shifted to "+to);
-  };
-  setInterval(paint,1500);
-})();
-</script>
-<script>
-/* Admin only, PDD Open files: put back the disbursed date on files that were re-dated when they moved to PDD */
-(function(){
-  function list(){return leads.filter(function(l){return l.origDate&&inPddNow(l)&&l.date!==disbDay(l);});}
-  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
-  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
-  function paint(){
-    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&(state.route==="leads/pdd"||state.route==="leads/Close"),n=on?list().length:0;
-    b.hidden=!n;if(n)b.textContent="Restore dates on "+n+" file(s)";
-  }
-  b.onclick=function(){
-    if(!hierIsAdmin(userById(state.meUser)))return;
-    var r=list();
-    if(!confirm("Restore the disbursed date on "+r.length+" PDD file(s)? Entry dates are kept."))return;
-    r.forEach(function(l){
-      var d=disbDay(l),t=d===l.origDate?String(l.origTs||""):"";
-      if(!dsbDateVal(l))dsbSetDate(l,d);
-      l.date=d;l.ts=t||d+" 12:00:00";
-    });
-    saveLeads();render();paint();toast("Dates restored on "+r.length+" file(s)");
-  };
-  setInterval(paint,1500);
-})();
-</script>
-<script>
-/* Admin only: RC charges column and total on Disbursement Business, PDD Open files and Closed files */
-(function(){
-  var KEYS={"leads/Disbursed":"Disbursed","leads/pdd":"pdd","leads/Close":"Close"};
-  function admin(){var u=userById(state.meUser);return !!u&&hierIsAdmin(u);}
-  function rc(l){return lpNum((ldx(l).nd||{}).rcCharges);}
-  var cols0=pageCols;
-  pageCols=function(key){var r=cols0(key);
-    if(!admin()||!(key==="Disbursed"||key==="pdd"||key==="Close"))return r;
-    var out=r.slice(),at=out.map(function(c){return c[0];}).indexOf("amount");
-    out.splice(at+1,0,["cp_rc","RC charges (Admin)"]);return out;};
-  var state0=colState;
-  colState=function(key){var c=state0(key);if(admin()&&c.cp_rc===undefined)c.cp_rc=true;return c;};
-  var cell0=cell;
-  cell=function(l,k,i){if(k==="cp_rc")return admin()?esc(money(rc(l))):"";return cell0(l,k,i);};
-  var box=document.createElement("div");box.hidden=true;
-  box.style.cssText="position:fixed;left:16px;bottom:16px;z-index:50;padding:10px 16px;border-radius:10px;font-weight:700;background:var(--surface,#fff);border:1px solid var(--line,#ccc);box-shadow:0 4px 14px rgba(0,0,0,.18)";
-  document.body.appendChild(box);
-  function paint(){
-    var key=KEYS[state.route];
-    if(!key||!admin()){box.hidden=true;return;}
-    var rows=leadRows(key),total=0,n=0;
-    rows.forEach(function(l){var v=rc(l);if(v){total+=v;n++;}});
-    box.textContent="Total RC charges: "+money(total)+" ("+n+" of "+rows.length+" files)";box.hidden=false;
-  }
-  setInterval(paint,1500);
-})();
-</script>
-<script>
-/* Dashboard: disbursement, advance and pending summary, current month and month wise */
-(function(){
-  var TYPES=[["Disburse","Disbursement"],["Advance Disbursement","Advance disbursement"],["Disbursement Pending","Disbursement pending"]];
-  function files(){
-    var u=userById(state.meUser);if(!u||u.holdOnly)return null;
-    var scope=(hierIsAdmin(u)||hierUnrestricted(u))?null:hierarchyScopeFor(u);
-    return fullLeads().filter(function(l){return !l.cat&&l.stage==="Disbursed"&&(!scope||hierarchyOwnerAllowed(l.owner,scope));});
-  }
-  function blank(){return {n:[0,0,0],a:[0,0,0]};}
-  function add(g,i,v){g.n[i]++;g.a[i]+=v;}
-  function cells(g){
-    var h="",n=0,a=0;
-    TYPES.forEach(function(t,i){n+=g.n[i];a+=g.a[i];h+='<td>'+g.n[i]+'</td><td>'+money(g.a[i])+'</td>';});
-    return h+'<td><b>'+n+'</b></td><td><b>'+money(a)+'</b></td>';
-  }
-  var r0=renderDashboard;
-  renderDashboard=function(){
-    r0.apply(this,arguments);
-    var list=files(),v=document.getElementById("view");if(!list||!v)return;
-    var months={},all=blank(),now=ymd(TODAY).slice(0,7);months[now]=blank();
-    list.forEach(function(l){
-      var st=l.status===RTO_ST?"Disburse":l.status,i=-1;
-      TYPES.forEach(function(t,x){if(t[0]===st)i=x;});if(i<0)return;
-      var m=disbDay(l).slice(0,7),val=lpNum(l.amount);
-      add(months[m]||(months[m]=blank()),i,val);add(all,i,val);
-    });
-    function name(m){var p=m.split("-");return MON[+p[1]-1]?MON[+p[1]-1]+" "+p[0]:"No date";}
-    var head='<tr><th class="l">Month</th>'+TYPES.map(function(t){return '<th>'+t[1]+' files</th><th>Amount</th>';}).join("")+'<th>All files</th><th>Total amount</th></tr>';
-    var sec=document.createElement("section");sec.className="tcard";sec.style.marginBottom="16px";
-    sec.innerHTML='<h2 style="margin:0 0 8px;padding:12px 12px 0">Disbursement summary</h2><div class="tscroll"><table class="center striped" style="min-width:900px"><thead>'+head+'</thead><tbody>'+
-      '<tr style="font-weight:700"><td class="l">Current month ('+name(now)+')</td>'+cells(months[now])+'</tr>'+
-      Object.keys(months).filter(function(m){return m!==now;}).sort().reverse().map(function(m){return '<tr><td class="l">'+name(m)+'</td>'+cells(months[m])+'</tr>';}).join("")+
-      '</tbody><tfoot><tr><th class="l">All months</th>'+cells(all)+'</tr></tfoot></table></div>';
-    var hero=v.querySelector(".hero");
-    if(hero)hero.parentNode.insertBefore(sec,hero.nextSibling);else v.insertBefore(sec,v.firstChild);
-  };
-  if(state.meUser&&state.route==="dashboard")renderDashboard();
-})();
-</script>
 </body>
 </html>
