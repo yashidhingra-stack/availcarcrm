@@ -4986,7 +4986,14 @@ function hrUserKey(u){
   if(/\bkiran(?:preet)?\b/.test(z))return "kiran";
   return "";
 }
+/* Partially Hold files shared for viewing (the owner does not change): viewer -> file owner */
+function isPartShared(l,u){
+  if(!u||!l||l.cat||l.status!=="Partially Hold")return false;
+  var v=hierarchyFirst(u.name),o=hierarchyFirst(l.owner);
+  return (/^kiran(preet)?$/.test(v)&&o==="nitin")||(v==="rajinder"&&o==="anu");
+}
 function isSharedHRLead(l,u){
+  if(isPartShared(l,u))return true;
   var k=hrUserKey(u);
   return !!(k&&l&&Array.isArray(l.sharedUserKeys)&&l.sharedUserKeys.indexOf(k)>-1);
 }
@@ -11184,31 +11191,25 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
   };
   if(state.meUser&&state.route==="dashboard")renderDashboard();
 })();
-/* Admin only: save corrected dates on files that carry a future date */
+/* Future dates (e.g. Dec 2027 typed for Dec 2026) are corrected automatically when Admin is signed in.
+   A disbursed file takes its disbursement date as the file date. */
 (function(){
-  function fut(v){return String(v||"").slice(0,10)>ymd(TODAY)&&/^\d{4}-/.test(String(v));}
-  function list(){return fullLeads().filter(function(l){return fut(l.date)||fut(l.origDate)||(l.stage==="Disbursed"&&fut(dsbDateVal(l)));});}
-  function newDate(l){return l.stage==="Disbursed"&&!l.cat?disbDay(l):noFuture(l.date);}
-  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
-  b.style.cssText="position:fixed;right:16px;bottom:76px;z-index:50";document.body.appendChild(b);
-  function paint(){
-    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&/^(dashboard|leads\/(Disbursed|pdd|Close))$/.test(state.route),n=on?list().length:0;
-    b.hidden=!n;if(n)b.textContent="Fix future dates on "+n+" file(s)";
-  }
-  b.onclick=function(){
-    if(!hierIsAdmin(userById(state.meUser)))return;
-    var r=list(),sample=r.slice(0,10).map(function(l){var old=fut(l.date)?l.date:fut(dsbDateVal(l))?dsbDateVal(l):l.origDate;return l.name+": "+fmtDate(old)+" to "+fmtDate(newDate(l));}).join("\n");
-    if(!confirm("Correct the dates on "+r.length+" file(s)?\n\n"+sample+(r.length>10?"\n...":"")))return;
+  function fut(v){var d=String(v||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d>ymd(TODAY);}
+  function fix(){
+    var u=userById(state.meUser);
+    if(!u||!hierIsAdmin(u)||TODAY.getFullYear()<2027)return; /* a wrong device clock must not move good dates back */
+    var r=fullLeads().filter(function(l){return fut(l.date)||fut(l.origDate)||(l.stage==="Disbursed"&&fut(dsbDateVal(l)));});
+    if(!r.length)return;
     r.forEach(function(l){
-      var d=newDate(l);
-      if(l.stage==="Disbursed"&&!l.cat)dsbSetDate(l,d);
+      var dv=dsbDateVal(l),dis=l.stage==="Disbursed"&&(!l.cat||!!dsbIso(dv)),d=dis?disbDay(l):noFuture(l.date);
+      if(l.stage==="Disbursed"&&(dis||fut(dv)))dsbSetDate(l,dis?d:dv);
       if(l.origDate){l.origDate=noFuture(l.origDate);l.origTs=noFuture(l.origTs);}
-      l.date=d;l.ts=d+(String(l.ts||"").slice(10)||" 12:00:00");
+      if(d){l.date=d;l.ts=d+(String(l.ts||"").slice(10)||" 12:00:00");}
       (l.hist=l.hist||[]).unshift({ts:stamp(),text:"Future date corrected to "+fmtDate(d),type:"system"});
     });
-    saveLeads();render();paint();toast("Dates corrected on "+r.length+" file(s)");
-  };
-  setInterval(paint,1500);
+    saveLeads();render();toast("Dates corrected on "+r.length+" file(s)");
+  }
+  setInterval(fix,3000);
 })();
 })();
 </script>
