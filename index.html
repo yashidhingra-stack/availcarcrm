@@ -11131,6 +11131,21 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
   }
   setInterval(paint,1500);
 })();
+/* RTO charges column on Disbursement Business and PDD Open files, shown to every user (Admin and PDD Manager too) */
+(function(){
+  function on(key){return key==="Disbursed"||key==="pdd";}
+  var cols0=pageCols;
+  pageCols=function(key){var r=cols0(key);if(!on(key))return r;
+    var out=r.filter(function(c){return c[0]!=="cp_charges"&&String(c[1]||"").toLowerCase()!=="rto charges";});
+    var at=out.map(function(c){return c[0];}).indexOf("amount");
+    out.splice(at<0?out.length:at+1,0,["cp_charges","RTO charges"]);return out;};
+  var state0=colState;
+  colState=function(key){var c=state0(key);if(on(key)&&c.cp_charges===undefined)c.cp_charges=true;return c;};
+  var cell0=cell;
+  cell=function(l,k,i){
+    if(k==="cp_charges"&&(state.route==="leads/Disbursed"||state.route==="leads/pdd")){var v=parseFloat(rtoRaw(l));return isNaN(v)?"\u2014":esc(money(v));}
+    return cell0(l,k,i);};
+})();
 /* Dashboard: disbursement, advance and pending summary, current month and month wise */
 (function(){
   var TYPES=[["Disburse","Disbursement"],["Advance Disbursement","Advance disbursement"],["Disbursement Pending","Disbursement pending"]];
