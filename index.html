@@ -1188,7 +1188,7 @@ document.addEventListener("wheel",function(e){
     <p style="text-align:right;margin:6px 0 0;font-size:13px"><a href="#" id="forgotPw">Forgot password?</a></p>
     <p class="login-err" id="loginErr" role="alert"></p>
     <button class="btn primary login-btn" type="submit">Sign in</button>
-    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-17</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
+    <p class="login-powered" style="margin-bottom:0">Build: users-hold-assign-18</p><p class="login-powered">Powered by <b>YASHU DHINGRA</b><br><span class="live-clock">Live time: --</span></p>
   </form>
 </div>
 
@@ -1689,7 +1689,12 @@ function cpxCell(l,k){
 }
 function pageCols(key){var r=pageColsBase(key);if(!cpxOn(key))return r;var cu=userById(state.meUser),adm=!!(cu&&hierIsAdmin(cu));
   var x=CPX.filter(function(c){return adm||CPX_ADMIN.indexOf(c[0])<0;}); /* these columns are for Admin only */
-  return r.filter(function(c){return c[0]!=="netClient";}).concat(x);}
+  var out=r.filter(function(c){return c[0]!=="netClient";}).concat(x);
+  if(key==="Disbursed"){ /* RTO charges: shown to every user, right after Loan Amount */
+    out=out.filter(function(c){return c[0]!=="cp_charges";});
+    var at=out.map(function(c){return c[0];}).indexOf("amount");
+    out.splice(at+1,0,["cp_charges","RTO charges"]);}
+  return out;}
 var CPX_ADMIN=["cp_bank","cp_hold","cp_charges","cp_challan","cp_recv","cp_custpaid","cp_diff","cp_net","cp_paid","cp_balance"];
 function pageColsBase(key){var lab=PAGELABEL[key]||{},base=(PAGECOLS[key]||PAGECOLS.def),seenL={};base.forEach(function(id){seenL[String(lab[id]||COLDEF[id]||"").toLowerCase()]=1;});return base.map(function(id){return [id,lab[id]||COLDEF[id]];}).concat(attrsForListPage(key).filter(function(a){var da=(key==="pdd"||key==="Close")?dsbDateAttr():null;if(da&&da.key===a.key)return false;var b=ATTR_DUP[a.key];if(b&&base.indexOf(b)>-1)return false;var l=String(a.label||"").toLowerCase();if(seenL[l])return false;seenL[l]=1;return true;}).map(function(a){return ["a_"+a.key,a.label];}));}
 function colState(key){
