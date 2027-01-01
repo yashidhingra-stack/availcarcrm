@@ -6116,7 +6116,7 @@ payApply();
 function dRate(d){var c=state.dcfg[d];if(c&&c.rate!==undefined)return c.rate;return DEALER_RATE[d]!==undefined?DEALER_RATE[d]:1;}
 function dApp(d){return (state.dcfg[d]&&state.dcfg[d].appId)||"";}
 /* rate for one file: a rate set on that file wins over the dealer's rate */
-function fRate(l){var c=state.dcfg[l.dealer];if(c&&c.fr&&c.fr[l.id]!==undefined)return c.fr[l.id];return dRate(l.dealer);}
+function fRate(l){var c=state.dcfg[l.dealer];if(c&&c.fr&&c.fr[l.id]!==undefined)return c.fr[l.id];var d=String(l.dealer||"").trim().toLowerCase();if(!d||d==="not set")return 0;return dRate(l.dealer);}
 function fRateSet(l,r){var c=state.dcfg[l.dealer]=state.dcfg[l.dealer]||{};c.fr=c.fr||{};if(r===null)delete c.fr[l.id];else c.fr[l.id]=r;}
 state.notifLog=[];
 /* In-app notifications. Set window.CRM_NOTIFY (see firebase-connector.js) to deliver to the dealer app. */
@@ -7716,7 +7716,7 @@ function dvAdjTotal(cs,isIn){var n={},own=cs.reduce(function(a,l){return a+(dpSt
 function dvLabels(isIn){return isIn?{total:"Total pay in",paid:"Total received",bal:"Balance to receive",adj:"Adjust"}:{total:"Total payout",paid:"Total paid",bal:"Balance to pay",adj:"Adjust"};}
 function dvBoxes(cs,adj,isIn,dealer){
   var T=dvSum(cs,isIn),on=state.dvBox||"total",L=dvLabels(isIn),pd=prDiff(cs,isIn),v={total:T.t,paid:T.p+pd,bal:T.b-pd,adj:adj},dot={paid:"#2f8f5b",bal:"#f2a900",adj:"#e8c33a"};
-  return '<div class="sumbar">'+["total","paid","bal","adj"].map(function(k){var n=dvFilter(cs,k,isIn).length;return '<button type="button" class="sum-card'+(on===k?' on':'')+'" data-dvbox="'+k+'" data-dvd="'+esc(dealer||"")+'" aria-pressed="'+(on===k)+'"><span class="sum-label">'+(dot[k]?'<span class="dot" style="background:'+dot[k]+'"></span>':'')+L[k]+'</span><b>'+money(k==="total"?(isIn?T.loan:T.outL):v[k])+'</b><span class="sum-files">'+n+' file'+(n===1?"":"s")+(k==="total"?' · '+(isIn?"Pay in ":"Payout ")+money(v[k]):"")+'</span></button>';}).join("")+'</div>';
+  return '<div class="sumbar">'+["total","paid","bal","adj"].map(function(k){var n=dvFilter(cs,k,isIn).length;return '<button type="button" class="sum-card'+(on===k?' on':'')+'" data-dvbox="'+k+'" data-dvd="'+esc(dealer||"")+'" aria-pressed="'+(on===k)+'"><span class="sum-label">'+(dot[k]?'<span class="dot" style="background:'+dot[k]+'"></span>':'')+L[k]+'</span><b>'+money(k==="total"?T.loan:v[k])+'</b><span class="sum-files">'+n+' file'+(n===1?"":"s")+(k==="total"?' · '+(isIn?"Pay in ":"Payout ")+money(v[k]):"")+'</span></button>';}).join("")+'</div>';
 }
 /* top-right toolbar: search, period, download and Columns dropdown */
 function dvBar(isIn,dl){
@@ -8011,7 +8011,7 @@ function dvBody(all,isIn){
 }
 function dvPayout(list){
   /* Pay Out and Pay In share the exact Disbursement Business source: Advance Disbursement + Disburse. */
-  var all=dvSourceFiles().filter(function(l){var d=String(l.dealer||"").trim();return d&&d.toLowerCase()!=="not set";}); /* Pay Out leaves out files with no dealer */
+  var all=dvSourceFiles(); /* same files as Pay In; a file with no dealer carries no payout (see fRate) */
   return dvBody(all,false);
 }
 function dvPayIn(){
@@ -11102,28 +11102,6 @@ if(state.route&&(pageKey()==="Login"||pageKey()==="Disbursed"))renderLeads();
       markMoved(l);
     });
     saveLeads();render();paint();toast(r.move.length+" file(s) shifted to "+to);
-  };
-  setInterval(paint,1500);
-})();
-/* Admin only, PDD Open files: put back the disbursed date on files that were re-dated when they moved to PDD */
-(function(){
-  function list(){return leads.filter(function(l){return l.origDate&&inPddNow(l)&&l.date!==disbDay(l);});}
-  var b=document.createElement("button");b.className="btn primary";b.hidden=true;
-  b.style.cssText="position:fixed;right:16px;bottom:16px;z-index:50";document.body.appendChild(b);
-  function paint(){
-    var u=userById(state.meUser),on=!!u&&hierIsAdmin(u)&&(state.route==="leads/pdd"||state.route==="leads/Close"),n=on?list().length:0;
-    b.hidden=!n;if(n)b.textContent="Restore dates on "+n+" file(s)";
-  }
-  b.onclick=function(){
-    if(!hierIsAdmin(userById(state.meUser)))return;
-    var r=list();
-    if(!confirm("Restore the disbursed date on "+r.length+" PDD file(s)? Entry dates are kept."))return;
-    r.forEach(function(l){
-      var d=disbDay(l),t=d===l.origDate?String(l.origTs||""):"";
-      if(!dsbDateVal(l))dsbSetDate(l,d);
-      l.date=d;l.ts=t||d+" 12:00:00";
-    });
-    saveLeads();render();paint();toast("Dates restored on "+r.length+" file(s)");
   };
   setInterval(paint,1500);
 })();
