@@ -6343,7 +6343,7 @@ function cpFlagLabel(k){return k==="adv"?"Advance payment pending":k==="fdp"?"Fu
 function cpPtypeOk(r,t){if(!t)return true;if(t==="rto")return r.ch>0;if(t==="hold")return lpNum(r.hold)>0;if(r.net===null)return false;if(t==="full")return r.paid>0&&r.bal<=0;if(t==="partial")return r.paid>0&&r.bal>0;return true;}
 function lpCustRows(includePaid,ignoreStatus){
   var f=state.lp.cf,q=(f.q||"").toLowerCase(),out=[];
-  var _cpUser=userById(state.meUser),_cpRole=_cpUser&&roleById(_cpUser.roleId),_cpAccountManager=!!(_cpRole&&/account\s*manager/i.test(String(_cpRole.name||"")));
+  var _cpUser=userById(state.meUser),_cpRole=_cpUser&&roleById(_cpUser.roleId),_cpAccountManager=!!(_cpRole&&/accounts?\s*manager/i.test(String(_cpRole.name||"")));
   leads.forEach(function(l){
     var _cpPddOpen=inPddNow(l)&&!isApprovedRto(l);
     /* Account Manager sees all PDD Open files here, including older files outside the default month. */
@@ -9065,6 +9065,8 @@ function syncScope(){
   /* Admin is the only account with unrestricted visibility. Other accounts
      see their own leads/files and the explicitly assigned reporting tree. */
   var isAnu=hierUnrestricted(u); /* users ticked "See all leads" on the Hierarchy page (Anu Kaushal by default) */
+  /* Accounts Manager: sees every file on Customer Payments only; other pages keep the Hierarchy limits. */
+  if(/accounts?\s*manager/i.test(String((role&&role.name)||""))&&/^payments\/customer/.test(String(state.route||"").indexOf("payments")===0?state.route:String(state.listRoute||"")))isAnu=true;
   if(u&&!(role&&role.name==="Admin")){
     MASTER=leads;
     if(u.holdOnly){
@@ -9073,6 +9075,7 @@ function syncScope(){
       SCOPED=new Set(leads);
     }else{
       var scope=isAnu?null:hierarchyScopeFor(u), cs=hierCats(u); /* cs = categories this user may open (null = all) */
+      if(isAnu&&role&&/accounts?\s*manager/i.test(String(role.name||"")))cs=null;
       if(scope||cs){
         var hOwn=!!hierGet(hierarchyFirst(u.name)).holdOwn;leads=MASTER.filter(function(l){return isSharedHRLead(l,u)||hierShareAllowed(l,u)||((!scope||hierarchyOwnerAllowed(l.owner,scope))&&(!cs||hierLeadAllowed(l,cs)));});
         SCOPED=new Set(leads);
