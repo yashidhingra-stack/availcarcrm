@@ -4987,10 +4987,22 @@ function hrUserKey(u){
   return "";
 }
 /* Partially Hold files shared for viewing (the owner does not change): viewer -> file owner */
+/* Box sharing: SHARES[fromOwner][toOwner]=[boxes]. The two earlier fixed rules are the starting values. */
+var SHARES_KEY="avail_crm_box_shares_v1";
+var SHARES_DEFAULT={nitin:{kiran:["Partially Hold"],kiranpreet:["Partially Hold"]},anu:{rajinder:["Partially Hold"]}};
+var SHARES=(function(){try{return JSON.parse(localStorage.getItem(SHARES_KEY)||"{}")||{};}catch(e){return {};}})();
+var SHARE_HOLD=["Partially Hold","Finally Hold","Approved But Hold","Postponed"];
+function sharesOf(from){return SHARES[from]||SHARES_DEFAULT[from]||{};}
+function boxOf(l){
+  if(SHARE_HOLD.indexOf(l.status)>-1)return l.status;
+  if(l.stage==="Audience"||l.stage==="Rejected")return l.stage;
+  if(l.stage==="Disbursed")return inPddNow(l)?"pdd":"Disbursed";
+  return l.status;
+}
 function isPartShared(l,u){
-  if(!u||!l||l.cat||l.status!=="Partially Hold")return false;
-  var v=hierarchyFirst(u.name),o=hierarchyFirst(l.owner);
-  return (/^kiran(preet)?$/.test(v)&&o==="nitin")||(v==="rajinder"&&o==="anu");
+  if(!u||!l||l.cat)return false;
+  var b=sharesOf(hierarchyFirst(l.owner))[hierarchyFirst(u.name)];
+  return !!b&&b.indexOf(boxOf(l))>-1;
 }
 function isSharedHRLead(l,u){
   if(isPartShared(l,u))return true;
@@ -5228,7 +5240,7 @@ function openProfile(){
    '<div class="field"><label for="pfPw">New password</label><input id="pfPw" type="password" autocomplete="new-password" placeholder="Leave empty to keep the current password"></div>'+
    '<div class="field"><label for="pfPw2">Confirm new password</label><input id="pfPw2" type="password" autocomplete="new-password"></div>'+
    '<div class="note" id="pfErr" style="color:#d6103c;min-height:18px"></div>'+
-   '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pfSave">Save changes</button></div>';
+   '<div class="actions"><button type="button" class="btn" data-ushare="0">Share my boxes</button><button class="btn" data-close>Cancel</button><button class="btn primary" id="pfSave">Save changes</button></div>';
   m.classList.add("show");showOverlay(true);
   setTimeout(function(){var i=document.getElementById("pfName");if(i)i.focus();},0);
 }
@@ -5302,7 +5314,7 @@ function usersTab(){
   return '<div class="tcard"><div class="tscroll"><table class="center striped"><thead><tr><th>Sr No.</th><th class="l">Name</th><th>Role</th><th>Level</th><th>Status</th><th>Password changed</th><th>Action</th></tr></thead><tbody>'+
    rows.map(function(u,i){
      var r=roleById(u.roleId);
-     return '<tr><td>'+(i+1)+'</td><td class="l">'+esc(u.name)+'</td><td>'+(r?esc(r.name):"")+'</td><td>'+(r?roleLevel(r):"")+'</td><td><button type="button" class="st-btn '+(u.active?"st-active":"st-inactive")+'" data-ustatus="'+u.id+'" aria-pressed="'+(!!u.active)+'" title="'+(u.active?"Click to deactivate":"Click to activate")+'">'+(u.active?"Active":"Inactive")+'</button></td><td>'+pwInfo(u)+'</td><td><button class="icon-btn seg-edit" data-uedit="'+u.id+'" aria-label="Edit '+esc(u.name)+'">'+ic("pencil")+'</button><button class="icon-btn seg-del" data-udel="'+u.id+'" aria-label="Remove '+esc(u.name)+'">'+ic("trash")+'</button></td></tr>';}).join("")+'</tbody></table></div></div>';
+     return '<tr><td>'+(i+1)+'</td><td class="l">'+esc(u.name)+'</td><td>'+(r?esc(r.name):"")+'</td><td>'+(r?roleLevel(r):"")+'</td><td><button type="button" class="st-btn '+(u.active?"st-active":"st-inactive")+'" data-ustatus="'+u.id+'" aria-pressed="'+(!!u.active)+'" title="'+(u.active?"Click to deactivate":"Click to activate")+'">'+(u.active?"Active":"Inactive")+'</button></td><td>'+pwInfo(u)+'</td><td><button type="button" class="btn" data-ushare="'+u.id+'">Share boxes</button><button class="icon-btn seg-edit" data-uedit="'+u.id+'" aria-label="Edit '+esc(u.name)+'">'+ic("pencil")+'</button><button class="icon-btn seg-del" data-udel="'+u.id+'" aria-label="Remove '+esc(u.name)+'">'+ic("trash")+'</button></td></tr>';}).join("")+'</tbody></table></div></div>';
 }
 function permTab(){
   if(!roleById(state.permRole))state.permRole=roles[0].id;
@@ -5339,7 +5351,7 @@ function teamsTab(){
 function renderUsers(){
   var tabs=[["roles","Roles"],["users","Users"],["perm","Permission"]], right="";
   if(state.utab==="users"){
-    right='<div class="tb"><span class="total" id="uTotal"></span><button class="btn" id="uAdd">'+ic("plusS")+' Add</button><button class="btn" id="uExport">Export users</button><button class="btn" id="uImport">Import users</button>'+
+    right='<div class="tb"><span class="total" id="uTotal"></span><button class="btn" id="uAdd">'+ic("plusS")+' Add</button><button class="btn" data-ushare="0">Share boxes</button><button class="btn" id="uExport">Export users</button><button class="btn" id="uImport">Import users</button>'+
      '<div class="pw"><button class="btn" data-pop="ufilter" aria-haspopup="true" aria-expanded="false">'+ic("sliders")+' <span id="ufLabel">Filter By</span></button><div class="pop r" id="pop-ufilter" hidden>'+
      '<div class="field"><label for="ufRole">Role</label><select id="ufRole"><option value="">All roles</option>'+roles.map(function(x){return '<option value="'+x.id+'"'+(+state.uf.role===x.id?" selected":"")+'>'+esc(x.name)+'</option>';}).join("")+'</select></div>'+
      '<div class="field"><label for="ufStatus">Status</label><select id="ufStatus"><option value="">All</option><option value="active"'+(state.uf.status==="active"?" selected":"")+'>Active</option><option value="inactive"'+(state.uf.status==="inactive"?" selected":"")+'>Inactive</option></select></div><button class="btn" id="ufClear">Clear filters</button></div></div>'+
@@ -8750,14 +8762,7 @@ function hierarchyScopeFor(u){
 }
 /* Admin can grant a user access to selected file groups, independently of owner/category scope. */
 var AC_SHARE_GROUPS=[["Partially Hold","Partially Hold"],["Finally Hold","Finally Hold"],["Approved But Hold","Approved But Hold"],["Postponed","Postponed"]];
-function hierShareAllowed(l,u){
-  if(!l||!u)return false;
-  var c=hierGet(hierarchyFirst(u.name));
-  /* Explicit per-file grants take precedence over owner/category scope. */
-  if(Array.isArray(c.shareFileIds)&&c.shareFileIds.map(String).indexOf(String(l.id))>-1)return true;
-  var grants=Array.isArray(c.shareStatuses)?c.shareStatuses:[];
-  return l.stage==="Login"&&grants.indexOf(String(l.status||""))>-1;
-}
+function hierShareAllowed(l,u){return false;} /* replaced by box sharing (isPartShared) */
 /* ---------- Access Control (fresh Hierarchy): Admin allots menus, sub-menus, actions and attributes to each user ---------- */
 var AC_ACTS=[["a","Add"],["e","Edit"],["d","Delete"],["x","Excel import/download"]];
 var AC_GLOBAL={a:"canAdd",e:"canEdit",d:"canDelete",x:"canDownload"};
@@ -8773,7 +8778,7 @@ function renderHierarchy(){
   if(!hierIsAdmin(me)){document.getElementById("view").innerHTML='<div class="stub"><h2>Admin only</h2>Only an Admin can open or change Access Control.</div>';return;}
   var list=users.filter(function(u){return u.active&&!hierIsAdmin(u);});
   var sel=userById(state.acUser);if(!sel||hierIsAdmin(sel)||!sel.active)sel=list[0]||null;if(sel)state.acUser=sel.id;
-  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button><button class="btn" id="acMand" data-mnd="open">Mandatory attributes</button><button class="btn primary" id="acShareFiles" data-ac="sharefiles">Share specific files</button></div></div>';
+  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button><button class="btn" id="acMand" data-mnd="open">Mandatory attributes</button></div></div>';
   if(!sel){document.getElementById("view").innerHTML=h+'<div class="stub"><h2>No users yet</h2>Add a user first.</div>';return;}
   var k=hierarchyFirst(sel.name),c=hierGet(k),P=hierPeople(),mn=Array.isArray(c.menus)?c.menus:null,hs=Array.isArray(c.hideSub)?c.hideSub:[],la=Array.isArray(c.lockAttrs)?c.lockAttrs:[];
   h+='<div class="tb" style="gap:10px;flex-wrap:wrap"><label><b>User</b> <select data-ac="user">'+list.map(function(u){var r=roleById(u.roleId);return '<option value="'+u.id+'"'+(u.id===sel.id?' selected':'')+'>'+esc(u.name)+' ('+esc(r?r.name:"")+')</option>';}).join("")+'</select></label><label><b>Role</b> <select data-ac="role">'+roles.map(function(x){return '<option value="'+x.id+'"'+(x.id===sel.roleId?' selected':'')+'>'+esc(x.name)+'</option>';}).join("")+'</select></label><label><b>Quick preset</b> <select data-ac="preset"><option value="">Choose...</option><option value="full">Full access</option><option value="edit">Add and edit only</option><option value="view">View only</option></select></label></div>';
@@ -8795,7 +8800,6 @@ function renderHierarchy(){
   var fw=hierFollowOf(k);
   h+='<div class="hwrap" style="margin-top:8px"><b>When these people move a file, also move this user\'s copy:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="fol" data-p="'+p.k+'"'+(fw.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
   var shared=Array.isArray(c.shareStatuses)?c.shareStatuses:[],sharedIds=Array.isArray(c.shareFileIds)?c.shareFileIds:[];
-  h+='<div class="note" style="margin-top:10px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Specific file sharing for '+esc(sel.name)+':</b> '+(sharedIds.length?sharedIds.length+' individual file(s)':'No individual files')+(shared.length?' · Groups: '+shared.map(esc).join(", "):'')+' <button type="button" class="btn" style="margin-left:8px" data-ac="sharefiles">View / assign individual files</button><div class="note" style="font-size:12px;margin-top:5px">Each Partially Hold file can be assigned to selected users separately. The file owner is not changed.</div></div>';
   (function(){
     var all=[];try{all=fullLeads();}catch(_){}
     var sc=hierUnrestricted(sel)?null:hierarchyScopeFor(sel),cs=hierCats(sel),vis=0,tot=0,hid={};
@@ -8843,67 +8847,52 @@ function renderHierarchy(){
   })();
   document.getElementById("view").innerHTML=h;
 }
-function acOpenShareFiles(){
-  if(!hierIsAdmin(userById(state.meUser))){toast("Only Admin can share files");return;}
-  var u=userById(state.acUser);if(!u)return;
-  var c=hierGet(hierarchyFirst(u.name)),selected=Array.isArray(c.shareStatuses)?c.shareStatuses.slice():[];
-  var all=[];try{all=fullLeads();}catch(_){}
-  var partial=all.filter(function(l){return !l.cat&&String(l.status||"")==="Partially Hold";});
-  partial.sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
-  var assignedUsers=function(l){
-    return users.filter(function(x){
-      if(!x.active||hierIsAdmin(x))return false;
-      var xc=hierGet(hierarchyFirst(x.name));
-      return Array.isArray(xc.shareFileIds)&&xc.shareFileIds.map(String).indexOf(String(l.id))>-1;
-    }).map(function(x){return x.name;});
-  };
-  var m=document.getElementById("modal");
-  function fileRows(){
-    return partial.map(function(l){
-      var id=String(l.id),on=Array.isArray(c.shareFileIds)&&c.shareFileIds.map(String).indexOf(id)>-1;
-      var recipients=assignedUsers(l);
-      return '<tr data-part-row data-search="'+esc([l.name,l.phone,l.owner,l.id,l.vehicle,l.dealer].join(" ").toLowerCase())+'">'+
-        '<td><input type="checkbox" data-share-file="'+esc(id)+'"'+(on?' checked':'')+' aria-label="Share this file"></td>'+
-        '<td><b>'+esc(l.name||"Unnamed")+'</b><div class="note" style="font-size:11px">ID: '+esc(id)+' · '+esc(l.phone||"No mobile")+'</div></td>'+
-        '<td>'+esc(l.owner||"Unassigned")+'</td>'+
-        '<td>'+esc(l.vehicle||"—")+'</td>'+
-        '<td>'+esc(money(+l.amount||0))+'</td>'+
-        '<td data-recipient-list>'+esc(recipients.length?recipients.join(", "):"Not shared")+'</td>'+
-        '</tr>';
-    }).join("");
-  }
-  m.innerHTML='<h2>Share specific files</h2>'+
-    '<p class="note" style="margin-top:-8px">Manage exactly which Partially Hold files are visible to <b>'+esc(u.name)+'</b>. Tick individual files and save. The file owner is not changed.</p>'+
-    '<div class="hwrap" style="align-items:center;margin-bottom:10px"><b>Selected user:</b> <span>'+esc(u.name)+'</span><span class="note">'+partial.length+' Partially Hold files found</span></div>'+
-    '<div class="field"><label for="acPartSearch">Search Partially Hold files</label><input id="acPartSearch" type="search" placeholder="Search name, mobile, owner, vehicle or file ID"></div>'+
-    '<div class="hwrap" style="margin:8px 0"><button type="button" class="btn" id="acPartAll">Select all visible</button><button type="button" class="btn" id="acPartNone">Clear visible</button><span class="note" id="acPartCount"></span></div>'+
-    '<div class="table-wrap" style="max-height:48vh;overflow:auto"><table class="hier"><thead><tr><th>Share</th><th>Customer / file</th><th>Current owner</th><th>Vehicle</th><th>Amount</th><th>Currently shared with</th></tr></thead><tbody id="acPartRows">'+fileRows()+'</tbody></table></div>'+
-    '<h3 style="margin:16px 0 6px">Other file groups (optional)</h3>'+
-    '<div class="hwrap">'+AC_SHARE_GROUPS.filter(function(g){return g[0]!=="Partially Hold";}).map(function(g){return '<label class="hchip"><input type="checkbox" data-share-status="'+esc(g[0])+'"'+(selected.indexOf(g[0])>-1?' checked':'')+'> '+esc(g[1])+'</label>';}).join("")+'</div>'+
-    '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="acShareSave">Save sharing</button></div>';
+function openShareBoxes(uid){
+  var me=userById(state.meUser);if(!me)return;
+  var admin=hierIsAdmin(me),people=hierPeople().slice().sort(function(a,b){return String(a.n).localeCompare(String(b.n));});
+  var start=admin&&uid?userById(uid):me,from=hierarchyFirst(start.name);
+  var boxes=SHARE_HOLD.map(function(x){return [x,x];}).concat(HCATS.filter(function(x){return x[0]!=="Hold";}));
+  function label(k){var p=people.filter(function(x){return x.k===k;})[0];return p?p.n:k;}
+  function opts(list,cur){return list.map(function(p){return '<option value="'+esc(p.k)+'"'+(p.k===cur?' selected':'')+'>'+esc(p.n)+'</option>';}).join("");}
+  var m=document.getElementById("modal");m.className="modal";
+  m.innerHTML='<h2>Share boxes</h2>'+
+    '<div class="field"><label for="sbFrom">Files of</label><select id="sbFrom"'+(admin?'':' disabled')+'>'+opts(people,from)+'</select></div>'+
+    '<div class="field"><label for="sbTo">Share with lead owner</label><select id="sbTo"></select></div>'+
+    '<div class="hwrap"><b>Boxes:&nbsp;</b>'+boxes.map(function(b){return '<label class="hchip"><input type="checkbox" data-sbox="'+esc(b[0])+'"> '+esc(b[1])+'</label>';}).join("")+'</div>'+
+    '<p class="note" id="sbNow" style="margin-top:12px"></p>'+
+    '<div class="actions"><button class="btn" data-close>Close</button><button class="btn primary" id="sbSave">Save sharing</button></div>';
   m.classList.add("show");showOverlay(true);
-  function visibleRows(){return Array.prototype.slice.call(m.querySelectorAll("[data-part-row]")).filter(function(r){return !r.hidden;});}
-  function updateCount(){
-    var n=m.querySelectorAll("[data-share-file]:checked").length;
-    var el=document.getElementById("acPartCount");if(el)el.textContent=n+" of "+partial.length+" files selected for "+u.name;
+  var f=document.getElementById("sbFrom"),t=document.getElementById("sbTo"),ticks=m.querySelectorAll("[data-sbox]");
+  function tick(){var b=sharesOf(from)[t.value]||[];ticks.forEach(function(x){x.checked=b.indexOf(x.getAttribute("data-sbox"))>-1;});}
+  function load(){
+    t.innerHTML='<option value="">Select lead owner</option>'+opts(people.filter(function(p){return p.k!==from;}),"");
+    var r=sharesOf(from),txt=Object.keys(r).filter(function(k){return r[k].length&&people.some(function(p){return p.k===k;});}).map(function(k){return label(k)+": "+r[k].join(", ");});
+    document.getElementById("sbNow").textContent=txt.length?"Shared now: "+txt.join(" | "):"Nothing shared yet.";
+    tick();
   }
-  var search=document.getElementById("acPartSearch");
-  if(search)search.oninput=function(){
-    var q=String(this.value||"").toLowerCase().trim();
-    Array.prototype.forEach.call(m.querySelectorAll("[data-part-row]"),function(r){r.hidden=!!q&&r.getAttribute("data-search").indexOf(q)<0;});
-    updateCount();
-  };
-  m.querySelectorAll("[data-share-file]").forEach(function(x){x.addEventListener("change",updateCount);});
-  var allBtn=document.getElementById("acPartAll"),noneBtn=document.getElementById("acPartNone");
-  if(allBtn)allBtn.onclick=function(){visibleRows().forEach(function(r){var x=r.querySelector("[data-share-file]");if(x)x.checked=true;});updateCount();};
-  if(noneBtn)noneBtn.onclick=function(){visibleRows().forEach(function(r){var x=r.querySelector("[data-share-file]");if(x)x.checked=false;});updateCount();};
-  updateCount();
-  document.getElementById("acShareSave").onclick=function(){
-    c.shareFileIds=Array.prototype.slice.call(m.querySelectorAll("[data-share-file]:checked")).map(function(x){return String(x.getAttribute("data-share-file"));});
-    c.shareStatuses=Array.prototype.slice.call(m.querySelectorAll("[data-share-status]:checked")).map(function(x){return x.getAttribute("data-share-status");});
-    hierSave();closeAll();toast(c.shareFileIds.length+" specific Partially Hold file(s) shared with "+u.name);render();
+  f.onchange=function(){from=this.value;load();};
+  t.onchange=tick;
+  document.getElementById("sbSave").onclick=function(){
+    var to=t.value;if(!to){toast("Select a lead owner");return;}
+    var r=JSON.parse(JSON.stringify(sharesOf(from)));
+    r[to]=Array.prototype.filter.call(ticks,function(x){return x.checked;}).map(function(x){return x.getAttribute("data-sbox");});
+    SHARES[from]=r;
+    try{localStorage.setItem(SHARES_KEY,JSON.stringify(SHARES));}catch(e){}
+    if(window.CRM_SYNC&&window.CRM_SYNC.pushShare)window.CRM_SYNC.pushShare(from,r);
+    toast(r[to].length?"Shared with "+label(to):"Sharing removed for "+label(to));
+    load();t.value=to;tick();
   };
 }
+window.CRM_APPLY_SHARES=function(rows){
+  var next={};rows.forEach(function(x){next[String(x.key).slice(6)]=x.value||{};});
+  if(JSON.stringify(next)===JSON.stringify(SHARES))return;
+  SHARES=next;try{localStorage.setItem(SHARES_KEY,JSON.stringify(SHARES));}catch(e){}
+  var m=document.getElementById("modal");if(state.meUser&&!(m&&m.classList.contains("show")))render();
+};
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("[data-ushare]"):null;if(!b)return;
+  e.preventDefault();openShareBoxes(+b.getAttribute("data-ushare")||0);
+});
 (function(){
   function flip(arr,v,on){var i=arr.indexOf(v);if(on&&i<0)arr.push(v);if(!on&&i>-1)arr.splice(i,1);}
   function keepScroll(fn){ /* stay at the same place on the page after a tick so many boxes can be ticked one after another */
@@ -8940,7 +8929,6 @@ function acOpenShareFiles(){
     if(!hierIsAdmin(userById(state.meUser)))return;
     e.preventDefault();
     if(b.id==="acAddUser"){openAddUser();return;}
-    if(b.id==="acShareFiles"||ac==="sharefiles"){acOpenShareFiles();return;}
     if(b.id==="acRoles"){state.utab="perm";state.route="users";render();return;}
     if(ac==="addsee"){var u2=userById(state.acUser);if(!u2)return;var c2=hierGet(hierarchyFirst(u2.name));var pp=b.getAttribute("data-p");if(c2.see.indexOf(pp)<0)c2.see.push(pp);done("Owner allowed");return;}
     if(ac==="menuall"){var u=userById(state.acUser);if(!u)return;var c=hierGet(hierarchyFirst(u.name));c.menus=b.getAttribute("data-v")==="1"?HMENUS.map(function(x){return x[0];}):[];if(b.getAttribute("data-v")==="1")c.hideSub=[];done("Menu access saved");}
@@ -10260,6 +10248,7 @@ async function duRefresh(){
   }catch(e){console.warn('Calling Data refresh failed',e);}
   finally{duRefBusy=false;}
 }
+async function loadShares(){var r=await sb.from('settings').select('key,value').like('key','share:%');if(!r.error&&r.data)CRM_APPLY_SHARES(r.data);}
 async function loadHier(){var r=await sb.from('settings').select('value').eq('key','hier').maybeSingle();if(r.data&&r.data.value)CRM_APPLY_HIER(r.data.value);}
 function toLead(row){var l=Object.assign({},row.data);l.seedId=row.seed_id;l.id=(+l.id>0)?+l.id:row.id;return l;}
 function h(s){var a=0xdeadbeef,b=0x41c6ce57;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36);}
@@ -10364,6 +10353,7 @@ window.CRM_SYNC={
       else if(nt)toast('Saved to Supabase');
     },800);
   },
+  pushShare:function(from,val){if(!sb||!state.meUser)return;sb.from('settings').upsert({key:'share:'+from,value:val,updated_at:new Date().toISOString()}).then(function(r){if(r.error){try{toast('Sharing saved on this device only: '+r.error.message);}catch(_){}}});},
   pushHier:function(h){if(!sb||!state.meUser)return;clearTimeout(hierT);hierT=setTimeout(function(){sb.from('settings').upsert({key:'hier',value:clean(h),updated_at:new Date().toISOString()}).then(function(r){if(r.error){console.warn('settings not saved (Admin only):',r.error.message);try{toast('Category access saved on this device only - other users will not get it: '+r.error.message);}catch(_){}}});},1000);}
 };
 /* "Clear leads and backups" must also empty the shared Supabase table, otherwise every old lead comes back on the next refresh. Admin only (the button already checks this). */
@@ -10421,7 +10411,7 @@ async function enter(user){
   if(!u)return fail('Your login ('+p.data.name+') is not linked to a CRM user. Ask Admin.');
   if(!u.active)return fail('This user is deactivated. Ask an admin to activate it.');
   if(!roleById(u.roleId))return fail('No role is assigned to this user.');
-  await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(function(){poll();duRefresh();pollDeleted().catch(function(e){console.warn(e);});refreshShared();},30000);return true;
+  await loadShares();await loadLeads();signIn(u);clearInterval(pollT);pollT=setInterval(function(){poll();duRefresh();pollDeleted().catch(function(e){console.warn(e);});refreshShared();loadShares().catch(function(e){console.warn(e);});},30000);return true;
 }
 document.addEventListener('click',async function(e){
   var t=e.target;if(!t||t.id!=='euSetPw'||!sb)return;
