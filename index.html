@@ -8744,6 +8744,13 @@ function hierarchyScopeFor(u){
   var first=hierarchyFirst(u.name)||"";
   return [first].concat(hierGet(first).see||[]);
 }
+/* Admin can grant a user access to selected file groups, independently of owner/category scope. */
+var AC_SHARE_GROUPS=[["Partially Hold","Partially Hold"],["Finally Hold","Finally Hold"],["Approved But Hold","Approved But Hold"],["Postponed","Postponed"]];
+function hierShareAllowed(l,u){
+  if(!l||!u||!Array.isArray(hierGet(hierarchyFirst(u.name)).shareStatuses))return false;
+  var grants=hierGet(hierarchyFirst(u.name)).shareStatuses;
+  return l.stage==="Login"&&grants.indexOf(String(l.status||""))>-1;
+}
 /* ---------- Access Control (fresh Hierarchy): Admin allots menus, sub-menus, actions and attributes to each user ---------- */
 var AC_ACTS=[["a","Add"],["e","Edit"],["d","Delete"],["x","Excel import/download"]];
 var AC_GLOBAL={a:"canAdd",e:"canEdit",d:"canDelete",x:"canDownload"};
@@ -8759,7 +8766,7 @@ function renderHierarchy(){
   if(!hierIsAdmin(me)){document.getElementById("view").innerHTML='<div class="stub"><h2>Admin only</h2>Only an Admin can open or change Access Control.</div>';return;}
   var list=users.filter(function(u){return u.active&&!hierIsAdmin(u);});
   var sel=userById(state.acUser);if(!sel||hierIsAdmin(sel)||!sel.active)sel=list[0]||null;if(sel)state.acUser=sel.id;
-  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button><button class="btn" id="acMand" data-mnd="open">Mandatory attributes</button></div></div>';
+  var h='<div class="page-head"><div class="ph-title"><button class="icon-btn" data-route="dashboard" aria-label="Back to dashboard">'+ic("back")+'</button><div><h1>Access Control</h1><p>Admin only. Pick a user, then allot menus and sub-menus, what they can do on each page (Add, Edit, Delete, Download; switch all off for view only), which lead attributes they may edit, and whose files and categories they can see. Changes save instantly and apply the next time that user opens a page. Admin always has full access.</p></div></div><div class="tb"><button class="btn primary" id="acAddUser" data-ac="x">Add user</button><button class="btn" id="acRoles" data-ac="x">Roles &amp; permissions</button><button class="btn" id="acMand" data-mnd="open">Mandatory attributes</button><button class="btn primary" id="acShareFiles" data-ac="sharefiles">Share specific files</button></div></div>';
   if(!sel){document.getElementById("view").innerHTML=h+'<div class="stub"><h2>No users yet</h2>Add a user first.</div>';return;}
   var k=hierarchyFirst(sel.name),c=hierGet(k),P=hierPeople(),mn=Array.isArray(c.menus)?c.menus:null,hs=Array.isArray(c.hideSub)?c.hideSub:[],la=Array.isArray(c.lockAttrs)?c.lockAttrs:[];
   h+='<div class="tb" style="gap:10px;flex-wrap:wrap"><label><b>User</b> <select data-ac="user">'+list.map(function(u){var r=roleById(u.roleId);return '<option value="'+u.id+'"'+(u.id===sel.id?' selected':'')+'>'+esc(u.name)+' ('+esc(r?r.name:"")+')</option>';}).join("")+'</select></label><label><b>Role</b> <select data-ac="role">'+roles.map(function(x){return '<option value="'+x.id+'"'+(x.id===sel.roleId?' selected':'')+'>'+esc(x.name)+'</option>';}).join("")+'</select></label><label><b>Quick preset</b> <select data-ac="preset"><option value="">Choose...</option><option value="full">Full access</option><option value="edit">Add and edit only</option><option value="view">View only</option></select></label></div>';
@@ -8780,6 +8787,8 @@ function renderHierarchy(){
   h+='<div class="hwrap" style="margin-top:8px"><b>Categories:&nbsp;</b>'+HCATS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="cat" data-c="'+x[0]+'"'+((!cc||cc.indexOf(x[0])>-1)?' checked':'')+'> '+esc(x[1])+'</label>';}).join("")+'</div>';
   var fw=hierFollowOf(k);
   h+='<div class="hwrap" style="margin-top:8px"><b>When these people move a file, also move this user\'s copy:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="fol" data-p="'+p.k+'"'+(fw.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
+  var shared=Array.isArray(c.shareStatuses)?c.shareStatuses:[];
+  h+='<div class="note" style="margin-top:10px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Specific file sharing for '+esc(sel.name)+':</b> '+(shared.length?shared.map(esc).join(", "):'No extra file groups shared')+' <button type="button" class="btn" style="margin-left:8px" data-ac="sharefiles">Share / change files</button><div class="note" style="font-size:12px;margin-top:5px">Shared groups are visible to this user even when the file owner is outside their normal owner/category permissions.</div></div>';
   (function(){
     var all=[];try{all=fullLeads();}catch(_){}
     var sc=hierUnrestricted(sel)?null:hierarchyScopeFor(sel),cs=hierCats(sel),vis=0,tot=0,hid={};
@@ -8827,6 +8836,20 @@ function renderHierarchy(){
   })();
   document.getElementById("view").innerHTML=h;
 }
+function acOpenShareFiles(){
+  if(!hierIsAdmin(userById(state.meUser))){toast("Only Admin can share files");return;}
+  var u=userById(state.acUser);if(!u)return;
+  var c=hierGet(hierarchyFirst(u.name)),selected=Array.isArray(c.shareStatuses)?c.shareStatuses.slice():[];
+  var m=document.getElementById("modal");
+  m.innerHTML='<h2>Share specific files</h2><p class="note" style="margin-top:-8px">Choose the file groups that '+esc(u.name)+' can see, even when their owner is outside the normal owner list.</p>'+
+    '<div class="hwrap">'+AC_SHARE_GROUPS.map(function(g){return '<label class="hchip"><input type="checkbox" data-share-status="'+esc(g[0])+'"'+(selected.indexOf(g[0])>-1?' checked':'')+'> '+esc(g[1])+'</label>';}).join("")+'</div>'+
+    '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="acShareSave">Save sharing</button></div>';
+  m.classList.add("show");showOverlay(true);
+  document.getElementById("acShareSave").onclick=function(){
+    c.shareStatuses=Array.prototype.slice.call(m.querySelectorAll("[data-share-status]:checked")).map(function(x){return x.getAttribute("data-share-status");});
+    hierSave();closeAll();toast(c.shareStatuses.length?"Specific file access shared with "+u.name:"Specific file sharing cleared");render();
+  };
+}
 (function(){
   function flip(arr,v,on){var i=arr.indexOf(v);if(on&&i<0)arr.push(v);if(!on&&i>-1)arr.splice(i,1);}
   function keepScroll(fn){ /* stay at the same place on the page after a tick so many boxes can be ticked one after another */
@@ -8863,6 +8886,7 @@ function renderHierarchy(){
     if(!hierIsAdmin(userById(state.meUser)))return;
     e.preventDefault();
     if(b.id==="acAddUser"){openAddUser();return;}
+    if(b.id==="acShareFiles"||ac==="sharefiles"){acOpenShareFiles();return;}
     if(b.id==="acRoles"){state.utab="perm";state.route="users";render();return;}
     if(ac==="addsee"){var u2=userById(state.acUser);if(!u2)return;var c2=hierGet(hierarchyFirst(u2.name));var pp=b.getAttribute("data-p");if(c2.see.indexOf(pp)<0)c2.see.push(pp);done("Owner allowed");return;}
     if(ac==="menuall"){var u=userById(state.acUser);if(!u)return;var c=hierGet(hierarchyFirst(u.name));c.menus=b.getAttribute("data-v")==="1"?HMENUS.map(function(x){return x[0];}):[];if(b.getAttribute("data-v")==="1")c.hideSub=[];done("Menu access saved");}
@@ -8991,12 +9015,12 @@ function syncScope(){
     MASTER=leads;
     if(u.holdOnly){
       var assigned={};(u.holdLeadIds||[]).forEach(function(id){assigned[String(id)]=1;});
-      leads=MASTER.filter(function(l){return (isPartHold(l)&&!!assigned[String(l.id)])||isSharedHRLead(l,u);});
+      leads=MASTER.filter(function(l){return (isPartHold(l)&&!!assigned[String(l.id)])||isSharedHRLead(l,u)||hierShareAllowed(l,u);});
       SCOPED=new Set(leads);
     }else{
       var scope=isAnu?null:hierarchyScopeFor(u), cs=hierCats(u); /* cs = categories this user may open (null = all) */
       if(scope||cs){
-        var hOwn=!!hierGet(hierarchyFirst(u.name)).holdOwn;leads=MASTER.filter(function(l){return isSharedHRLead(l,u)||((!scope||hierarchyOwnerAllowed(l.owner,scope))&&(!cs||hierLeadAllowed(l,cs)));});
+        var hOwn=!!hierGet(hierarchyFirst(u.name)).holdOwn;leads=MASTER.filter(function(l){return isSharedHRLead(l,u)||hierShareAllowed(l,u)||((!scope||hierarchyOwnerAllowed(l.owner,scope))&&(!cs||hierLeadAllowed(l,cs)));});
         SCOPED=new Set(leads);
         if(!leads.length&&MASTER.length&&!window.__scopeWarned){window.__scopeWarned=1;try{console.warn("Hierarchy: no visible files for",u.name,{scope:scope,categories:cs});toast("No files visible for "+u.name+" - ask Admin to check Hierarchy (see-list / category access)");}catch(_){}}
       }else{MASTER=null;SCOPED=null;} /* unrestricted user: no filtering, nothing to restore later */
