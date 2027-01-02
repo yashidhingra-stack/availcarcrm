@@ -6343,11 +6343,15 @@ function cpFlagLabel(k){return k==="adv"?"Advance payment pending":k==="fdp"?"Fu
 function cpPtypeOk(r,t){if(!t)return true;if(t==="rto")return r.ch>0;if(t==="hold")return lpNum(r.hold)>0;if(r.net===null)return false;if(t==="full")return r.paid>0&&r.bal<=0;if(t==="partial")return r.paid>0&&r.bal>0;return true;}
 function lpCustRows(includePaid,ignoreStatus){
   var f=state.lp.cf,q=(f.q||"").toLowerCase(),out=[];
+  var _cpUser=userById(state.meUser),_cpRole=_cpUser&&roleById(_cpUser.roleId),_cpAccountManager=!!(_cpRole&&/account\s*manager/i.test(String(_cpRole.name||"")));
   leads.forEach(function(l){
-    if(l.stage!=="Disbursed"||l.cat)return;
+    var _cpPddOpen=inPddNow(l)&&!isApprovedRto(l);
+    /* Account Manager sees all PDD Open files here, including older files outside the default month. */
+    if((l.stage!=="Disbursed"||l.cat)&&!(_cpAccountManager&&_cpPddOpen))return;
+    if(_cpAccountManager&&!_cpPddOpen&&(l.stage!=="Disbursed"||l.cat))return;
     var pdd=inPddNow(l),net=lpNet(l),paid=0,hold=0;
     var entryDate=String(l.ts||l.date||"").slice(0,10);
-    if(f.from||f.to){if(!cpTx(l,f).any)return;}else if(f.month&&f.month!=="all"&&entryDate.slice(0,7)!==f.month)return;
+    if(!_cpPddOpen){if(f.from||f.to){if(!cpTx(l,f).any)return;}else if(f.month&&f.month!=="all"&&entryDate.slice(0,7)!==f.month)return;}
     
     lpPays(l).forEach(function(e){if(lpType(e)==="customer"){paid+=lpNum(e.amt);hold+=lpNum(e.hold);}});
     var nd0=ldx(l).nd||{};hold+=cpHoldMain(l);paid+=cpPaid(l);
@@ -6356,10 +6360,10 @@ function lpCustRows(includePaid,ignoreStatus){
     var ps=paid<=0?"Pending":(bal!==null&&bal<=0?"Paid":"Part paid");
     if(q&&[l.name,l.phone,l.reg,l.dealer,l.lender,l.owner,ldx(l).caseBooked].join(" ").toLowerCase().indexOf(q)<0)return;
     var stPick=Object.keys(f.stSel||{}).filter(function(k){return f.stSel[k];});
-    if(!ignoreStatus&&stPick.length&&stPick.indexOf(String(l.status||""))<0)return;
+    if(!_cpPddOpen&&!ignoreStatus&&stPick.length&&stPick.indexOf(String(l.status||""))<0)return;
     if(!includePaid&&ps==="Paid")return;
-    var _row={l:l,pdd:pdd,net:net,netD:net===null?null:cpBankNet(l),bankDiff:net===null?null:cpFileAmts({l:l}).bk-cpBankNet(l),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps};
-    if(!ignoreStatus&&!cpPtypeOk(_row,f.ptype))return;
+    var _row={l:l,pdd:pdd,pddOpen:_cpPddOpen,net:net,netD:net===null?null:cpBankNet(l),bankDiff:net===null?null:cpFileAmts({l:l}).bk-cpBankNet(l),r:r,c:c,o:o,ch:r+c+o,paid:paid,hold:hold,bal:bal,ps:ps};
+    if(!_cpPddOpen&&!ignoreStatus&&!cpPtypeOk(_row,f.ptype))return;
     out.push(_row);
   });
   out.sort(function(a,b){return String(a.l.ts||"")<String(b.l.ts||"")?1:-1;});
@@ -8747,8 +8751,11 @@ function hierarchyScopeFor(u){
 /* Admin can grant a user access to selected file groups, independently of owner/category scope. */
 var AC_SHARE_GROUPS=[["Partially Hold","Partially Hold"],["Finally Hold","Finally Hold"],["Approved But Hold","Approved But Hold"],["Postponed","Postponed"]];
 function hierShareAllowed(l,u){
-  if(!l||!u||!Array.isArray(hierGet(hierarchyFirst(u.name)).shareStatuses))return false;
-  var grants=hierGet(hierarchyFirst(u.name)).shareStatuses;
+  if(!l||!u)return false;
+  var c=hierGet(hierarchyFirst(u.name));
+  /* Explicit per-file grants take precedence over owner/category scope. */
+  if(Array.isArray(c.shareFileIds)&&c.shareFileIds.map(String).indexOf(String(l.id))>-1)return true;
+  var grants=Array.isArray(c.shareStatuses)?c.shareStatuses:[];
   return l.stage==="Login"&&grants.indexOf(String(l.status||""))>-1;
 }
 /* ---------- Access Control (fresh Hierarchy): Admin allots menus, sub-menus, actions and attributes to each user ---------- */
@@ -8787,8 +8794,8 @@ function renderHierarchy(){
   h+='<div class="hwrap" style="margin-top:8px"><b>Categories:&nbsp;</b>'+HCATS.map(function(x){return '<label class="hchip"><input type="checkbox" data-ac="cat" data-c="'+x[0]+'"'+((!cc||cc.indexOf(x[0])>-1)?' checked':'')+'> '+esc(x[1])+'</label>';}).join("")+'</div>';
   var fw=hierFollowOf(k);
   h+='<div class="hwrap" style="margin-top:8px"><b>When these people move a file, also move this user\'s copy:&nbsp;</b>'+P.filter(function(p){return p.k!==k;}).map(function(p){return '<label class="hchip"><input type="checkbox" data-ac="fol" data-p="'+p.k+'"'+(fw.indexOf(p.k)>-1?' checked':'')+'> '+esc(p.n)+'</label>';}).join("")+'</div>';
-  var shared=Array.isArray(c.shareStatuses)?c.shareStatuses:[];
-  h+='<div class="note" style="margin-top:10px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Specific file sharing for '+esc(sel.name)+':</b> '+(shared.length?shared.map(esc).join(", "):'No extra file groups shared')+' <button type="button" class="btn" style="margin-left:8px" data-ac="sharefiles">Share / change files</button><div class="note" style="font-size:12px;margin-top:5px">Shared groups are visible to this user even when the file owner is outside their normal owner/category permissions.</div></div>';
+  var shared=Array.isArray(c.shareStatuses)?c.shareStatuses:[],sharedIds=Array.isArray(c.shareFileIds)?c.shareFileIds:[];
+  h+='<div class="note" style="margin-top:10px;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px"><b>Specific file sharing for '+esc(sel.name)+':</b> '+(sharedIds.length?sharedIds.length+' individual file(s)':'No individual files')+(shared.length?' · Groups: '+shared.map(esc).join(", "):'')+' <button type="button" class="btn" style="margin-left:8px" data-ac="sharefiles">View / assign individual files</button><div class="note" style="font-size:12px;margin-top:5px">Each Partially Hold file can be assigned to selected users separately. The file owner is not changed.</div></div>';
   (function(){
     var all=[];try{all=fullLeads();}catch(_){}
     var sc=hierUnrestricted(sel)?null:hierarchyScopeFor(sel),cs=hierCats(sel),vis=0,tot=0,hid={};
@@ -8840,14 +8847,61 @@ function acOpenShareFiles(){
   if(!hierIsAdmin(userById(state.meUser))){toast("Only Admin can share files");return;}
   var u=userById(state.acUser);if(!u)return;
   var c=hierGet(hierarchyFirst(u.name)),selected=Array.isArray(c.shareStatuses)?c.shareStatuses.slice():[];
+  var all=[];try{all=fullLeads();}catch(_){}
+  var partial=all.filter(function(l){return !l.cat&&String(l.status||"")==="Partially Hold";});
+  partial.sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));});
+  var assignedUsers=function(l){
+    return users.filter(function(x){
+      if(!x.active||hierIsAdmin(x))return false;
+      var xc=hierGet(hierarchyFirst(x.name));
+      return Array.isArray(xc.shareFileIds)&&xc.shareFileIds.map(String).indexOf(String(l.id))>-1;
+    }).map(function(x){return x.name;});
+  };
   var m=document.getElementById("modal");
-  m.innerHTML='<h2>Share specific files</h2><p class="note" style="margin-top:-8px">Choose the file groups that '+esc(u.name)+' can see, even when their owner is outside the normal owner list.</p>'+
-    '<div class="hwrap">'+AC_SHARE_GROUPS.map(function(g){return '<label class="hchip"><input type="checkbox" data-share-status="'+esc(g[0])+'"'+(selected.indexOf(g[0])>-1?' checked':'')+'> '+esc(g[1])+'</label>';}).join("")+'</div>'+
+  function fileRows(){
+    return partial.map(function(l){
+      var id=String(l.id),on=Array.isArray(c.shareFileIds)&&c.shareFileIds.map(String).indexOf(id)>-1;
+      var recipients=assignedUsers(l);
+      return '<tr data-part-row data-search="'+esc([l.name,l.phone,l.owner,l.id,l.vehicle,l.dealer].join(" ").toLowerCase())+'">'+
+        '<td><input type="checkbox" data-share-file="'+esc(id)+'"'+(on?' checked':'')+' aria-label="Share this file"></td>'+
+        '<td><b>'+esc(l.name||"Unnamed")+'</b><div class="note" style="font-size:11px">ID: '+esc(id)+' · '+esc(l.phone||"No mobile")+'</div></td>'+
+        '<td>'+esc(l.owner||"Unassigned")+'</td>'+
+        '<td>'+esc(l.vehicle||"—")+'</td>'+
+        '<td>'+esc(money(+l.amount||0))+'</td>'+
+        '<td data-recipient-list>'+esc(recipients.length?recipients.join(", "):"Not shared")+'</td>'+
+        '</tr>';
+    }).join("");
+  }
+  m.innerHTML='<h2>Share specific files</h2>'+
+    '<p class="note" style="margin-top:-8px">Manage exactly which Partially Hold files are visible to <b>'+esc(u.name)+'</b>. Tick individual files and save. The file owner is not changed.</p>'+
+    '<div class="hwrap" style="align-items:center;margin-bottom:10px"><b>Selected user:</b> <span>'+esc(u.name)+'</span><span class="note">'+partial.length+' Partially Hold files found</span></div>'+
+    '<div class="field"><label for="acPartSearch">Search Partially Hold files</label><input id="acPartSearch" type="search" placeholder="Search name, mobile, owner, vehicle or file ID"></div>'+
+    '<div class="hwrap" style="margin:8px 0"><button type="button" class="btn" id="acPartAll">Select all visible</button><button type="button" class="btn" id="acPartNone">Clear visible</button><span class="note" id="acPartCount"></span></div>'+
+    '<div class="table-wrap" style="max-height:48vh;overflow:auto"><table class="hier"><thead><tr><th>Share</th><th>Customer / file</th><th>Current owner</th><th>Vehicle</th><th>Amount</th><th>Currently shared with</th></tr></thead><tbody id="acPartRows">'+fileRows()+'</tbody></table></div>'+
+    '<h3 style="margin:16px 0 6px">Other file groups (optional)</h3>'+
+    '<div class="hwrap">'+AC_SHARE_GROUPS.filter(function(g){return g[0]!=="Partially Hold";}).map(function(g){return '<label class="hchip"><input type="checkbox" data-share-status="'+esc(g[0])+'"'+(selected.indexOf(g[0])>-1?' checked':'')+'> '+esc(g[1])+'</label>';}).join("")+'</div>'+
     '<div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="acShareSave">Save sharing</button></div>';
   m.classList.add("show");showOverlay(true);
+  function visibleRows(){return Array.prototype.slice.call(m.querySelectorAll("[data-part-row]")).filter(function(r){return !r.hidden;});}
+  function updateCount(){
+    var n=m.querySelectorAll("[data-share-file]:checked").length;
+    var el=document.getElementById("acPartCount");if(el)el.textContent=n+" of "+partial.length+" files selected for "+u.name;
+  }
+  var search=document.getElementById("acPartSearch");
+  if(search)search.oninput=function(){
+    var q=String(this.value||"").toLowerCase().trim();
+    Array.prototype.forEach.call(m.querySelectorAll("[data-part-row]"),function(r){r.hidden=!!q&&r.getAttribute("data-search").indexOf(q)<0;});
+    updateCount();
+  };
+  m.querySelectorAll("[data-share-file]").forEach(function(x){x.addEventListener("change",updateCount);});
+  var allBtn=document.getElementById("acPartAll"),noneBtn=document.getElementById("acPartNone");
+  if(allBtn)allBtn.onclick=function(){visibleRows().forEach(function(r){var x=r.querySelector("[data-share-file]");if(x)x.checked=true;});updateCount();};
+  if(noneBtn)noneBtn.onclick=function(){visibleRows().forEach(function(r){var x=r.querySelector("[data-share-file]");if(x)x.checked=false;});updateCount();};
+  updateCount();
   document.getElementById("acShareSave").onclick=function(){
+    c.shareFileIds=Array.prototype.slice.call(m.querySelectorAll("[data-share-file]:checked")).map(function(x){return String(x.getAttribute("data-share-file"));});
     c.shareStatuses=Array.prototype.slice.call(m.querySelectorAll("[data-share-status]:checked")).map(function(x){return x.getAttribute("data-share-status");});
-    hierSave();closeAll();toast(c.shareStatuses.length?"Specific file access shared with "+u.name:"Specific file sharing cleared");render();
+    hierSave();closeAll();toast(c.shareFileIds.length+" specific Partially Hold file(s) shared with "+u.name);render();
   };
 }
 (function(){
