@@ -3647,10 +3647,10 @@ function dsbLoanAmount(l){ /* Loan Amount = Total Loan Amount - Loan Suraksha - 
   if(!(total>0))return null;
   return Math.max(0,total-dsbNum(nd.ls)-dsbNum(x.motorIns));
 }
-function dsbNetBase(l){ /* Net Disbursement From Bank = Loan Amount - Processing Fees - Direct Payment from Bank - Hold from Bank */
+function dsbNetBase(l){ /* Net Disbursement From Bank = Loan Amount - Processing Fees - Direct Payment from Bank - Hold from Bank - RTO from Lender */
   var nd=ldx(l).nd||{},loan=dsbLoanAmount(l);
   if(!dsbHas(nd.pf)||loan===null)return null;
-  return loan-dsbNum(nd.pf)-dsbNum(nd.directBank)-dsbNum(nd.holdBank);
+  return loan-dsbNum(nd.pf)-dsbNum(nd.directBank)-dsbNum(nd.holdBank)-dsbNum(nd.rtoLender);
 }
 function dsbNetBaseHtml(l){var n=dsbNetBase(l);return n===null?"—":'<span'+(n<0?' style="color:var(--bad)"':'')+'>'+esc(money(n))+'</span>';}
 function dsbSyncNet(l){if(l.stage!=="Disbursed"||pmUser())return;var n=dsbNetVal(l);if(n!==null)ldx(l).net=String(n);}
@@ -3670,11 +3670,12 @@ function dsbRowParts(l){
     motorIns:ldRow(["motorIns","Motor Insurance",x.motorIns||"",dsbHas(x.motorIns)?money(dsbNum(x.motorIns)):"","num"]),
     directBank:ldRow(["directBank","Direct Payment from Bank",dsbHas(nd.directBank)?nd.directBank:"",dsbHas(nd.directBank)?money(dsbNum(nd.directBank)):"","num"]),
     holdBank:ldRow(["holdBank","Hold from Bank",dsbHas(nd.holdBank)?nd.holdBank:"",dsbHas(nd.holdBank)?money(dsbNum(nd.holdBank)):"","num"]),
+    rtoLender:ldRow(["rtoLender","RTO from Lender",dsbHas(nd.rtoLender)?nd.rtoLender:"",dsbHas(nd.rtoLender)?money(dsbNum(nd.rtoLender)):"","num"]),
     hold:ldRow(["hold","Hold Payment",dsbHas(nd.hold)?nd.hold:"",dsbHas(nd.hold)?money(dsbNum(nd.hold)):"","num"]),
     disb:(function(){var di=dsbIso(dsbDateVal(l));return ldRow(["disbDate","Disbursement Date",di,di?fmtDate(di):String(dsbDateVal(l)||""),"cxDate"]);})(),
     totalLoan:ldRow(["amount","Total Loan Amount",l.amount,l.amount?money(l.amount):"—","num"]),
     loan:'<tr><td class="k">Loan Amount</td><td><div class="rv"><strong>'+((dsbLoanAmount(l)===null)?"—":esc(money(dsbLoanAmount(l))))+'</strong></div></td></tr>',
-    net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Direct Payment from Bank \u2212 Hold from Bank</small></td></tr>',
+    net:'<tr><td class="k">Net Disbursement From Bank</td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div><small class="note">Auto-calculated: Loan Amount \u2212 Processing Fees \u2212 Direct Payment from Bank \u2212 Hold from Bank \u2212 RTO from Lender</small></td></tr>',
     netClient:'<tr><td class="k">Net Disbursement To Client</td><td><div class="rv"><strong id="ldNetClient">'+dsbNetHtml(l)+'</strong></div><small class="note">From PDD Details: Net Disbursement \u2212 RTO charges \u2212 Challan charges \u2212 Other charges</small></td></tr>'
   };
 }
@@ -3682,7 +3683,7 @@ function dsbAdminEd(){var cu=userById(state.meUser);return cu&&hierIsAdmin(cu)?"
 function dsbRowsHtml(l){
   var P=dsbRowParts(l);
   /* Required visible order: Loan Suraksha, Motor Insurance, then calculated Loan Amount. */
-  return P.idv+P.ins+P.disb+P.totalLoan+P.ls+P.motorIns+P.loan+P.pf+P.directBank+P.holdBank+P.net+P.hold+P.netClient;
+  return P.idv+P.ins+P.disb+P.totalLoan+P.ls+P.motorIns+P.loan+P.pf+P.directBank+P.holdBank+P.rtoLender+P.net+P.hold+P.netClient;
 } /* Hold Payment is displayed immediately after Net Disbursement From Bank. */
 function idvInsRows(l){ /* IDV Value and Insurance Expiry: shown in lead details for every lead, every user and Admin */
   var px=l.px||{},idv=dsbHas(px.idv)?px.idv:"",ins=dsbIso(px.insExp);
@@ -3699,8 +3700,8 @@ function payViewHtml(l){
 function cpCalc(l){
   var nd=ldx(l).nd||{},loan=lpNum(l.amount),pf=lpNum(nd.pf),ls=lpNum(nd.ls);
   var r=lpNum(lpPddAmount(l,"RTO charges")),c=lpNum(lpPddAmount(l,"Challan charges")),o=lpNum(lpPddAmount(l,"Other charges"));
-  var mi=lpNum(ldx(l).motorIns),db=lpNum(nd.directBank),hb=lpNum(nd.holdBank),hold=lpNum(nd.hold),base=loan-ls-mi-pf-db-hb; /* Net Disbursement From Bank */
-  return {loan:loan,pf:pf,ls:ls,mi:mi,db:db,hb:hb,r:r,c:c,o:o,hold:hold,base:base,client:base-hold-r-c-o};
+  var mi=lpNum(ldx(l).motorIns),db=lpNum(nd.directBank),hb=lpNum(nd.holdBank),rfl=lpNum(nd.rtoLender),hold=lpNum(nd.hold),base=loan-ls-mi-pf-db-hb-rfl; /* Net Disbursement From Bank */
+  return {loan:loan,pf:pf,ls:ls,mi:mi,db:db,hb:hb,rfl:rfl,r:r,c:c,o:o,hold:hold,base:base,client:base-hold-r-c-o};
 }
 function cpPendLabel(pend){return pend!==null&&pend<0?"Difference with bank":"Difference with bank";}
 function cpPendVal(pend){return pend===null?"\u2014":money(Math.abs(pend));}
@@ -3748,7 +3749,7 @@ function disbShareText(l){
     "Customer Name: "+v(l.name),"Mobile Number: "+v(l.phone),"Lead Owner: "+ownerText(l.owner),"Product: "+v(l.product),
     "Vehicle Make: "+v(l.make||(typeof MAKE!=="undefined"&&MAKE[l.vehicle])||""),"Vehicle Model: "+v(l.vehicle),"Vehicle Number: "+v(l.reg),
     "",line,"","*2. LOAN & DEDUCTION DETAILS*",
-    "*Total Loan Amount: "+m(c.loan)+"*","*Loan Suraksha: "+m(c.ls)+"*","*Motor Insurance: "+m(c.mi)+"*","  Loan Amount: "+m(c.loan-c.ls-c.mi),"*Direct Payment from Bank: "+m(c.db)+"*","*Hold from Bank: "+m(c.hb)+"*",
+    "*Total Loan Amount: "+m(c.loan)+"*","*Loan Suraksha: "+m(c.ls)+"*","*Motor Insurance: "+m(c.mi)+"*","  Loan Amount: "+m(c.loan-c.ls-c.mi),"*Direct Payment from Bank: "+m(c.db)+"*","*Hold from Bank: "+m(c.hb)+"*","*RTO from Lender: "+m(c.rfl)+"*",
     "*Processing Fee: "+m(c.pf)+"*","*RTO Charges: "+m(c.r)+"*","*Challan Charges: "+m(c.c)+"*","*Other Charges: "+m(c.o)+"*",
     "*Total Deductions: "+m(ded)+"*","  Hold Payment: "+m(c.hold),"*Net To Client: "+(s.net===null?"-":money(s.net))+"*",
     "",line,"","*3. PAYMENTS MADE TO CUSTOMER*"];
@@ -3775,7 +3776,7 @@ function payShareText(l){
   a("Customer Name",l.name);a("Mobile Number",l.phone);a("Lead Owner",l.owner?ownerText(l.owner):"");a("Product",l.product);
   a("Vehicle Make",l.make||(typeof MAKE!=="undefined"&&MAKE[l.vehicle])||"");a("Vehicle Model",l.vehicle);a("Vehicle Number",l.reg);
   L.push("","━━━━━━━━━━━━━━━━━━━━","","*2. LOAN & DEDUCTION DETAILS*");
-  bold("Total Loan Amount",amt(c.loan));bold("Loan Suraksha",amt(c.ls));bold("Motor Insurance",amt(c.mi));bold("Processing Fee",amt(c.pf));bold("Direct Payment from Bank",amt(c.db));bold("Hold from Bank",amt(c.hb));bold("Hold Payment",amt(c.hold));bold("RTO Charges",amt(c.r));bold("Challan Charges",amt(c.c));bold("Other Charges",amt(c.o));
+  bold("Total Loan Amount",amt(c.loan));bold("Loan Suraksha",amt(c.ls));bold("Motor Insurance",amt(c.mi));bold("Processing Fee",amt(c.pf));bold("Direct Payment from Bank",amt(c.db));bold("Hold from Bank",amt(c.hb));bold("RTO from Lender",amt(c.rfl));bold("Hold Payment",amt(c.hold));bold("RTO Charges",amt(c.r));bold("Challan Charges",amt(c.c));bold("Other Charges",amt(c.o));
   bold("Total Deductions",amt(ded));bold("Net Disbursement To Client",mm(s.net));
   L.push("","━━━━━━━━━━━━━━━━━━━━","","*3. PAYMENTS MADE TO CUSTOMER*");
   if(s.list.length){
@@ -3988,7 +3989,7 @@ function pddReadHtml(l){
     '<h4 class="pd-h"><i class="pd-dot b"></i>Charges</h4><div class="pd-tiles pd-tiles4">'+
       (rcOk?tileH("RC charges",dsbHas(nd.rcCharges)?esc(money(dsbNum(nd.rcCharges))):"\u2014"):"")+(pm?"":tileH("RTO charges",mm(r)))+tileH("Challan charges",mm(c))+tileH("Other charges",mm(o))+tileH("Total charges",mm((pm?0:r)+c+o),"pd-total")+'</div>'+
     '<h4 class="pd-h"><i class="pd-dot a"></i>PDD type and stage</h4><div class="pd-tiles">'+tile("PDD type",pddTp(l))+tile("PDD stage",pddSt(l))+tile("Uploaded document",upF?upF.name:"")+'</div>'+
-    (pm?"":'<h4 class="pd-h"><i class="pd-dot b"></i>Disbursement details</h4><div class="pd-tiles">'+tileH("Loan amount",mm(lpNum(l.amount)))+tileH("Processing fees",dsbHas(nd.pf)?mm(dsbNum(nd.pf)):"\u2014")+tileH("Loan Suraksha",dsbHas(nd.ls)?mm(dsbNum(nd.ls)):"\u2014")+tileH("Motor Insurance",dsbHas(x.motorIns)?mm(dsbNum(x.motorIns)):"\u2014")+tileH("Direct payment from bank",dsbHas(nd.directBank)?mm(dsbNum(nd.directBank)):"\u2014")+tileH("Hold from bank",dsbHas(nd.holdBank)?mm(dsbNum(nd.holdBank)):"\u2014")+tileH("Net disbursement from bank",mm(nb))+tileH("Hold payment",dsbHas(nd.hold)?mm(dsbNum(nd.hold)):"\u2014")+tileH("Net disbursement to client",mm(nc))+'</div>')+
+    (pm?"":'<h4 class="pd-h"><i class="pd-dot b"></i>Disbursement details</h4><div class="pd-tiles">'+tileH("Loan amount",mm(lpNum(l.amount)))+tileH("Processing fees",dsbHas(nd.pf)?mm(dsbNum(nd.pf)):"\u2014")+tileH("Loan Suraksha",dsbHas(nd.ls)?mm(dsbNum(nd.ls)):"\u2014")+tileH("Motor Insurance",dsbHas(x.motorIns)?mm(dsbNum(x.motorIns)):"\u2014")+tileH("Direct payment from bank",dsbHas(nd.directBank)?mm(dsbNum(nd.directBank)):"\u2014")+tileH("Hold from bank",dsbHas(nd.holdBank)?mm(dsbNum(nd.holdBank)):"\u2014")+tileH("RTO from lender",dsbHas(nd.rtoLender)?mm(dsbNum(nd.rtoLender)):"\u2014")+tileH("Net disbursement from bank",mm(nb))+tileH("Hold payment",dsbHas(nd.hold)?mm(dsbNum(nd.hold)):"\u2014")+tileH("Net disbursement to client",mm(nc))+'</div>')+
     '<h4 class="pd-h"><i class="pd-dot d"></i>Remarks</h4>'+
     (ls.length?'<ol class="pd-rem">'+ls.map(function(z,i){return '<li'+(i===0?' class="new"':'')+'>'+esc(z)+'</li>';}).join("")+'</ol>':'<p class="note">No remarks yet.</p>')+
     (ctrl?ctrl+'<div class="nd-foot"><button class="btn primary" id="pddCtrlSave">Save PDD type and stage</button></div>':'')+
@@ -4120,8 +4121,8 @@ function ldStub(t,s){return '<div class="stub"><h2>'+t+'</h2>'+s+'</div>';}
 function ldSave(l,k,val,q){
   var rl=q?function(){}:renderLead;
   val=String(val).trim();
-  if(k==="motorIns"||k==="directBank"||k==="holdBank"){
-    var bnm={motorIns:"Motor Insurance",directBank:"Direct Payment from Bank",holdBank:"Hold from Bank"}[k];
+  if(k==="motorIns"||k==="directBank"||k==="holdBank"||k==="rtoLender"){
+    var bnm={motorIns:"Motor Insurance",directBank:"Direct Payment from Bank",holdBank:"Hold from Bank",rtoLender:"RTO from Lender"}[k];
     if(val!==""&&(isNaN(parseFloat(val))||parseFloat(val)<0)){toast(bnm+" must be a valid amount");return false;}
     var mi=ldx(l),was=k==="motorIns"?mi.motorIns:(mi.nd||{})[k];state.ldEdit=null;
     if(val!==String(was==null?"":was)){if(k==="motorIns")mi.motorIns=val;else{var bn={};bn[k]=val;mi.nd=Object.assign({},mi.nd||{},bn);}dsbSyncNet(l);l.hist.unshift({ts:stamp(),text:bnm+" updated"+(val?" to "+money(parseFloat(val)):""),type:"system"});saveLeads();toast("Saved");}
@@ -4384,6 +4385,7 @@ function renderDisbLead(l){
           P.pf,
           P.directBank,
           P.holdBank,
+          P.rtoLender,
           '<tr><td class="k"><b>Net Disbursement From Bank</b></td><td><div class="rv"><strong id="ldNetAuto">'+dsbNetBaseHtml(l)+'</strong></div></td></tr>',
           P.hold,
           ldRow(["rto","RTO Charges",(lpPddAmount(l,"RTO charges")==null?"":String(lpPddAmount(l,"RTO charges"))),money(lpNum(lpPddAmount(l,"RTO charges"))),pmUser()?null:"num"]),
@@ -6381,7 +6383,7 @@ function lpNet(l){
   if(x.net!==undefined&&String(x.net).trim()!=="")return lpNum(x.net);
   /* If the saved net field is absent, calculate it from the loan amount and all known deductions.
      Missing deduction fields count as zero so the customer balance does not remain blank. */
-  if(lpNum(l.amount)>0)return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(x.motorIns)+lpNum(nd.directBank)+lpNum(nd.holdBank)+lpNum(nd.hold)+lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges")));
+  if(lpNum(l.amount)>0)return lpNum(l.amount)-(lpNum(nd.pf)+lpNum(nd.ls)+lpNum(x.motorIns)+lpNum(nd.directBank)+lpNum(nd.holdBank)+lpNum(nd.rtoLender)+lpNum(nd.hold)+lpNum(lpPddAmount(l,"RTO charges"))+lpNum(lpPddAmount(l,"Challan charges"))+lpNum(lpPddAmount(l,"Other charges")));
   return null;
 }
 /* Customer payments 1-6: each has a type, amount, date and note. Falls back to the old Payment 1-3 fields until a client's payments are saved here. */
@@ -6612,11 +6614,11 @@ function cpDsbParts(l){var h=cpHoldTotal(l),r=cpRtoTotal(l);return {hold:h,rto:r
 function cpDsbModal(fromNet){
   var kind=typeof fromNet==="string"?fromNet:"",list=cpDsbFiles(kind).filter(function(l){return !kind||cpDsbParts(l)[kind]!==0;}),sts=["Advance Disbursement","Disburse"];
   var head=sts.map(function(st){var a=list.filter(function(l){return l.status===st||(st==="Disburse"&&l.status===RTO_ST);});return st+": "+money(sumAmt(a))+" ("+a.length+" file"+(a.length===1?"":"s")+")";}).join(" + ");
-  var cols=["Client","Mobile","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank","Hold payments","RTO charges","Challan charges","Other charges","Net disbursement to client","Motor Insurance","Direct payment from bank","Hold from bank"];
+  var cols=["Client","Mobile","Vehicle number","Lender","Dealer","Status","Total loan amount","Processing fees","Loan Suraksha","Net disbursement from bank","Hold payments","RTO charges","Challan charges","Other charges","Net disbursement to client","Motor Insurance","Direct payment from bank","Hold from bank","RTO from lender"];
   var rows=list.map(function(l){var nd=ldx(l).nd||{},base=[l.name||"",l.phone||"",l.reg||"",l.lender||"",l.dealer||"",l.status,lpNum(l.amount),lpNum(nd.pf),lpNum(nd.ls),cpBankNet(l)];
     var h=cpHoldTotal(l),ch=["RTO charges","Challan charges","Other charges"].map(function(c){return lpNum(lpPddAmount(l,c));});
-    return base.concat(h,ch,cpBankNet(l)-h-ch[0]-ch[1]-ch[2],lpNum(ldx(l).motorIns),lpNum(nd.directBank),lpNum(nd.holdBank));});
-  var tot=[6,7,8,9,10,11,12,13,14,15,16,17].map(function(i){return rows.reduce(function(t,r){return t+r[i];},0);});
+    return base.concat(h,ch,cpBankNet(l)-h-ch[0]-ch[1]-ch[2],lpNum(ldx(l).motorIns),lpNum(nd.directBank),lpNum(nd.holdBank),lpNum(nd.rtoLender));});
+  var tot=[6,7,8,9,10,11,12,13,14,15,16,17,18].map(function(i){return rows.reduce(function(t,r){return t+r[i];},0);});
   var body=rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td>'+esc(i>5?money(v):(v||"\u2014"))+'</td>';}).join("")+'</tr>';}).join("");
   var m=openPayModal('<h2>'+({hold:"Hold payments",rto:"RTO payment (RTO + Challan + Other)",customer:"Pending payments to customers"}[kind]||(fromNet?"Net disbursement from bank":"Total pending payments"))+'</h2><p>'+(fromNet?rows.length+' files \u00b7 <b>'+esc(money(kind==="hold"?tot[4]:kind==="rto"?tot[5]+tot[6]+tot[7]:kind==="customer"?tot[8]:tot[3]))+'</b>':esc(head)+' = <b>'+esc(money(sumAmt(list)))+'</b>')+'</p><div class="tscroll"><table class="pm-tbl" style="min-width:1800px"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join("")+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr><th colspan="6">Total ('+rows.length+' files)</th>'+tot.map(function(v){return '<th>'+esc(money(v))+'</th>';}).join("")+'</tr></tfoot></table></div><div class="actions"><button class="btn" data-cpdsbdl>Download Excel</button><button class="btn primary" data-close>Close</button></div>');m.classList.add("wide");
   m.querySelector("[data-cpdsbdl]").onclick=function(){
